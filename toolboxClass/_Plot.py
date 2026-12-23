@@ -59,7 +59,7 @@ class Mixin:
         # check if there are loaded images and if the locate button in enable
         elif self.paths[camera] and self.btn_locate.config('relief')[-1] == 'sunken':
             selection = 1
-            for poly in self.polygons:
+            for poly in self.polygons[camera]:
                 contains, _ = poly.contains(event)
                 if contains:
                     self.listbox.selection_clear(0, tk.END)
@@ -237,7 +237,7 @@ class Mixin:
 
     def update_added_deleted(self, *args):
         """Function to update heat map when a new image is added or an image is deleted."""
-        self.polygons = []
+        self.polygons = [[], []]
         DEFAULT_WIDTH = 320
         DEFAULT_HEIGHT = 240
         self.zoomhandler = 0
@@ -257,7 +257,7 @@ class Mixin:
                     y_p = c[0][1]*DEFAULT_HEIGHT/height
                     geometry.append([x_p, y_p])
                 poly = plt.Polygon(geometry)
-                self.polygons.append(poly)
+                self.polygons[j].append(poly)
         # update data browser
         self.loadImagesBrowser()
 

@@ -70,7 +70,8 @@ class Mixin:
         self.dr = [[], []]
 
         # variable for selecting nearest image per click function
-        self.polygons = []
+        # (one list for each camera)
+        self.polygons = [[], []]
 
         # variable for importing files
         self.continue_importing = True

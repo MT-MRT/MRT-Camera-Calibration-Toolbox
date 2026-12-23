@@ -398,7 +398,6 @@ def test_move_feature(app, examples, zoom):
 
 # locating an image by a click on its target
 
-@pytest.mark.xfail(strict=True, reason='targets of the first camera used')
 def test_locate_image_of_second_camera(app, examples):
     app.start(STEREO)
     app.add_folders(*examples(STEREO))

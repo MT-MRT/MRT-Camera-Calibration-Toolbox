@@ -46,7 +46,6 @@ def test_import_and_calibrate(app, examples, name, quality):
 
 # pattern types
 
-@pytest.mark.xfail(strict=True, reason='SB detector not used or wrong order')
 @pytest.mark.parametrize('language', ['en', 'de'])
 def test_chessboard_sb(make_app, examples, monkeypatch, language):
     def classic(*args, **kwargs):

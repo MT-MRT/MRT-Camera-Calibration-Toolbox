@@ -80,19 +80,21 @@ def detect_features(image, pattern_type, pattern_height, pattern_width,
             im2 = 255 - im2
 
         # find features for chessboard pattern type
-        if is_chessboard:
+        # check SB first, 'Chessboard' is also part of its name
+        if is_chessboard_sb:
+            # same size order as below, to get the order of the object points
+            ret, features = cv2.findChessboardCornersSB(
+                im2, (pattern_height, pattern_width),
+                flags=cv2.CALIB_CB_EXHAUSTIVE + cv2.CALIB_CB_ACCURACY)
+            if ret:
+                return True, features
+        elif is_chessboard:
             ret, features = cv2.findChessboardCorners(
                 im2, (pattern_height, pattern_width))
             if ret:
                 criteria = (cv2.TERM_CRITERIA_EPS
                             + cv2.TERM_CRITERIA_MAX_ITER, 130, 0.25)
                 cv2.cornerSubPix(im2, features, (3, 3), (-1, -1), criteria)
-                return True, features
-        elif is_chessboard_sb:
-            ret, features = cv2.findChessboardCornersSB(
-                im2, (pattern_width, pattern_height),
-                flags=cv2.CALIB_CB_EXHAUSTIVE + cv2.CALIB_CB_ACCURACY)
-            if ret:
                 return True, features
         elif is_asymmetric:
             features = np.array([], np.float32)

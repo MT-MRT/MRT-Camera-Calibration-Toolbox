@@ -147,6 +147,38 @@ def test_stereo_import_cancelled(app, examples, monkeypatch):
     assert not app.errors
 
 
+@pytest.mark.parametrize('name', [MONO, STEREO])
+def test_import_text_files(app, tmp_path, name):
+    d = ge.DATASETS[name]
+    points = ge.feature_points(d)
+    points = np.column_stack([points, np.zeros(len(points))])
+    # only one image size can be entered for text files
+    cameras = [d.cameras[0]] * len(d.cameras)
+    np.savetxt(tmp_path / 'op.txt', points.reshape(-1), newline=',')
+    folders = [tmp_path / str(j) for j in range(len(cameras))]
+    for j, camera in enumerate(cameras):
+        folders[j].mkdir()
+        for i, (r, t) in enumerate(ge.poses(name, 'perfect')):
+            p = cv2.projectPoints(points, *ge.camera_pose(r, t, j),
+                                  ge.camera_matrix(camera), np.zeros(5))[0]
+            np.savetxt(folders[j] / ('f_%d.txt' % i), p.reshape(-1),
+                       newline=',')
+    app.gui.pattern_load.set('Text')
+    app.gui.modify_add_session_popup()
+    app.gui.image_width.set(d.cameras[0].size[0])
+    app.gui.image_height.set(d.cameras[0].size[1])
+    app.gui.load_files[0] = (str(tmp_path / 'op.txt'),)
+    app.gui.check_errors_and_plot()
+    app.gui.mode_stereo.set(len(d.cameras) == 2)
+    app.gui.add_session()
+    app.add_folders(*folders)
+    assert app.gui.n_total.get() == ge.N_IMAGES
+    app.calibrate()
+    for j, camera in enumerate(cameras):
+        assert abs(app.gui.camera_matrix[j][0][0] / camera.fx - 1) < .01
+    assert not app.errors
+
+
 def test_nothing_imported(app, tmp_path):
     cv2.imwrite(str(tmp_path / 'blank.png'), np.full((480, 640), 255, np.uint8))
     app.start(MONO)

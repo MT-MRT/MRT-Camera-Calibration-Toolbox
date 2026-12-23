@@ -398,7 +398,7 @@ class Mixin:
                     self.ax[k][j].set_title(title_names[k], fontsize=10)
                 # set names of labels for the x and y axes
                 self.ax[k][j].set_xlabel(xlabel_names[k], fontsize=7)
-                self.ax[k][j].set_ylabel('Pixels', fontsize=7)
+                self.ax[k][j].set_ylabel(self._('Pixels'), fontsize=7)
                 # set size chart and re draw the bars
                 self.ax[k][j].autoscale(tight=True)
                 self.f[k][j].tight_layout()  # Adjust size

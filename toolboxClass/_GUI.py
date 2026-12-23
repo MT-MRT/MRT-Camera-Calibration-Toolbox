@@ -497,7 +497,7 @@ class Mixin:
                                           command=self.move_feature)
         self.select_feature = ttk.Combobox(self.frm[0], state='readonly', textvariable=self.index_corner,
                                            values=[-1, -2, -3, -4], width=3)
-        self.btn_change_feature = tk.Button(self.frm[0], text='Change', command=self.popupmsg_changes)
+        self.btn_change_feature = tk.Button(self.frm[0], text=self._(u'Change'), command=self.popupmsg_changes)
         self.btn_locate = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_locate, command=self.clickpoint_to_image)
         self.btn_play = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_play, command=self.play_popup)
         self.btn_delete = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_delete,

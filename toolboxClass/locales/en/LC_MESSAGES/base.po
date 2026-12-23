@@ -10,7 +10,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=cp1252\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: pygettext.py 1.5\n"
 
@@ -19,9 +19,6 @@ msgstr 'MRT Camera Calibration Toolbox'
 
 msgid 'Original'
 msgstr 'Original'
-
-msgid 'Features'
-msgstr 'Features'
 
 msgid 'Cloud Map'
 msgstr 'Cloud Map'
@@ -80,9 +77,6 @@ msgstr '3. Calculating Extrinsics'
 msgid 'Calibration fails'
 msgstr 'Calibration fails'
 
-msgid 'File missing, please add'
-msgstr 'File missing, please add'
-
 msgid 'Data for camera %s not available'
 msgstr 'Data for camera %s not available'
 
@@ -97,9 +91,6 @@ msgstr 'Clustering calculation'
 
 msgid 'All image files'
 msgstr 'All image files'
-
-msgid 'Text files'
-msgstr 'Text files'
 
 msgid 'Start a new session.'
 msgstr 'Start a new session.'
@@ -163,9 +154,6 @@ msgstr 'Please select a folder for '
 
 msgid 'non-indexable filenames'
 msgstr 'non-indexable filenames'
-
-msgid '3. Loading Extrinsics'
-msgstr '3. Loading Extrinsics'
 
 msgid '2D points'
 msgstr '2D points'
@@ -284,9 +272,6 @@ msgstr 'Add Session'
 msgid 'Start'
 msgstr 'Start'
 
-msgid 'Cancel'
-msgstr 'Cancel'
-
 msgid 'Chessboard'
 msgstr 'Chessboard'
 
@@ -355,9 +340,6 @@ msgstr '2. Loading Intrinsics 2'
 
 msgid '3. Loading Extrinsics'
 msgstr '3. Loading Extrinsics'
-
-msgid '4. Calculating Error'
-msgstr '4. Calculating Error'
 
 msgid 'Number of images (n) '
 msgstr 'Number of images (n) '
@@ -487,3 +469,93 @@ msgstr 'RMS Diagramm over all images of the second camera. To view an image, sel
 
 msgid 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
 msgstr 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
+
+msgid 'Estimated time left: %d minutes and %d seconds'
+msgstr 'Estimated time left: %d minutes and %d seconds'
+
+msgid 'Correct!'
+msgstr 'Correct!'
+
+msgid 'Please select a folder for object points'
+msgstr 'Please select a folder for object points'
+
+msgid 'Please select a folder for image points of each pose for camera '
+msgstr 'Please select a folder for image points of each pose for camera '
+
+msgid 'Chessboard SB'
+msgstr 'Chessboard SB'
+
+msgid 'Change'
+msgstr 'Change'
+
+msgid 'Activate locating image by click'
+msgstr 'Activate locating image by click'
+
+msgid '\nThe folder has no valid files to import.\n'
+msgstr '\nThe folder has no valid files to import.\n'
+
+msgid '\nThe number of files per folder has to be the same for each camera.\n'
+msgstr '\nThe number of files per folder has to be the same for each camera.\n'
+
+msgid 'Imported: {0}\n'
+msgstr 'Imported: {0}\n'
+
+msgid 'Rejected: {0}\n'
+msgstr 'Rejected: {0}\n'
+
+msgid 'Repeated: {0}\n'
+msgstr 'Repeated: {0}\n'
+
+msgid 'Invalid sized: {0}\n'
+msgstr 'Invalid sized: {0}\n'
+
+msgid 'Processed {0} of {1} images\n'
+msgstr 'Processed {0} of {1} images\n'
+
+msgid 'Processing {0} of {1} images\n'
+msgstr 'Processing {0} of {1} images\n'
+
+msgid 'Rejected: \n{0}\n'
+msgstr 'Rejected: \n{0}\n'
+
+msgid 'Repeated: \n{0}\n'
+msgstr 'Repeated: \n{0}\n'
+
+msgid 'Invalid sized images: \n{0}\n'
+msgstr 'Invalid sized images: \n{0}\n'
+
+msgid 'Fix distortion coefficients'
+msgstr 'Fix distortion coefficients'
+
+msgid 'Text'
+msgstr 'Text'
+
+msgid '⬇ more details'
+msgstr '⬇ more details'
+
+msgid '⬆ less details'
+msgstr '⬆ less details'
+
+msgid 'Choose between .'
+msgstr 'Choose between .'
+
+msgid 'Importing error'
+msgstr 'Importing error'
+
+msgid 'Confirm changes'
+msgstr 'Confirm changes'
+
+msgid 'Are you sure you want to change the feature position?'
+msgstr 'Are you sure you want to change the feature position?'
+
+msgid 'No'
+msgstr 'No'
+
+msgid '/rms'
+msgstr '/rms'
+
+msgid 'Select file type to load'
+msgstr 'Select file type to load'
+
+msgid 'Stereo mode?'
+msgstr 'Stereo mode?'

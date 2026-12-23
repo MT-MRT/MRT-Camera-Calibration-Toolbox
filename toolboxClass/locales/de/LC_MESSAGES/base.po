@@ -10,7 +10,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDREss>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=cp1252\n"
+"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: pygettext.py 1.5\n"
 
@@ -19,9 +19,6 @@ msgstr 'MRT Kamera Kalibriertoolbox'
 
 msgid 'Original'
 msgstr 'Original'
-
-msgid 'Features'
-msgstr 'Merkmale'
 
 msgid 'Cloud Map'
 msgstr 'Targetverteilung'
@@ -80,9 +77,6 @@ msgstr '3. Berechnung der Ext. Parameter'
 msgid 'Calibration fails'
 msgstr 'Kalibrierung fehlgeschlagen'
 
-msgid 'File missing, please add'
-msgstr 'Datei fehlt, bitte hinzufuegen'
-
 msgid 'Data for camera %s not available'
 msgstr 'Daten fuer Kamera %s nicht verfuegbar'
 
@@ -94,9 +88,6 @@ msgstr 'Aktualisierung des RMS fuer Kamera %d'
 
 msgid 'All image files'
 msgstr 'Alle Bild Dateien'
-
-msgid 'Text files'
-msgstr 'Text Dateien'
 
 msgid 'Start a new session.'
 msgstr 'Starte eine neue Sitzung.'
@@ -160,9 +151,6 @@ msgstr 'Waehle bitte einen Ordner fuer '
 
 msgid 'non-indexable filenames'
 msgstr 'nicht-indizierbare Dateinamen'
-
-msgid '3. Loading Extrinsics'
-msgstr '3. Laden der Ext. Parameter'
 
 msgid '2D points'
 msgstr '2D-Punkte'
@@ -255,7 +243,7 @@ msgid 'height parameter must be greater than one'
 msgstr 'Hoehe muss groesser 1 sein'
 
 msgid 'height parameter can not be empty'
-msgstr 'Breite darf nicht leer sein'
+msgstr 'Hoehe darf nicht leer sein'
 
 msgid 'length parameter must be greater than zero'
 msgstr 'Laenge muss groesser 0 sein'
@@ -286,9 +274,6 @@ msgstr 'Stereomodus?'
 
 msgid 'Start'
 msgstr 'Start'
-
-msgid 'Cancel'
-msgstr 'Abbrechen'
 
 msgid 'Chessboard'
 msgstr 'Schachbrett'
@@ -339,7 +324,7 @@ msgid 'Intrinsics 1 camera'
 msgstr 'Int. Parameter Kamera 1'
 
 msgid 'Intrinsics 2 camera'
-msgstr 'Int. Parameter Kamera 1'
+msgstr 'Int. Parameter Kamera 2'
 
 msgid 'Extrinsics'
 msgstr 'Ext. Parameter'
@@ -354,16 +339,13 @@ msgid '1. Loading Intrinsics 1'
 msgstr '1. Laden der Int. Parameter 1'
 
 msgid '2. Calculating Error'
-msgstr '2. Fehlerberechung'
+msgstr '2. Fehlerberechnung'
 
 msgid '2. Loading Intrinsics 2'
 msgstr '2. Laden der Int. Parameter 2'
 
 msgid '3. Loading Extrinsics'
 msgstr '3. Laden der Ext. Parameter'
-
-msgid '4. Calculating Error'
-msgstr '4. Fehlerberechung'
 
 msgid 'Number of images (n) '
 msgstr 'Bildanzahl (n) '
@@ -493,3 +475,87 @@ msgstr 'RMS Diagramm ueber alle Bilder der zweiten Kamera. Um ein Bild anzuzeige
 
 msgid 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
 msgstr 'Pixelabstands Fehler des ausgewaehlten Bildes ueber alle Merkmale. Mit der Auswahl eines Fehlerblockes \nwird das entsprechende Merkmal in den intrinsischen und extrinsischen Abbildungen dargestellt.'
+
+msgid 'Estimated time left: %d minutes and %d seconds'
+msgstr 'Kalkulierte Restdauer: %d Minuten und %d Sekunden'
+
+msgid 'Correct!'
+msgstr 'Korrekt!'
+
+msgid 'Please select a folder for object points'
+msgstr 'Waehle bitte einen Ordner fuer die Objektpunkte'
+
+msgid 'Please select a folder for image points of each pose for camera '
+msgstr 'Waehle bitte einen Ordner fuer die Bildpunkte aller Posen von Kamera '
+
+msgid 'Chessboard SB'
+msgstr 'Schachbrett SB'
+
+msgid 'Change'
+msgstr 'Aendern'
+
+msgid 'Activate locating image by click'
+msgstr 'Aktiviert die Auswahl eines Bildes durch Klick auf das Target.'
+
+msgid '\nThe folder has no valid files to import.\n'
+msgstr '\nDer Ordner enthaelt keine gueltigen Dateien.\n'
+
+msgid '\nThe number of files per folder has to be the same for each camera.\n'
+msgstr '\nDie Anzahl der Dateien pro Ordner muss fuer beide Kameras gleich sein.\n'
+
+msgid 'Imported: {0}\n'
+msgstr 'Importiert: {0}\n'
+
+msgid 'Rejected: {0}\n'
+msgstr 'Verworfen: {0}\n'
+
+msgid 'Repeated: {0}\n'
+msgstr 'Wiederholt: {0}\n'
+
+msgid 'Invalid sized: {0}\n'
+msgstr 'Falsche Groesse: {0}\n'
+
+msgid 'Processed {0} of {1} images\n'
+msgstr '{0} von {1} Bildern verarbeitet\n'
+
+msgid 'Processing {0} of {1} images\n'
+msgstr 'Verarbeite {0} von {1} Bildern\n'
+
+msgid 'Rejected: \n{0}\n'
+msgstr 'Verworfen: \n{0}\n'
+
+msgid 'Repeated: \n{0}\n'
+msgstr 'Wiederholt: \n{0}\n'
+
+msgid 'Invalid sized images: \n{0}\n'
+msgstr 'Bilder mit falscher Groesse: \n{0}\n'
+
+msgid 'Fix distortion coefficients'
+msgstr 'Fixiere Distorsionskoeffizienten'
+
+msgid 'Text'
+msgstr 'Text'
+
+msgid '⬇ more details'
+msgstr '⬇ mehr Details'
+
+msgid '⬆ less details'
+msgstr '⬆ weniger Details'
+
+msgid 'Choose between .'
+msgstr 'Auswahl, ob die Parameter berechnet oder aus Dateien geladen werden.'
+
+msgid 'Importing error'
+msgstr 'Fehler beim Importieren'
+
+msgid 'Confirm changes'
+msgstr 'Aenderungen bestaetigen'
+
+msgid 'Are you sure you want to change the feature position?'
+msgstr 'Position des Merkmals wirklich aendern?'
+
+msgid 'No'
+msgstr 'Nein'
+
+msgid '/rms'
+msgstr '/rms'

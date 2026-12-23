@@ -87,6 +87,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | `tests/test_calibration.py` | calibration with calculated feature positions and order of the files, no images needed |
 | `tests/test_examples.py` | detection and calibration with the example images, compared with the true camera parameters |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
+| `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | helpers to control the GUI in the tests |
 | `tests/generate_examples.py` | creates the example images |
 
@@ -103,6 +104,16 @@ python3 tests/generate_examples.py --quality imperfect   # slight distortion, bl
 The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
 
 Existing images are not updated by the tests. After changing `tests/generate_examples.py` run it again.
+
+## Translations
+
+The texts are translated in `toolboxClass/locales/<language>/LC_MESSAGES/base.po`. After changing these files compile them, otherwise the changes have no effect:
+
+```bash
+python3 toolboxClass/locales/compile_translations.py
+```
+
+`tests/test_translations.py` checks that all texts are translated and compiled.
 
 ## Contributing 
 

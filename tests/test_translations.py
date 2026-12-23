@@ -43,7 +43,6 @@ def test_create_mo():
         == ['\u2b07 eins', 'zwei\n', 'empty', 'c']
 
 
-@pytest.mark.xfail(strict=True, reason='texts are missing')
 @pytest.mark.parametrize('language', LANGUAGES)
 def test_all_texts_are_translated(language):
     messages = read_po(po_file(language))
@@ -51,7 +50,6 @@ def test_all_texts_are_translated(language):
     assert not missing
 
 
-@pytest.mark.xfail(strict=True, reason='po files contain duplicates')
 @pytest.mark.parametrize('language', LANGUAGES)
 def test_placeholders_are_kept(language):
     pattern = re.compile(r'%[.\d]*[a-z]|{\d*}')
@@ -63,7 +61,6 @@ def test_placeholders_are_kept(language):
                 assert (text[i] == '\n') == (translation[i] == '\n'), text
 
 
-@pytest.mark.xfail(strict=True, reason='mo files are outdated')
 @pytest.mark.parametrize('language', LANGUAGES)
 def test_mo_files_are_up_to_date(language):
     path = po_file(language)

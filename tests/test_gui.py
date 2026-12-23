@@ -594,7 +594,6 @@ def test_no_deprecated_functions(make_app, examples):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='missing or wrong texts')
 def test_german_texts(make_app, examples):
     app = make_app('de')
     app.start(STEREO)

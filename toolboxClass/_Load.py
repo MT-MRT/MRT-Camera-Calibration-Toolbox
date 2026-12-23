@@ -37,14 +37,14 @@ class Mixin:
                 self.check_errors_and_plot(None)
 
     def get_file_names(self, typeof, title_dialog):
-        """Function for getting new files."""
-        filenames = []
+        """Function for getting new files, returns a list for each camera."""
+        filenames = [[] for _ in range(self.n_cameras)]
         # this is adding per file
         if typeof == 'p':
             t_choose = self._('Please select a file for ') + title_dialog
-            filenames = filedialog.askopenfilenames(parent=self.master,
-                                                    title=t_choose,
-                                                    filetypes=self.ftypes)
+            filenames[0] = filedialog.askopenfilenames(parent=self.master,
+                                                       title=t_choose,
+                                                       filetypes=self.ftypes)
         # this is adding per folder
         else:
             list_path = []
@@ -61,8 +61,8 @@ class Mixin:
                     list_path.append(path_folder)
                 else:
                     break
-            for p in list_path:
-                filenames.extend(get_file_list(p, self.valid_files))
+            for j, p in enumerate(list_path):
+                filenames[j] = get_file_list(p, self.valid_files)
         return filenames
 
     def assign_filename(self, j):
@@ -96,162 +96,136 @@ class Mixin:
             self.updateCameraParametersGUI()
             self.loadBarError([0, 1])
 
+    def load_2D_points(self, file_name, j):
+        """Function to load the 2D points of one file for camera j.
+
+        Returns:
+            tuple: (status, size, image, features) where status is 'ok',
+                   'rejected' or 'invalid_size'.
+        """
+        # the first image defines the size
+        size = self.size[j] if self.paths[j] else None
+
+        if '.txt' in self.valid_files:
+            if size is None:
+                size = (self.image_height.get(), self.image_width.get())
+            a = np.fromfile(file_name, dtype=np.float32, sep=',')
+            a = a.reshape((int(len(a) / 2), 1, 2))
+            self.p_height = 1
+            self.p_width = len(a)
+            return 'ok', size, np.zeros(size), a
+
+        # read image file
+        im = cv2.imread(file_name, 0)
+        if size is None:
+            size = (min(im.shape), max(im.shape))
+        # check if image size is valid
+        if im.shape == (size[1], size[0]):
+            im = cv2.rotate(im, cv2.ROTATE_90_COUNTERCLOCKWISE)
+        if im.shape != size:
+            return 'invalid_size', size, None, None
+
+        is_chessboard = self._(u'Chessboard') in self.pattern_type.get()
+        is_chessboard_sb = self._(u'Chessboard SB') in self.pattern_type.get()
+        is_asymmetric = self._(u'Asymmetric Grid') in self.pattern_type.get()
+        is_symmetric = self._(u'Symmetric Grid') in self.pattern_type.get()
+        ret, features = detect_features(
+            im, self.pattern_type.get(),
+            self.p_height, self.p_width,
+            is_chessboard=is_chessboard,
+            is_chessboard_sb=is_chessboard_sb,
+            is_asymmetric=is_asymmetric,
+            is_symmetric=is_symmetric)
+        # checks if the detection of features succeed
+        return ('ok' if ret else 'rejected'), size, im, features
+
     def add_file(self, typeof):
         """Function to add files to the session."""
+        # one list of files for each camera
         file_names_2D_points = self.get_file_names(typeof, self._('2D points'))
+        n_files = [len(f) for f in file_names_2D_points]
 
-        if len(file_names_2D_points) == 0:
+        if min(n_files) == 0:
             if self.m_stereo:
                 self.popup_importing_fails(self._(u'\nThe folder has no valid files to import.\n'))
             return
         # for stereo mode, checks if the folders have the same number of valid files
-        elif self.m_stereo and len(file_names_2D_points) % 2 != 0:
+        elif len(set(n_files)) > 1:
             self.popup_importing_fails(self._(u'\nThe number of files per folder has to be the same for each camera.\n'))
             return
 
         l_msg, text_detail, b_cancel = self.popupmsg()
 
+        n_imported = 0
         rejected_images = []
         repeated_images = []
         no_valid_sized_images = []
 
+        def summary():
+            text = self._('Imported: {0}\n').format(n_imported)
+            text += self._('Rejected: {0}\n').format(len(rejected_images))
+            text += self._('Repeated: {0}\n').format(len(repeated_images))
+            text += self._('Invalid sized: {0}\n').format(len(no_valid_sized_images))
+            return text
+
         self.continue_importing = True
-        for i, _ in enumerate(file_names_2D_points):
-            if self.continue_importing:
-                message = self._('Processing {0} of {1} images\n').format(i + 1, len(file_names_2D_points))
-                l_msg.configure(text=message)
-                file_name_2D_points = file_names_2D_points[i]
-                j = 0
-                if self.m_stereo:
-                    # this corresponds to the right camera
-                    if i >= len(file_names_2D_points) / 2:
-                        j = 1
-                # checks if images isn't repeated
-                if file_name_2D_points not in self.paths[j]:
-                    if '.txt' not in self.valid_files:
-                        # read image file
-                        im = cv2.imread(file_name_2D_points, 0)
-                        # check if image size is already initialized
-                        if self.size[j] is None or len(self.paths[j]) == 0:
-                            self.size[j] = im.shape
-                            if self.size[j][0] > self.size[j][1]:
-                                self.size[j] = (self.size[j][1], self.size[j][0])
-                            
-                            logging.debug('Initialized image size for camera %d...', j + 1)
-                        # check if image size is valid
-                        if im.shape == (self.size[j][1], self.size[j][0]):
-                            im = cv2.rotate(im, cv2.ROTATE_90_COUNTERCLOCKWISE)
-
-                        if im.shape == self.size[j]:
-                            is_chessboard = self._(u'Chessboard') in self.pattern_type.get()
-                            is_chessboard_sb = self._(u'Chessboard SB') in self.pattern_type.get()
-                            is_asymmetric = self._(u'Asymmetric Grid') in self.pattern_type.get()
-                            is_symmetric = self._(u'Symmetric Grid') in self.pattern_type.get()
-                            ret, features = detect_features(
-                                im, self.pattern_type.get(),
-                                self.p_height, self.p_width,
-                                is_chessboard=is_chessboard,
-                                is_chessboard_sb=is_chessboard_sb,
-                                is_asymmetric=is_asymmetric,
-                                is_symmetric=is_symmetric)
-                            # checks if the detection of features succeed
-                            if ret:
-                                # add file path to path
-                                self.paths[j].append(file_name_2D_points)
-                                # add original of image to img_original
-                                self.img_original[j].append(im)
-                                # add features to detected_features
-                                self.detected_features[j].append(features)
-                            else:
-                                # add image path to rejected_images
-                                rejected_images.append(file_name_2D_points)
-                                # add file path to path
-                                self.paths[j].append(None)
-                                # add original of image to img_original
-                                self.img_original[j].append(None)
-                                # add features to detected_features
-                                self.detected_features[j].append(None)
-                        else:
-                            # add image path to no_valid_sized_images
-                            no_valid_sized_images.append(file_name_2D_points)
-                            # add file path to path
-                            self.paths[j].append(None)
-                            # add original of image to img_original
-                            self.img_original[j].append(None)
-                            # add features to detected_features
-                            self.detected_features[j].append(None)
-
-                    else:
-                        if self.size[j] is None or len(self.paths[j]) == 0:
-                            self.size[j] = (self.image_height.get(),self.image_width.get())
-                            logging.debug('Initialized image size for camera %d...', j + 1)
-                        a = np.fromfile(file_name_2D_points,
-                                        dtype=np.float32, sep=',')
-                        a = a.reshape((int(len(a) / 2), 1, 2))
-                        self.p_height = 1
-                        self.p_width = len(a)
-                        # add file path to path
-                        self.paths[j].append(file_name_2D_points)
-                        # add original of image to img_original
-                        im = np.zeros(self.size[j])
-                        self.img_original[j].append(im)
-                        # add features to detected_features
-                        self.detected_features[j].append(a)
-                else:
-                    repeated_images.append(file_name_2D_points)
-
-                # percentage of completion of process
-                c_percent = (i + 1) / float(len(file_names_2D_points))
-                self.progbar['value'] = c_percent * 10.0
-                # update label
-                self.style_pg.configure('text.Horizontal.TProgressbar',
-                                        text='{:g} %'.format(int(c_percent * 100)))
-                # if one or more images failed the importing, add info
-                message += self._('Imported: {0}\n').format(i + 1 - len(rejected_images) - len(repeated_images) - len(no_valid_sized_images))
-                message += self._('Rejected: {0}\n').format(len(rejected_images))
-                message += self._('Repeated: {0}\n').format(len(repeated_images))
-                message += self._('Invalid sized: {0}\n').format(len(no_valid_sized_images))
-                l_msg.configure(text=message)
-                message = ''
-                if rejected_images:
-                    message += self._('Rejected: \n{0}\n').format('\n'.join(rejected_images))
-                if repeated_images:
-                    message += self._('Repeated: \n{0}\n').format('\n'.join(repeated_images))
-                if no_valid_sized_images:
-                    message += self._('Invalid sized images: \n{0}\n').format('\n'.join(no_valid_sized_images))
-                text_detail.config(state='normal')
-                text_detail.delete(1.0, 'end')
-                text_detail.insert(1.0, message)
-                text_detail.config(state='disable')
-
-                self.popup.update()
-            else:
-                message = self._('Processed {0} of {1} images\n').format(i + 1, len(file_names_2D_points))
-                message += self._('Imported: {0}\n').format(i + 1 - len(rejected_images) - len(repeated_images) - len(no_valid_sized_images))
-                message += self._('Rejected: {0}\n').format(len(rejected_images))
-                message += self._('Repeated: {0}\n').format(len(repeated_images))
-                message += self._('Invalid sized: {0}\n').format(len(no_valid_sized_images))
-                l_msg.configure(text=message)
-                l_msg.configure(text=message)
+        # a pose is one image or, for stereo mode, one image of each camera
+        for i, pose in enumerate(zip(*file_names_2D_points)):
+            if not self.continue_importing:
+                message = self._('Processed {0} of {1} images\n').format(i * self.n_cameras, sum(n_files))
+                l_msg.configure(text=message + summary())
                 break
+
+            message = self._('Processing {0} of {1} images\n').format((i + 1) * self.n_cameras, sum(n_files))
+            l_msg.configure(text=message)
+            loaded = []
+            for j, file_name in enumerate(pose):
+                # checks if images isn't repeated
+                if file_name in self.paths[j]:
+                    repeated_images.append(file_name)
+                    continue
+                status, size, im, features = self.load_2D_points(file_name, j)
+                if status == 'rejected':
+                    rejected_images.append(file_name)
+                elif status == 'invalid_size':
+                    no_valid_sized_images.append(file_name)
+                else:
+                    loaded.append((size, im, features))
+
+            # only add complete poses, so the images of both cameras always
+            # correspond to each other
+            if len(loaded) == self.n_cameras:
+                for j, (size, im, features) in enumerate(loaded):
+                    self.size[j] = size
+                    self.paths[j].append(pose[j])
+                    self.img_original[j].append(im)
+                    self.detected_features[j].append(features)
+                n_imported += self.n_cameras
+
+            # percentage of completion of process
+            c_percent = (i + 1) / n_files[0]
+            self.progbar['value'] = c_percent * 10.0
+            # update label
+            self.style_pg.configure('text.Horizontal.TProgressbar',
+                                    text='{:g} %'.format(int(c_percent * 100)))
+            l_msg.configure(text=message + summary())
+            # if one or more images failed the importing, add info
+            message = ''
+            if rejected_images:
+                message += self._('Rejected: \n{0}\n').format('\n'.join(rejected_images))
+            if repeated_images:
+                message += self._('Repeated: \n{0}\n').format('\n'.join(repeated_images))
+            if no_valid_sized_images:
+                message += self._('Invalid sized images: \n{0}\n').format('\n'.join(no_valid_sized_images))
+            text_detail.config(state='normal')
+            text_detail.delete(1.0, 'end')
+            text_detail.insert(1.0, message)
+            text_detail.config(state='disable')
+
+            self.popup.update()
 
         if self.continue_importing:
             self.cancel_importing(b_cancel)
-
-        index_to_delete = [i for i,
-                           v in enumerate(self.paths[0]) if v is None]
-        if self.m_stereo:
-            index_to_delete = index_to_delete \
-                              + [i for i,
-                                 v in enumerate(self.paths[1]) if v is None]
-
-        index_to_delete = sorted(set(index_to_delete), reverse=True)
-        # delete rejected images
-        for j in range(self.n_cameras):
-            for i in list(index_to_delete):
-                del self.paths[j][i]
-                del self.img_original[j][i]
-                del self.detected_features[j][i]
 
         # update total of images
         self.n_total.set(len(self.paths[0]))

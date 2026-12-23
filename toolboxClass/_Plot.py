@@ -246,9 +246,9 @@ class Mixin:
                 # recalculate heat_map
                 self.heat_map[j] = self.density_cloud_heat_map(j)
         for j in range(self.n_cameras):
-            width = self.size[j][1]
-            height = self.size[j][0]
             for i in range(len(self.paths[0])):
+                width = self.size[j][1]
+                height = self.size[j][0]
                 geometry = []
                 points = [0,self.p_height-1,self.p_width*self.p_height-1,self.p_width*self.p_height-self.p_height]
                 for p in points:

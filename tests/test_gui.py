@@ -75,7 +75,6 @@ def test_stereo_repeated_pairs_are_skipped(app, examples, tmp_path):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='only the total number is checked')
 def test_stereo_different_number_of_files(app, examples, tmp_path):
     cam1, cam2 = examples(STEREO)
     app.start(STEREO)
@@ -84,14 +83,12 @@ def test_stereo_different_number_of_files(app, examples, tmp_path):
     assert app.gui.paths == [[], []]
 
 
-@pytest.mark.xfail(strict=True, reason='files of one folder are split')
 def test_stereo_second_folder_cancelled(app, examples, tmp_path):
     app.start(STEREO)
     app.add_folders(copy(examples(STEREO)[0], tmp_path / 'a', 0, 1), '')
     assert app.gui.paths == [[], []]
 
 
-@pytest.mark.xfail(strict=True, reason='cameras get out of step')
 def test_stereo_file_repeated_for_one_camera(app, examples, tmp_path):
     cam1, cam2 = examples(STEREO)
     app.start(STEREO)
@@ -106,7 +103,6 @@ def test_stereo_file_repeated_for_one_camera(app, examples, tmp_path):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='cameras get out of step')
 def test_stereo_repeated_and_rejected(app, examples, tmp_path):
     cam1, cam2 = examples(STEREO)
     app.start(STEREO)
@@ -126,7 +122,6 @@ def test_stereo_repeated_and_rejected(app, examples, tmp_path):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='second camera has less images')
 def test_stereo_import_cancelled(app, examples, monkeypatch):
     app.start(STEREO)
     calls = []

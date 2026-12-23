@@ -271,7 +271,6 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path,
 
 # invalid input and errors
 
-@pytest.mark.xfail(strict=True, reason='TclError not caught')
 @pytest.mark.parametrize('variable, label', [('c_k', 0), ('c_r', 1)])
 def test_empty_calibration_parameter(app, examples, variable, label):
     app.start(MONO)
@@ -284,7 +283,6 @@ def test_empty_calibration_parameter(app, examples, variable, label):
     assert app.gui.btn_play['relief'] == 'raised'
 
 
-@pytest.mark.xfail(strict=True, reason='TclError not caught')
 @pytest.mark.parametrize('variable, label',
                          [('image_width', 3), ('image_height', 4)])
 def test_empty_image_size(app, variable, label):

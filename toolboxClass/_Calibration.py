@@ -1,5 +1,6 @@
 import logging
 import math
+import tkinter as tk
 import cv2
 import numpy as np
 from toolboxClass.miscTools.time_tools import chronometer
@@ -70,7 +71,7 @@ class Mixin:
                     b_continue = False
                 else:
                     self.label_msg[1].configure(text='')
-            except ValueError:
+            except (ValueError, tk.TclError):
                 self.label_msg[1].configure(
                     text=self._('R parameter can not be empty'))
                 b_continue = False
@@ -82,7 +83,7 @@ class Mixin:
                     b_continue = False
                 else:
                     self.label_msg[0].configure(text='')
-            except ValueError:
+            except (ValueError, tk.TclError):
                 self.label_msg[0].configure(
                     text=self._('K parameter can not be empty'))
                 b_continue = False

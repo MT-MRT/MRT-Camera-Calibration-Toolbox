@@ -169,7 +169,7 @@ class Mixin:
                         ._(u'width parameter must be greater than zero'))
                 else:
                     self.label_msg[3].configure(text='')
-            except ValueError:
+            except (ValueError, tk.TclError):
                 self.label_msg[3].configure(
                         text=self._(u'width parameter can not be empty'))
             # check range of pattern height, update the continue flag and show
@@ -181,7 +181,7 @@ class Mixin:
                          ._(u'height parameter must be greater than zero'))
                 else:
                     self.label_msg[4].configure(text='')
-            except ValueError:
+            except (ValueError, tk.TclError):
                 self.label_msg[4].configure(
                         text=self._(u'height parameter can not be empty'))
 

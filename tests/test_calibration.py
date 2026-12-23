@@ -76,7 +76,6 @@ def test_intrinsics_guess_with_fixed_principal_point():
     assert abs(c[0, 0] - 700) < 30
 
 
-@pytest.mark.xfail(strict=True, reason='padding only removed from the mean')
 @pytest.mark.parametrize('smaller', [0, 1])
 def test_principal_points_of_every_calibration(smaller):
     name = 'stereo_640x480_320x240'

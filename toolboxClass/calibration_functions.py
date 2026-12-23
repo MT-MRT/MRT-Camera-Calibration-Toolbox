@@ -201,6 +201,14 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
     # get arrays according to indices to average
     C_array = np.array(C_array)[indices_to_average]
     D_array = np.array(D_array)[indices_to_average]
+    # The images of the smaller camera were centered in the larger size,
+    # correct cx and cy of every calibration
+    if m_stereo and size[0] != size[1]:
+        index_min = size.index(min(size))
+        h_max, w_max = size[size.index(max(size))]
+        h_min, w_min = size[index_min]
+        C_array[:, index_min, 0, 2] -= (w_max - w_min) / 2
+        C_array[:, index_min, 1, 2] -= (h_max - h_min) / 2
     for j in range(n_cameras):
         fx_array[j] = C_array[:, j][:, 0][:, 0]
         fy_array[j] = C_array[:, j][:, 1][:, 1]
@@ -229,15 +237,6 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
         if m_stereo:
             R_stereo = averageMatrix(R_array)
             T_stereo = np.mean(np.array(T_array), axis=0)
-            # Correction for cx and cy parameters
-            if size[0] != size[1]:
-                index_min = size.index(min(size))
-                w_max, h_max = size[size.index(max(size))]
-                w_min, h_min = size[index_min]
-                w_adj = (w_max - w_min) / 2
-                h_adj = (h_max - h_min) / 2
-                camera_matrix[index_min][0][2] -= h_adj
-                camera_matrix[index_min][1][2] -= w_adj
 
         result = {
             'success': True,

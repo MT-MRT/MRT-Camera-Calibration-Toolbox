@@ -35,6 +35,8 @@ DATASETS = {
         'Chessboard', 9, 6, 50., [Camera((640, 480), 700., 705., 6., -4.)]),
     'chessboard_1280x720': Dataset(
         'Chessboard', 9, 6, 50., [Camera((1280, 720), 1100., 1100., -8., 5.)]),
+    'chessboard_600x600': Dataset(
+        'Chessboard', 9, 6, 50., [Camera((600, 600), 650., 650., 25., -20.)]),
     'asymmetric_640x480': Dataset(
         'Asymmetric Grid', 9, 4, 100.,
         [Camera((640, 480), 650., 650., 4., 3.)]),

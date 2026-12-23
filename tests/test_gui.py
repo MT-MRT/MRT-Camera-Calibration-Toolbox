@@ -44,6 +44,30 @@ def test_import_and_calibrate(app, examples, name, quality):
     assert not app.errors
 
 
+# orientation of the images
+
+@pytest.mark.xfail(strict=True, reason='square images are rotated')
+def test_square_images_are_not_rotated(app, examples):
+    name = 'chessboard_600x600'
+    app.start(name)
+    app.add_folders(*examples(name))
+    assert np.array_equal(app.gui.img_original[0][0],
+                          cv2.imread(app.gui.paths[0][0], 0))
+    app.calibrate()
+    true = ge.camera_matrix(ge.DATASETS[name].cameras[0])
+    assert np.allclose(app.gui.camera_matrix[0], true, atol=6)
+    assert not app.errors
+
+
+def test_portrait_images_are_rotated(app, examples, tmp_path):
+    image = cv2.imread(files(examples(MONO)[0], 0)[0], 0)
+    cv2.imwrite(str(tmp_path / 'portrait.png'),
+                cv2.rotate(image, cv2.ROTATE_90_CLOCKWISE))
+    app.start(MONO)
+    app.add_files(tmp_path / 'portrait.png')
+    assert np.array_equal(app.gui.img_original[0][0], image)
+
+
 # pattern types
 
 @pytest.mark.parametrize('language', ['en', 'de'])
@@ -307,6 +331,90 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path,
     assert app.gui.rms[0] > 0
     assert app.gui.btn_export['state'] == 'normal'
     assert app.gui.btn_export2['state'] == 'disabled'
+
+
+# results when the calibration popup is opened again
+
+METHODS = ['Clustering calculation', 'Load from file']
+
+
+@pytest.mark.xfail(strict=True, reason='results are deleted')
+@pytest.mark.parametrize('method', METHODS)
+def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(5)))
+    app.calibrate()
+    matrix = np.array(app.gui.camera_matrix[0])
+    rms = app.gui.rms[0]
+    app.gui.how_to_calibrate.set(method)
+    app.open_calibration()
+    # only the selected method is shown
+    assert [bool(app.gui.m_frm[i].winfo_ismapped()) for i in (0, 1)] \
+        == [method == METHODS[1], method == METHODS[0]]
+    app.close_popup()
+    assert np.array_equal(app.gui.camera_matrix[0], matrix)
+    assert app.gui.rms[0] == rms and len(app.gui.r_error[0]) == 5
+    assert app.gui.fx[0].get() != '-'
+    assert app.gui.btn_export['state'] == 'normal'
+    app.choose_folders(tmp_path)
+    app.gui.exportCalibrationParametersIteration()
+    assert (tmp_path / 'fx_cam_1.txt').exists()
+    assert not app.errors
+
+
+@pytest.mark.xfail(strict=True, reason='results are deleted')
+@pytest.mark.parametrize('method', METHODS)
+def test_invalid_calibration_keeps_old_results(app, examples, method):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(5)))
+    app.calibrate()
+    app.gui.del_single()
+    app.gui.how_to_calibrate.set(method)
+    button = app.open_calibration()
+    app.gui.c_r.set(1)  # too small, no file is selected for the other method
+    app.gui.play(button)
+    app.close_popup()
+    assert len(app.gui.r_error[0]) == 4
+    # still from the calibration before deleting the image
+    app.gui.loadBarError([0])
+    assert 'Not Updated' in app.gui.ax[0][0].get_title()
+
+
+def test_loading_parameters_replaces_results(app, examples, tmp_path,
+                                             monkeypatch):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate(k=3, r=6)
+    path = tmp_path / 'intrinsics.txt'
+    path.write_text(format_intrinsics(np.diag([500., 510., 1.]),
+                                      np.zeros((5, 1))))
+    app.gui.how_to_calibrate.set('Load from file')
+    app.open_calibration()
+    monkeypatch.setattr(filedialog, 'askopenfilenames',
+                        lambda **kw: (str(path),))
+    app.gui.assign_filename(0)
+    # nothing of the previous calibration remains
+    assert app.gui.camera_matrix[0][0][0] == 500
+    assert not np.any(app.gui.camera_matrix[1])
+    assert not np.any(app.gui.dev_camera_matrix)
+    assert not np.any(app.gui.T_stereo)
+    assert app.gui.btn_export['state'] == 'disabled'
+    assert app.gui.btn_export2['state'] == 'disabled'
+    # a second file is added to the first one
+    app.gui.assign_filename(1)
+    assert [m[0][0] for m in app.gui.camera_matrix] == [500, 500]
+    assert not app.errors
+
+
+def test_changing_the_method_deletes_results(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    app.calibrate()
+    app.open_calibration()
+    app.gui.how_to_calibrate.set('Load from file')
+    app.gui.modify_play_popup()  # called by the option menu
+    assert not np.any(app.gui.camera_matrix)
+    assert app.gui.btn_export['state'] == 'disabled'
 
 
 # invalid input and errors

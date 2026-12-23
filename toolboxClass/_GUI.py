@@ -91,6 +91,8 @@ class Mixin:
         self.T_array = []
         self.RMS_array = []
         self.samples = None
+        # paths of the images used for these calibrations
+        self.samples_paths = [[], []]
         # coordinates variable for moving features
         self.new_coord_feature = [[], []]
 

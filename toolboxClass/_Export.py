@@ -70,6 +70,6 @@ class Mixin:
             self.fx_array, self.fy_array, self.cx_array, self.cy_array,
             self.k1_array, self.k2_array, self.k3_array, self.k4_array,
             self.k5_array, self.R_array, self.T_array, self.RMS_array,
-            self.samples, self.paths, self.n_cameras, path_folder,
+            self.samples, self.samples_paths, self.n_cameras, path_folder,
             translate=self._)
 

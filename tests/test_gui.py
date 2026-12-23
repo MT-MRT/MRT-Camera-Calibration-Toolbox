@@ -236,7 +236,6 @@ def test_delete_all_images_after_calibration(app, examples):
 
 # export of all calibrations
 
-@pytest.mark.xfail(strict=True, reason='IndexError')
 def test_export_all_after_deleting(app, examples, tmp_path):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(5)))
@@ -250,7 +249,6 @@ def test_export_all_after_deleting(app, examples, tmp_path):
         == ['img_%02d.png' % i for i in range(5)]
 
 
-@pytest.mark.xfail(strict=True, reason='enabled without results')
 def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path,
                                                    monkeypatch):
     camera = ge.DATASETS[MONO].cameras[0]

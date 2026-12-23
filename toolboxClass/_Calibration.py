@@ -147,6 +147,9 @@ class Mixin:
                 self.T_array = result['T_array']
                 self.RMS_array = result['RMS_array']
                 self.samples = result['samples']
+                # the samples refer to the current images, keep their names
+                # because images can be deleted or added later
+                self.samples_paths = [list(p) for p in self.paths]
             else:
                 self.reset_camera_parameters()
 
@@ -263,9 +266,9 @@ class Mixin:
                         self.calculate_projection()
                         # Calculate RMS error
                         self.calculate_error()
-                        # enable export parameters button
+                        # enable export parameters button, there are no
+                        # results per calibration for loaded parameters
                         self.btn_export.config(state='normal')
-                        self.btn_export2.config(state='normal')
 
                 for e in self.rms:
                     if e == float('inf') or e == float('-inf'):

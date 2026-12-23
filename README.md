@@ -48,17 +48,61 @@ Further information on the use of the Toolbox and the underlying calculations ca
 
 ## Tests
 
-The tests need `pytest` and a display (on Linux e.g. `xvfb-run`):
+The tests check the calibration, the import and export and the complete GUI. Run all commands in the folder of the toolbox.
+
+### Setup
+
+Install the requirements and `pytest`, e.g. in a virtual environment:
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+python3 -m pip install -r requirements.txt pytest
+```
+
+### Running the tests
 
 ```bash
 python3 -m pytest tests
 ```
 
-They use synthetic images with known camera parameters, which are created in the folder `examples` when missing. The images can also be created manually, either ideal (`perfect`) or with slight distortion, blur, noise and uneven illumination (`imperfect`):
+This takes about half a minute. The GUI tests open and close many windows. On Linux they can be hidden with a virtual display (package `xvfb` or `xorg-server-xvfb`):
 
 ```bash
-python3 tests/generate_examples.py --quality imperfect
+xvfb-run -a python3 -m pytest tests
 ```
+
+Without any display the GUI tests are skipped, all other tests still run.
+
+To run only some of the tests:
+
+```bash
+python3 -m pytest tests/test_calibration.py   # one file
+python3 -m pytest tests -k stereo             # all tests with "stereo" in their name
+python3 -m pytest tests -x                    # stop at the first failure
+```
+
+| File | Content |
+| --- | --- |
+| `tests/test_calibration.py` | calibration with calculated feature positions and order of the files, no images needed |
+| `tests/test_examples.py` | detection and calibration with the example images, compared with the true camera parameters |
+| `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
+| `tests/conftest.py` | helpers to control the GUI in the tests |
+| `tests/generate_examples.py` | creates the example images |
+
+### Example images
+
+The tests use synthetic images of different targets and resolutions with known camera parameters. Missing images are created automatically in the folder `examples`, which is not part of the repository. They can also be created manually, e.g. to try the toolbox:
+
+```bash
+python3 tests/generate_examples.py                       # both qualities
+python3 tests/generate_examples.py --quality perfect     # ideal images
+python3 tests/generate_examples.py --quality imperfect   # slight distortion, blur, noise and uneven illumination
+```
+
+The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
+
+Existing images are not updated by the tests. After changing `tests/generate_examples.py` run it again.
 
 ## Contributing 
 

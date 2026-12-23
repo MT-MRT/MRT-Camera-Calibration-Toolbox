@@ -1,5 +1,6 @@
 import logging
 import os
+import re
 import cv2
 import numpy as np
 import toolboxClass.miscTools.datastring as datastring
@@ -153,6 +154,14 @@ def parse_extrinsics(text):
     return datastring.string2extrinsic(text)
 
 
+def natural_sort_key(name):
+    """Key to sort names by text and number, e.g. img2 before img10."""
+    # the parts are alternately text and number, so they are comparable
+    parts = re.split(r'([0-9]+)', os.path.splitext(name)[0].lower())
+    parts[1::2] = map(int, parts[1::2])
+    return parts, name
+
+
 def get_file_list(path, valid_extensions):
     """Get sorted list of valid files from a directory.
 
@@ -169,10 +178,7 @@ def get_file_list(path, valid_extensions):
         if ext.lower() not in valid_extensions:
             continue
         file_no_path.append(f)
-    try:
-        file_no_path.sort(key=lambda f: int(''.join(filter(str.isdigit, f))))
-    except ValueError:
-        logging.warning('non-indexable filenames')
+    file_no_path.sort(key=natural_sort_key)
     return [os.path.join(path, f) for f in file_no_path]
 
 

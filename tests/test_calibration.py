@@ -94,7 +94,6 @@ def test_principal_points_of_every_calibration(smaller):
         assert np.isclose(np.mean(result['cy_array'][j]), c[1, 2])
 
 
-@pytest.mark.xfail(strict=True, reason='order of the file system used')
 @pytest.mark.parametrize('names', [
     ['a.png', 'b.png', 'c.png', 'd.png'],
     ['img.png', 'img1.png', 'img2.png', 'img10.png'],

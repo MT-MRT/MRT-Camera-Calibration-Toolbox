@@ -257,6 +257,8 @@ class Mixin:
             self.ftypes = [(self._(u'All image files'),
                             tuple(x + y for x, y in
                                   zip(('*', '*'), tuple(self.valid_files)))), ]
+            # Enable tab for original image, disabled by a session with text
+            self.tabControl[0].tab(0, state='normal')
         else:
             self.valid_files = ['.txt']
             self.ftypes = [(self._(u'Text files'), '*.txt')]

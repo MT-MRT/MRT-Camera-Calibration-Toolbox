@@ -516,7 +516,6 @@ def test_start_from_another_folder(make_app, monkeypatch, tmp_path, language,
     assert app.gui.icono_open.width() > 1
 
 
-@pytest.mark.xfail(strict=True, reason='tab stays disabled')
 def test_original_tab_after_text_session(app):
     app.gui.pattern_load.set('Text')
     app.gui.modify_add_session_popup()

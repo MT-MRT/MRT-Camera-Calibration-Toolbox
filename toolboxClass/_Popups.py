@@ -18,34 +18,34 @@ class Mixin:
         self.popup.wm_title(self._(u'Settings calibration'))
         tk.Label(self.popup, text=self._(u'Use intrinsics guess'))\
             .grid(row=0, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_intrinsics_guess)\
+        ttk.Checkbutton(self.popup, variable=self.p_intrinsics_guess)\
             .grid(row=0, column=1, sticky=tk.E + tk.W + tk.N)
         tk.Label(self.popup, text=self._(u'Fix principal point'))\
             .grid(row=1, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_fix_point)\
+        ttk.Checkbutton(self.popup, variable=self.p_fix_point)\
             .grid(row=1, column=1, sticky=tk.E + tk.W + tk.N)
         tk.Label(self.popup, text=self._(u'Fix aspect ratio'))\
             .grid(row=2, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_fix_ratio)\
+        ttk.Checkbutton(self.popup, variable=self.p_fix_ratio)\
             .grid(row=2, column=1, sticky=tk.E + tk.W + tk.N)
         tk.Label(self.popup, text=self._(u'Set zero tangent distance (p1 = p2 = 0)'))\
             .grid(row=3, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_zero_tangent_distance)\
+        ttk.Checkbutton(self.popup, variable=self.p_zero_tangent_distance)\
             .grid(row=3, column=1, sticky=tk.E + tk.W + tk.N)
         
         tk.Label(self.popup, text=self._(u'Fix distortion coefficients'))\
             .grid(row=4, column=0, columnspan=2, sticky=tk.W)
         tk.Label(self.popup, text='  k1:')\
             .grid(row=5, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_fix_k1)\
+        ttk.Checkbutton(self.popup, variable=self.p_fix_k1)\
             .grid(row=5, column=1, sticky=tk.W)
         tk.Label(self.popup, text='  k2:')\
             .grid(row=6, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_fix_k2)\
+        ttk.Checkbutton(self.popup, variable=self.p_fix_k2)\
             .grid(row=6, column=1, sticky=tk.W)
         tk.Label(self.popup, text='  k3:')\
             .grid(row=7, column=0, sticky=tk.W)
-        tk.Checkbutton(self.popup, variable=self.p_fix_k3)\
+        ttk.Checkbutton(self.popup, variable=self.p_fix_k3)\
             .grid(row=7, column=1, sticky=tk.W)
 
         
@@ -237,8 +237,8 @@ class Mixin:
 
         tk.Label(self.m_frm[3],
                  text=self._(u'Stereo mode?')).grid(row=0, column=0)
-        tk.Checkbutton(self.m_frm[3], variable=self.mode_stereo).grid(row=0,
-                                                                      column=1)
+        ttk.Checkbutton(self.m_frm[3], variable=self.mode_stereo).grid(row=0,
+                                                                       column=1)
 
         self.l_error = tk.Label(self.m_frm[3], compound=tk.LEFT)
         self.l_error.grid(row=1, column=0, columnspan=2)
@@ -337,7 +337,8 @@ class Mixin:
                                      fg='red')
         self.label_msg[2].grid(row=10, column=0, sticky=tk.W)
 
-        self.c_pattern = tk.Canvas(self.m_frm[1], height=100, width=100,
+        self.c_pattern = tk.Canvas(self.m_frm[1], height=round(100 * self.scaling),
+                                   width=round(100 * self.scaling),
                                    bg='white')
         self.c_pattern.grid(row=0, column=1, rowspan=11)
         tk.Label(self.m_frm[1], width=15).grid(row=1, column=1, sticky=tk.W)
@@ -481,6 +482,7 @@ class Mixin:
         # set initial text progressbar
         self.style_pg.configure('text.Horizontal.TProgressbar', text='0 %')
         self.progbar = ttk.Progressbar(self.popup,
+                                       length=round(100 * self.scaling),
                                        style='text.Horizontal.TProgressbar')
         self.progbar.config(maximum=10, mode='determinate')
         self.progbar.grid(row=1, column=0, columnspan=3, sticky=tk.E + tk.W)
@@ -703,6 +705,7 @@ class Mixin:
         # set initial text progressbar
         self.style_pg.configure('text.Horizontal.TProgressbar', text='0 %')
         self.progbar = ttk.Progressbar(self.m_frm[1],
+                                       length=round(100 * self.scaling),
                                        style='text.Horizontal.TProgressbar')
         self.progbar.config(maximum=10, mode='determinate')
         self.progbar.grid(row=9, column=0, sticky=tk.E + tk.W)

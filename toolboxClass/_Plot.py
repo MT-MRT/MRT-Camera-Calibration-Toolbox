@@ -11,9 +11,6 @@ from toolboxClass.plot_functions import (create_feature_image,
 
 logging.basicConfig(level=logging.ERROR)
 
-DEFAULT_WIDTH = 320
-DEFAULT_HEIGHT = 240
-
 
 class Mixin:
     def updateSelectionperclick(self, selection, i):
@@ -76,8 +73,8 @@ class Mixin:
             width = self.size[camera][1]
             height = self.size[camera][0]
             x_offset, y_offset = self.list_panel[camera][0].coords('all')
-            x_image = (self.x - x_offset) / self.imscale * width / DEFAULT_WIDTH
-            y_image = (self.y - y_offset) / self.imscale * height / DEFAULT_HEIGHT
+            x_image = (self.x - x_offset) / self.imscale * width / self.panel_width
+            y_image = (self.y - y_offset) / self.imscale * height / self.panel_height
             if 0 <= x_image <= width and 0 <= y_image <= height:
                 self.new_coord_feature[camera] = [[x_image, y_image]]
         self.updatePicture()
@@ -187,7 +184,7 @@ class Mixin:
                                                        forExtrinsics=True)))
             # scale image if zoom applies and update panel of tabs
             if self.zoomhandler != 0:
-                width, height = DEFAULT_WIDTH, DEFAULT_HEIGHT
+                width, height = self.panel_width, self.panel_height
                 new_size = int(self.imscale * width), int(self.imscale
                                                           * height)
                 for j in range(self.n_cameras):
@@ -202,7 +199,7 @@ class Mixin:
             # Update panel of tabs
             else:
                 self.imscale = 1
-                width, height = DEFAULT_WIDTH, DEFAULT_HEIGHT
+                width, height = self.panel_width, self.panel_height
                 new_size = int(self.imscale * width), int(self.imscale
                                                           * height)
                 for j in range(self.n_cameras):
@@ -239,8 +236,6 @@ class Mixin:
     def update_added_deleted(self, *args):
         """Function to update heat map when a new image is added or an image is deleted."""
         self.polygons = [[], []]
-        DEFAULT_WIDTH = 320
-        DEFAULT_HEIGHT = 240
         self.zoomhandler = 0
         if self.n_total.get() > 0:
             for j in range(self.n_cameras):
@@ -254,8 +249,8 @@ class Mixin:
                 points = [0,self.p_height-1,self.p_width*self.p_height-1,self.p_width*self.p_height-self.p_height]
                 for p in points:
                     c = self.detected_features[j][i][p]
-                    x_p = c[0][0]*DEFAULT_WIDTH/width
-                    y_p = c[0][1]*DEFAULT_HEIGHT/height
+                    x_p = c[0][0]*self.panel_width/width
+                    y_p = c[0][1]*self.panel_height/height
                     geometry.append([x_p, y_p])
                 poly = plt.Polygon(geometry)
                 self.polygons[j].append(poly)

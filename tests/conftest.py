@@ -30,7 +30,7 @@ def examples():
 class App:
     """Drives the real GUI, only the file dialogs are replaced."""
 
-    def __init__(self, monkeypatch, language='en'):
+    def __init__(self, monkeypatch, language='en', scaling=1):
         self.monkeypatch = monkeypatch
         self.root = tk.Tk()
         # errors in tkinter callbacks are only printed by default
@@ -38,7 +38,8 @@ class App:
         self.root.report_callback_exception = \
             lambda t, value, tb: self.errors.append(value)
         try:
-            self.gui = MRTCalibrationToolbox(self.root, language)
+            self.gui = MRTCalibrationToolbox(self.root, language,
+                                             scaling=scaling)
         except Exception:
             # a remaining window would disturb the next tests
             self.root.destroy()
@@ -110,8 +111,8 @@ def make_app(monkeypatch):
         pytest.skip('no display: %s' % e)
     apps = []
 
-    def make(language='en'):
-        apps.append(App(monkeypatch, language))
+    def make(language='en', scaling=1):
+        apps.append(App(monkeypatch, language, scaling))
         return apps[-1]
     yield make
     for a in apps:

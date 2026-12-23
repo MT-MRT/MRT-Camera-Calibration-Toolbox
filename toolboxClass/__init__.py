@@ -1,12 +1,13 @@
 from toolboxClass import _GUI, _Load, _Popups, _Update, _Calibration, _Plot,\
                          _Export, _Delete, _Language
+from toolboxClass.miscTools.scaling import apply_scaling, automatic_scaling
 
 
 class MRTCalibrationToolbox(_GUI.Mixin, _Load.Mixin, _Popups.Mixin,
                             _Update.Mixin, _Calibration.Mixin, _Plot.Mixin,
                             _Export.Mixin, _Delete.Mixin, _Language.Mixin):
 
-    def __init__(self, master, *args, **kwargs):
+    def __init__(self, master, *args, scaling=None, **kwargs):
         self.master = master
         if args and args[0] in ('en', 'de'):
             self.language = args[0]
@@ -20,6 +21,9 @@ class MRTCalibrationToolbox(_GUI.Mixin, _Load.Mixin, _Popups.Mixin,
             w /= 2
         self.screen_width = w
         self.screen_height = h
+        # size of the GUI, None to adapt it to the screen
+        self.scaling = scaling or automatic_scaling(w, h)
+        apply_scaling(master, self.scaling, keep_larger_fonts=not scaling)
         master.title(self._(u'MRT Camera Calibration Toolbox'))
         self.initialize_GUI_variables()
         self.initializeVariables()

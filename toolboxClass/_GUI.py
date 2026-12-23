@@ -3,15 +3,17 @@ import os
 import tkinter as tk
 from tkinter import ttk
 import numpy as np
-from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
 from matplotlib.figure import Figure
+from PIL import Image, ImageTk
 import toolboxClass.miscTools.hint_label as hl
+from toolboxClass.miscTools.scaling import FigureCanvas
 from toolboxClass.pattern_functions import (create_chessboard_pattern,
                                             create_asymmetric_grid_pattern,
                                             create_symmetric_grid_pattern)
 
 logging.basicConfig(level=logging.ERROR)
 
+# size of the image panels without scaling
 DEFAULT_WIDTH = 320
 DEFAULT_HEIGHT = 240
 # independent of the folder in which the toolbox is started
@@ -121,8 +123,18 @@ class Mixin:
             self.popup.wait_visibility()
             self.popup.grab_set()  # interact only with popup
 
+    def load_icon(self, path):
+        """Function to load an icon in the size of the scaled GUI."""
+        with Image.open(path) as im:
+            size = [round(s * self.scaling) for s in im.size]
+            return ImageTk.PhotoImage(im.resize(size, Image.LANCZOS),
+                                      master=self.master)
+
     def initialize_GUI_variables(self):
         """Function to initialize GUI related variables at the beginning."""
+        # size of the image panels
+        self.panel_width = round(DEFAULT_WIDTH * self.scaling)
+        self.panel_height = round(DEFAULT_HEIGHT * self.scaling)
         # buttons
         self.btn_start = None
         self.btn_add_file = None
@@ -469,18 +481,18 @@ class Mixin:
         path_locate = os.path.join(ICONS, 'locate.png')
         path_move_feature = os.path.join(ICONS, 'movefeature.png')
         # loading tk object for the icons
-        self.icono_open = tk.PhotoImage(file=path_open)
-        self.icono_zoommore = tk.PhotoImage(file=path_zoommore)
-        self.icono_zoomless = tk.PhotoImage(file=path_zoomless)
-        self.icono_play = tk.PhotoImage(file=path_play)
-        self.icono_folder = tk.PhotoImage(file=path_folder)
-        self.icono_delete = tk.PhotoImage(file=path_delete)
-        self.icono_plus = tk.PhotoImage(file=path_plus)
-        self.icono_export = tk.PhotoImage(file=path_export)
-        self.icono_settings = tk.PhotoImage(file=path_settings)
-        self.icono_export2 = tk.PhotoImage(file=path_export2)
-        self.icono_locate = tk.PhotoImage(file=path_locate)
-        self.icono_move_feature = tk.PhotoImage(file=path_move_feature)
+        self.icono_open = self.load_icon(path_open)
+        self.icono_zoommore = self.load_icon(path_zoommore)
+        self.icono_zoomless = self.load_icon(path_zoomless)
+        self.icono_play = self.load_icon(path_play)
+        self.icono_folder = self.load_icon(path_folder)
+        self.icono_delete = self.load_icon(path_delete)
+        self.icono_plus = self.load_icon(path_plus)
+        self.icono_export = self.load_icon(path_export)
+        self.icono_settings = self.load_icon(path_settings)
+        self.icono_export2 = self.load_icon(path_export2)
+        self.icono_locate = self.load_icon(path_locate)
+        self.icono_move_feature = self.load_icon(path_move_feature)
 
         # toolbar configuration #
         # icons assignment and trace of functions to the buttons
@@ -616,8 +628,8 @@ class Mixin:
                 tab = ttk.Frame(self.tabControl[j])
                 self.tabControl[j].add(tab, text=tab_names[i])
                 self.list_panel[j].append(tk.Canvas(tab,
-                                                    width=DEFAULT_WIDTH,
-                                                    height=DEFAULT_HEIGHT))
+                                                    width=self.panel_width,
+                                                    height=self.panel_height))
                 self.list_panel[j][i].grid(row=0, column=0,
                                            sticky=tk.E + tk.W + tk.N)
                 self.list_panel[j][i].bind('<Button-1>', lambda e,a=j: self.click_to_zoom(e, a))
@@ -782,9 +794,9 @@ class Mixin:
                 self.ax[i][-1].bar(ind, [1] * len(ind))
                 # defining object to handle plot
                 # (necessary for connecting the event)
-                self.bar[i].append(FigureCanvasTkAgg(self.f[i][-1],
-                                                     master=self.
-                                                     frm[7 + j + 2 * i]))
+                self.bar[i].append(FigureCanvas(self.f[i][-1],
+                                                master=self.
+                                                frm[7 + j + 2 * i]))
                 self.bar[i][-1].draw()
                 self.bar[i][-1].get_tk_widget().grid(row=0, column=0,
                                                      sticky=tk.W + tk.E)

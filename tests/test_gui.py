@@ -12,8 +12,9 @@ import pytest
 import toolboxClass._Calibration
 import toolboxClass._Load
 import toolboxClass.miscTools.hint_label as hint_label
-from tkinter import filedialog
+from tkinter import filedialog, font
 from toolboxClass.export_functions import format_intrinsics
+from toolboxClass.miscTools.scaling import automatic_scaling
 
 MONO = 'chessboard_640x480'
 STEREO = 'stereo_640x480_320x240'
@@ -668,4 +669,50 @@ def test_control_click(app, examples):
     assert app.gui.listbox.curselection() == (1, 4)
     app.gui.del_single()
     assert app.names() == ['img_00.png', 'img_02.png', 'img_03.png']
+    assert not app.errors
+
+
+# scaling for screens with a high resolution
+
+@pytest.mark.parametrize('size, scaling', [
+    ((1280, 1024), 1), ((1920, 1080), 1), ((2560, 1440), 4 / 3),
+    ((3840, 2160), 2), ((3440, 1440), 4 / 3), ((6144, 3456), 3.2)])
+def test_automatic_scaling(size, scaling):
+    assert automatic_scaling(*size) == pytest.approx(scaling)
+
+
+def test_scaled_sizes(make_app):
+    def sizes(scaling):
+        app = make_app(scaling=scaling)
+        # only one application can have an open popup
+        app.close_popup()
+        gui = app.gui
+        chart = gui.bar[0][0].get_tk_widget()
+        return ([gui.icono_open.width(),
+                 gui.list_panel[0][0].winfo_reqwidth()],
+                font.Font(app.root, name='TkDefaultFont', exists=True)
+                .metrics('linespace'),
+                [chart.winfo_reqwidth(), chart.winfo_reqheight()])
+    (images, text, chart), (images_2, text_2, chart_2) = sizes(1), sizes(2)
+    assert np.allclose(np.divide(images_2, images), 2, atol=0.05)
+    # some Python versions of uv only have a single font with a fixed size
+    if len(font.families()) > 1:
+        assert text_2 / text == pytest.approx(2, abs=0.25)
+    # the charts depend on the screen size and are not scaled again
+    assert np.allclose(chart_2, chart, rtol=0.02)
+
+
+def test_click_in_scaled_image(make_app, examples):
+    app = make_app(scaling=2)
+    name = 'chessboard_1280x720'
+    app.start(name)
+    app.add_files(*files(examples(name)[0], 0))
+    app.gui.tabControl[0].select(1)
+    app.gui.move_feature()
+    app.root.update()
+    assert app.gui.img[0][1].width() == 640
+    app.gui.list_panel[0][1].event_generate(
+        '<Button-1>', x=400 * 640 // 1280, y=300 * 480 // 720)
+    app.root.update()
+    assert np.allclose(app.gui.new_coord_feature[0], [[400, 300]], atol=2)
     assert not app.errors

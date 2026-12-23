@@ -269,38 +269,41 @@ class Mixin:
                         self.label_status_l[j + 1][1].config(text=u'\u2718')
                         self.label_status_l[4][1].config(text=u'\u2718')
 
-            if b_continue:
-                for i in range(self.n_cameras):
-                    # Fx is zero only when reset
-                    if self.camera_matrix[i][0][0] == 0:
-                        logging.debug(self
-                                      ._('Data for camera %s not available'),
-                                      i + 1)
-                        self.reset_camera_parameters()
-                        self.reset_error()
-                        break
-                    if i == self.n_cameras - 1:
-                        logging.debug('Correct!')
-                        # Camera projections
-                        self.calculate_projection()
-                        # Calculate RMS error
-                        self.calculate_error()
-                        # enable export parameters button, there are no
-                        # results per calibration for loaded parameters
-                        self.btn_export.config(state='normal')
+            # without all files there are no new results
+            if not b_continue:
+                return
 
-                for e in self.rms:
-                    if e == float('inf') or e == float('-inf'):
-                        logging.warning(self._('Error is too high'))
-                        self.reset_camera_parameters()
-                        self.reset_error()
-                        self.label_status_l[4][1].config(text=u'\u2718')
-                        # disable export parameters button
-                        self.btn_export.config(state='disable')
-                        self.btn_export2.config(state='disable')
-                        break
-                    else:
-                        self.label_status_l[4][1].config(text=u'\u2714')
+            for i in range(self.n_cameras):
+                # Fx is zero only when reset
+                if self.camera_matrix[i][0][0] == 0:
+                    logging.debug(self
+                                  ._('Data for camera %s not available'),
+                                  i + 1)
+                    self.reset_camera_parameters()
+                    self.reset_error()
+                    break
+                if i == self.n_cameras - 1:
+                    logging.debug('Correct!')
+                    # Camera projections
+                    self.calculate_projection()
+                    # Calculate RMS error
+                    self.calculate_error()
+                    # enable export parameters button, there are no
+                    # results per calibration for loaded parameters
+                    self.btn_export.config(state='normal')
+
+            for e in self.rms:
+                if e == float('inf') or e == float('-inf'):
+                    logging.warning(self._('Error is too high'))
+                    self.reset_camera_parameters()
+                    self.reset_error()
+                    self.label_status_l[4][1].config(text=u'\u2718')
+                    # disable export parameters button
+                    self.btn_export.config(state='disable')
+                    self.btn_export2.config(state='disable')
+                    break
+                else:
+                    self.label_status_l[4][1].config(text=u'\u2714')
 
         self.update = True  # Update bool activated
 

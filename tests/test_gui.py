@@ -337,7 +337,6 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path,
 METHODS = ['Clustering calculation', 'Load from file']
 
 
-@pytest.mark.xfail(strict=True, reason='results are deleted')
 @pytest.mark.parametrize('method', METHODS)
 def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
     app.start(MONO)
@@ -361,7 +360,6 @@ def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='results are deleted')
 @pytest.mark.parametrize('method', METHODS)
 def test_invalid_calibration_keeps_old_results(app, examples, method):
     app.start(MONO)

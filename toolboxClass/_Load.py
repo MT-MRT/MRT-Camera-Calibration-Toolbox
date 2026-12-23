@@ -66,6 +66,8 @@ class Mixin:
         return filenames
 
     def assign_filename(self, j):
+        """Function to load intrinsics (j = 0, 1) or extrinsics (j = 2)."""
+        first_file = not any(self.load_files)
         self.load_files[j] \
             = filedialog.askopenfilenames(parent=self.popup,
                                           filetypes=[(self._('Text files'),
@@ -79,6 +81,11 @@ class Mixin:
             self.l_load_files[j].config(text=self.load_files[j][0]
                                                  .rsplit('/', 1)[1],
                                         fg='black')
+            # do not mix the loaded parameters with previous results
+            if first_file:
+                self.reset_camera_parameters()
+            self.btn_export.config(state='disable')
+            self.btn_export2.config(state='disable')
             f = open(self.load_files[j][0], 'r')
             a = f.read()
             if j <= 1:

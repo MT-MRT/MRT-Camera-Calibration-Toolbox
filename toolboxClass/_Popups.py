@@ -420,7 +420,7 @@ class Mixin:
         self.check_errors_and_plot(None)
 
     def modify_play_popup(self, *args):
-        """Function to adjust the GUI according to the selected calibration method."""
+        """Function to delete the results when another calibration method is selected."""
         self.btn_export.config(state='disable')  # disable export parameters button
         self.btn_export2.config(state='disable')  # disable export parameters button
         # reset all values
@@ -428,6 +428,10 @@ class Mixin:
         self.reset_error()
         self.updateCameraParametersGUI()
         self.loadBarError([0, 1])
+        self.reset_play_popup()
+
+    def reset_play_popup(self):
+        """Function to adjust the popup according to the selected calibration method."""
         self.load_files = [None, None, None]
         for j in range(3):
             self.l_load_files[j].config(text='', fg='black')
@@ -777,7 +781,8 @@ class Mixin:
         self.m_frm[1].bind('<Leave>', self.entry_mouse_leave)
         self.m_frm[2].bind('<Leave>', self.entry_mouse_leave)
 
-        self.modify_play_popup()
+        # keep the results, the popup can be closed without a calibration
+        self.reset_play_popup()
         self.center()
 
     def popup_importing_fails(self, message):

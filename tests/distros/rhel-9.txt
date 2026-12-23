@@ -1,0 +1,6 @@
+# RHEL 9 with EPEL
+# python 3.9.25
+opencv-python==4.6.0.66
+numpy==1.23.5
+matplotlib==3.4.3
+Pillow==10.0.1

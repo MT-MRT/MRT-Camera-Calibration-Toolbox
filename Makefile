@@ -4,7 +4,10 @@
 VENV ?= venv
 # Python versions for test_all_py_versions, downloaded by uv when missing
 PY_VERSIONS ?= 3.10 3.11 3.12 3.13 3.14 3.15
-# number of Python versions tested at the same time, two cores for each
+# Linux distributions for test_all_distros, the versions of Python and the
+# libraries are defined in tests/distros/<name>.txt
+DISTROS ?= $(sort $(patsubst tests/distros/%.txt,%,$(wildcard tests/distros/*.txt)))
+# number of environments tested at the same time, two cores for each
 JOBS ?= $(shell echo $$((($$(getconf _NPROCESSORS_ONLN) + 1) / 2)))
 # additional arguments for pytest, e.g. make test ARGS="-k stereo"
 ARGS ?=
@@ -20,7 +23,7 @@ XVFB := $(if $(shell command -v xvfb-run 2>/dev/null),xvfb-run -a)
 # the tests run in parallel, so OpenCV should not use all cores for each
 export OPENCV_FOR_THREADS_NUM ?= 2
 
-.PHONY: help run create_venv test create_examples test_all_py_versions
+.PHONY: help run create_venv test create_examples test_all_py_versions test_all_distros
 .DEFAULT_GOAL := help
 
 help:
@@ -29,6 +32,8 @@ help:
 	@echo "make test                  run the tests, e.g. make test ARGS=\"-k stereo\""
 	@echo "make create_examples       create the example images"
 	@echo "make test_all_py_versions  run the tests with Python $(PY_VERSIONS)"
+	@echo "                           and with the versions of the Linux distributions"
+	@echo "make test_all_distros      only $(DISTROS)"
 
 run: $(VENV)/.installed
 	$(PYTHON) main.py
@@ -54,19 +59,35 @@ create_examples: $(VENV)/.installed
 $(EXAMPLES): tests/generate_examples.py
 	$(MAKE) create_examples
 
+# $(call run_tests,name): run the tests in the environment .venvs/<name>
+# separate display numbers, as xvfb-run can not search in parallel
+define run_tests
+	@echo "$(1): testing ..."
+	@$(if $(XVFB),$(XVFB) -n $(shell echo '$(1)' | tr -cd 0-9)0) $(PY_VENVS)/$(1)/bin/python -m pytest tests \
+		-o cache_dir=$(PY_VENVS)/$(1)/pytest_cache --basetemp=$(PY_VENVS)/$(1)/tmp $(ARGS) \
+		> $(PY_VENVS)/$(1)/test.log 2>&1 \
+		&& echo "$(1): $$(tail -n 1 $(PY_VENVS)/$(1)/test.log)" \
+		|| { cat $(PY_VENVS)/$(1)/test.log; echo "$(1): FAILED"; exit 1; }
+endef
+
 # -k: also test the other versions when one fails
 test_all_py_versions: $(EXAMPLES)
-	@$(MAKE) --no-print-directory -k -j $(JOBS) $(addprefix test_py,$(PY_VERSIONS))
+	@$(MAKE) --no-print-directory -k -j $(JOBS) $(addprefix test_py,$(PY_VERSIONS)) $(addprefix test_distro_,$(DISTROS))
+
+test_all_distros: $(EXAMPLES)
+	@$(MAKE) --no-print-directory -k -j $(JOBS) $(addprefix test_distro_,$(DISTROS))
 
 # e.g. make test_py3.12
 test_py%: $(EXAMPLES)
 	@mkdir -p $(PY_VENVS)
 	@uv venv --quiet --allow-existing --python $* $(PY_VENVS)/$*
 	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r requirements.txt pytest
-	@echo "Python $*: testing ..."
-	@# separate display numbers, as xvfb-run can not search in parallel
-	@$(if $(XVFB),$(XVFB) -n $(subst .,,$*)0) $(PY_VENVS)/$*/bin/python -m pytest tests \
-		-o cache_dir=$(PY_VENVS)/$*/pytest_cache --basetemp=$(PY_VENVS)/$*/tmp $(ARGS) \
-		> $(PY_VENVS)/$*/test.log 2>&1 \
-		&& echo "Python $*: $$(tail -n 1 $(PY_VENVS)/$*/test.log)" \
-		|| { cat $(PY_VENVS)/$*/test.log; echo "Python $*: FAILED"; exit 1; }
+	$(call run_tests,$*)
+
+# e.g. make test_distro_debian-13
+# The exact versions of the distribution are installed, not requirements.txt.
+test_distro_%: tests/distros/%.txt $(EXAMPLES)
+	@mkdir -p $(PY_VENVS)
+	@uv venv --quiet --allow-existing --python $$(sed -n 's/^# python //p' $<) $(PY_VENVS)/$*
+	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r $< pytest
+	$(call run_tests,$*)

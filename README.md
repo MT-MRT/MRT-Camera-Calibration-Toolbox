@@ -20,12 +20,30 @@ The application provides intrinsics, extrinsics and lens distortion parameters f
 
 To use the toolbox, the modules listed below have to be installed on your computer. 
 
--   Python3 (Tested for Python 3.10 to 3.15)
--   OpenCV 4.13 or 5.1
--   tkinter 8.6 or 9.0
--   PIL 6.1.0
--   numpy 1.22.0
--   matplotlib 3.1.1
+The following versions are tested with `make test_all_py_versions`:
+
+| Python | numpy | OpenCV (`opencv-python`) | matplotlib | Pillow |
+| --- | --- | --- | --- | --- |
+| 3.10 | 2.2.6 | 5.1.0.95 | 3.10.9 | 12.3.0 |
+| 3.11 | 2.4.6 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+| 3.12 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+| 3.13 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+| 3.14 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+| 3.15 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+
+The versions included in these Linux distributions are tested as well:
+
+| Distribution | Python | numpy | OpenCV | matplotlib | Pillow |
+| --- | --- | --- | --- | --- | --- |
+| Ubuntu 22.04 | 3.10 | 1.21.5 | 4.5.4 | 3.5.1 | 9.0.1 |
+| Ubuntu 24.04 | 3.12 | 1.26.4 | 4.6.0 | 3.6.3 | 10.2.0 |
+| Ubuntu 26.04 | 3.14 | 2.3.5 | 4.10.0 | 3.10.7 | 12.1.1 |
+| Debian 12 (oldstable) | 3.11 | 1.24.2 | 4.6.0 | 3.6.3 | 9.4.0 |
+| Debian 13 (stable) | 3.13 | 2.2.4 | 4.10.0 | 3.10.1 | 11.1.0 |
+| RHEL 9 with EPEL | 3.9 | 1.23.5 | 4.6.0 | 3.4.3 | 10.0.1 |
+| RHEL 10 with EPEL | 3.12 | 1.26.4 | 4.10.0 | 3.9.1 | 11.0.0 |
+
+The minimum versions in `requirements.txt` are the versions available when Python 3.10 was released (October 2021), except for Pillow: versions before 10.0.0 crash with tkinter 9.0. The older Pillow versions of the distributions work, as they use tkinter 8.6. In addition, tkinter 8.6 or 9.0 is needed.
 
 ## Installation
 
@@ -64,12 +82,16 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | --- | --- |
 | `make test` | run all tests |
 | `make test ARGS="-k stereo"` | run some tests, `ARGS` is passed to `pytest` |
-| `make test_all_py_versions` | run all tests with Python 3.10 to 3.15 |
+| `make test_all_py_versions` | run all tests with Python 3.10 to 3.15 and with the versions of the Linux distributions |
+| `make test_all_distros` | run all tests only with the versions of the Linux distributions |
+| `make test_distro_debian-13` | run all tests with the versions of one distribution |
 | `make test_py3.12` | run all tests with one Python version |
 | `make create_examples` | create the example images again |
 | `make create_venv` | create or repair the virtual environment `venv` |
 
-`make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results of each version are saved as `.venvs/<version>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
+`make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results are saved as `.venvs/<version>/test.log` or `.venvs/<distribution>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
+
+The versions of each distribution are defined in `tests/distros/<distribution>.txt`. They are installed from PyPI with a Python from uv, so the packages of the distribution itself are not tested. The patch version of Python can differ, as only some Python versions of uv work with tkinter 8.6 and matplotlib. For Ubuntu 24.04 matplotlib is compiled, which needs a C++ compiler. RHEL 8 is not tested, as it has no OpenCV package for Python and uv does not support its Python 3.6.
 
 An existing `venv` keeps its Python version and its packages. Use another folder with e.g. `make test VENV=venv2`.
 

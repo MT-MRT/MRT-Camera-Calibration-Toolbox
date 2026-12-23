@@ -1,0 +1,6 @@
+# Ubuntu 26.04
+# python 3.14.4
+opencv-python==4.10.0.84
+numpy==2.3.5
+matplotlib==3.10.7
+Pillow==12.1.1

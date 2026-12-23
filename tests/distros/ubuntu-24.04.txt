@@ -1,0 +1,6 @@
+# Ubuntu 24.04
+# python 3.12.11
+opencv-python==4.6.0.66
+numpy==1.26.4
+matplotlib==3.6.3
+Pillow==10.2.0

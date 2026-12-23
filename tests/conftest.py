@@ -37,7 +37,12 @@ class App:
         self.errors = []
         self.root.report_callback_exception = \
             lambda t, value, tb: self.errors.append(value)
-        self.gui = MRTCalibrationToolbox(self.root, language)
+        try:
+            self.gui = MRTCalibrationToolbox(self.root, language)
+        except Exception:
+            # a remaining window would disturb the next tests
+            self.root.destroy()
+            raise
         self.root.update()
 
     def start(self, dataset='chessboard_640x480', pattern=None):

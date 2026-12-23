@@ -503,6 +503,55 @@ def test_move_feature(app, examples, zoom):
     assert not app.errors
 
 
+# start, tabs and zoom
+
+@pytest.mark.xfail(strict=True, reason='paths relative to the current folder')
+@pytest.mark.parametrize('language, title', [
+    ('en', 'Cancel'), ('de', 'Abbrechen')])
+def test_start_from_another_folder(make_app, monkeypatch, tmp_path, language,
+                                   title):
+    monkeypatch.chdir(tmp_path)
+    app = make_app(language)
+    assert app.gui._('Cancel') == title
+    assert app.gui.icono_open.width() > 1
+
+
+@pytest.mark.xfail(strict=True, reason='tab stays disabled')
+def test_original_tab_after_text_session(app):
+    app.gui.pattern_load.set('Text')
+    app.gui.modify_add_session_popup()
+    app.gui.object_pattern = np.ones((4, 1, 3), np.float32)
+    app.gui.add_session()
+    assert str(app.gui.tabControl[0].tab(0, 'state')) == 'disabled'
+    app.gui.popupmsg_deleting()
+    app.gui.del_all()
+    app.gui.add_session_popup()
+    app.start(MONO)
+    assert str(app.gui.tabControl[0].tab(0, 'state')) == 'normal'
+    assert not app.errors
+
+
+@pytest.mark.xfail(strict=True, reason='zooms out at the maximum')
+def test_scroll_to_zoom_limits(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    panel = app.gui.list_panel[0][0]
+
+    def scroll(button, n):
+        for _ in range(n):
+            panel.event_generate('<Button-%d>' % button, x=50, y=50)
+        app.root.update()
+        return app.gui.zoomhandler, app.gui.imscale, panel.coords('all')
+    maximum = scroll(4, 10)
+    assert maximum[0] == 10
+    assert scroll(4, 1) == maximum
+    assert scroll(4, 2) == maximum
+    assert scroll(5, 1)[0] == 9
+    assert scroll(5, 12)[0] == 0
+    assert app.gui.imscale == pytest.approx(1)
+    assert not app.errors
+
+
 # locating an image by a click on its target
 
 def test_locate_image_of_second_camera(app, examples):

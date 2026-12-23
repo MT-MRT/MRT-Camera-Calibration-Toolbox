@@ -1,6 +1,9 @@
 """Tests of the complete application, need a display (e.g. xvfb-run)."""
 import os
 import shutil
+import threading
+import time
+import warnings
 
 import cv2
 import generate_examples as ge
@@ -8,6 +11,7 @@ import numpy as np
 import pytest
 import toolboxClass._Calibration
 import toolboxClass._Load
+import toolboxClass.miscTools.hint_label as hint_label
 from tkinter import filedialog
 from toolboxClass.export_functions import format_intrinsics
 
@@ -546,6 +550,64 @@ def test_scroll_to_zoom_limits(app, examples):
     assert scroll(5, 1)[0] == 9
     assert scroll(5, 12)[0] == 0
     assert app.gui.imscale == pytest.approx(1)
+    assert not app.errors
+
+
+# tooltips, deprecated functions and language
+
+@pytest.mark.xfail(strict=True, reason='shown by another thread')
+def test_hint_is_shown_and_removed(app, monkeypatch):
+    def wait(seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            app.root.update()
+            time.sleep(.01)
+    monkeypatch.setattr(hint_label.MyHintLabel, 'POPUP_TIME', 100,
+                        raising=False)
+    threads = threading.active_count()
+    app.gui.entry_mouse_enter(None, 'first')
+    # tkinter must only be used by the main thread, a waiting thread also
+    # delays the end of the program
+    assert threading.active_count() == threads
+    hint = app.gui.my_hint_label
+    assert hint.attributes('-alpha') == 0
+    wait(.3)
+    assert hint.attributes('-alpha') > .5
+    # removed before it is shown
+    app.gui.entry_mouse_enter(None, 'second')
+    assert not hint.winfo_exists()
+    app.gui.entry_mouse_leave(None)
+    assert app.gui.my_hint_label is None
+    wait(.3)
+    assert not app.errors
+
+
+@pytest.mark.xfail(strict=True, reason="trace('w') is deprecated")
+def test_no_deprecated_functions(make_app, examples):
+    with warnings.catch_warnings():
+        warnings.simplefilter('error', DeprecationWarning)
+        app = make_app()
+        app.start(MONO)
+        app.add_files(*files(examples(MONO)[0], *range(3)))
+        app.calibrate()
+    assert app.gui.rms[0] > 0
+    assert not app.errors
+
+
+@pytest.mark.xfail(strict=True, reason='missing or wrong texts')
+def test_german_texts(make_app, examples):
+    app = make_app('de')
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate()
+    assert app.gui.btn_change_feature['text'] == 'Aendern'
+    assert app.gui.ax[0][0].get_ylabel() == 'Pixel'
+    app.gui.how_to_calibrate.set('Laden aus Datei')
+    app.open_calibration()
+    texts = [w['text'] for w in app.gui.m_frm[0].winfo_children()
+             if w.winfo_class() == 'Button']
+    assert texts == ['Int. Parameter Kamera 1', 'Int. Parameter Kamera 2',
+                     'Ext. Parameter']
     assert not app.errors
 
 

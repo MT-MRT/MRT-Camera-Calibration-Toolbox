@@ -331,7 +331,6 @@ def test_popup_closed_during_calibration(app, examples, monkeypatch):
 
 # moving a feature
 
-@pytest.mark.xfail(strict=True, reason='y is scaled with the width')
 @pytest.mark.parametrize('zoom', [0, 2])
 def test_move_feature(app, examples, zoom):
     name = 'chessboard_1280x720'

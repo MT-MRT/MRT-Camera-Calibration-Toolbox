@@ -77,7 +77,7 @@ class Mixin:
             height = self.size[camera][0]
             x_offset, y_offset = self.list_panel[camera][0].coords('all')
             x_image = (self.x - x_offset) / self.imscale * width / DEFAULT_WIDTH
-            y_image = (self.y - y_offset) / self.imscale * width / DEFAULT_WIDTH
+            y_image = (self.y - y_offset) / self.imscale * height / DEFAULT_HEIGHT
             if 0 <= x_image <= width and 0 <= y_image <= height:
                 self.new_coord_feature[camera] = [[x_image, y_image]]
         self.updatePicture()

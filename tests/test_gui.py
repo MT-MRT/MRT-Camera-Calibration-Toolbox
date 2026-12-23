@@ -60,6 +60,19 @@ def test_chessboard_sb(make_app, examples, monkeypatch, language):
     assert app.gui.RMS_array[0] < .5
 
 
+@pytest.mark.xfail(strict=True, reason='ValueError')
+@pytest.mark.parametrize('width, height', [(120, 6), (9, 120)])
+def test_preview_of_large_chessboard(app, width, height):
+    app.gui.pattern_width.set(width)
+    app.gui.pattern_height.set(height)
+    app.root.update()
+    assert not app.errors
+    # the preview is back for a size that can be drawn
+    app.gui.pattern_width.set(9)
+    app.gui.pattern_height.set(6)
+    assert app.gui.c_pattern.find_withtag('grid_line')
+
+
 # import of stereo pairs
 
 def test_stereo_repeated_pairs_are_skipped(app, examples, tmp_path):
@@ -122,7 +135,11 @@ def test_stereo_repeated_and_rejected(app, examples, tmp_path):
     assert not app.errors
 
 
-def test_stereo_import_cancelled(app, examples, monkeypatch):
+@pytest.mark.parametrize('language', [
+    'en', pytest.param('de', marks=pytest.mark.xfail(
+        strict=True, reason='TclError, looks for the English text'))])
+def test_stereo_import_cancelled(make_app, examples, monkeypatch, language):
+    app = make_app(language)
     app.start(STEREO)
     calls = []
     detect = toolboxClass._Load.detect_features
@@ -144,6 +161,20 @@ def test_stereo_import_cancelled(app, examples, monkeypatch):
     app.add_folders(*examples(STEREO))
     assert app.names(0) == app.names(1)
     assert 0 < app.gui.n_total.get() < ge.N_IMAGES
+    assert not app.errors
+
+
+@pytest.mark.xfail(strict=True, reason='AttributeError')
+@pytest.mark.parametrize('name', [MONO, STEREO])
+def test_unreadable_image_is_rejected(app, examples, tmp_path, name):
+    folders = [copy(f, tmp_path / str(j), 0, 1, 2)
+               for j, f in enumerate(examples(name))]
+    # the first image would define the image size
+    (folders[-1] / 'img_00.png').write_text('not an image')
+    app.start(name)
+    app.add_folders(*folders)
+    for j in range(len(folders)):
+        assert app.names(j) == ['img_01.png', 'img_02.png']
     assert not app.errors
 
 
@@ -177,6 +208,18 @@ def test_import_text_files(app, tmp_path, name):
     for j, camera in enumerate(cameras):
         assert abs(app.gui.camera_matrix[j][0][0] / camera.fx - 1) < .01
     assert not app.errors
+
+
+@pytest.mark.parametrize('language', [
+    'en', pytest.param('de', marks=pytest.mark.xfail(
+        strict=True, reason='closed, looks for the English text'))])
+def test_import_result_stays_open(make_app, examples, language):
+    app = make_app(language)
+    app.start(MONO)
+    app.choose_folders(examples(MONO)[0])
+    app.gui.add_file('f')
+    assert app.gui.popup.winfo_exists()
+    app.close_popup()
 
 
 def test_nothing_imported(app, tmp_path):
@@ -355,6 +398,43 @@ def test_move_feature(app, examples, zoom):
     # one pixel of the panel corresponds to 4 x 3 pixels of the image
     assert np.allclose(app.gui.detected_features[0][0][0], [[400, 300]],
                        atol=3)
+    assert not app.errors
+
+
+# locating an image by a click on its target
+
+@pytest.mark.xfail(strict=True, reason='targets of the first camera used')
+def test_locate_image_of_second_camera(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    d = ge.DATASETS[STEREO]
+    h, n = d.height, d.width * d.height
+
+    def first_image(camera, x, y):
+        w_image, h_image = d.cameras[camera].size
+        for i, f in enumerate(app.gui.detected_features[camera]):
+            corners = f[[0, h - 1, n - 1, n - h]] \
+                * np.float32([320 / w_image, 240 / h_image])
+            distance = cv2.pointPolygonTest(corners, (x, y), True)
+            if distance > 1:
+                return i
+            if distance > -1:
+                return 'border'
+        return None
+
+    points = [(x, y, first_image(0, x, y), first_image(1, x, y))
+              for x in range(5, 320, 5) for y in range(5, 240, 5)]
+    points = [p for p in points if isinstance(p[3], int)]
+    # only visible for the second camera / another image for the first camera
+    only_second = next(p for p in points if p[2] is None)
+    different = next(p for p in points
+                     if isinstance(p[2], int) and p[2] != p[3])
+    app.gui.clickpoint_to_image()
+    for x, y, _, expected in (only_second, different):
+        app.gui.list_panel[1][0].event_generate('<Button-1>', x=x, y=y)
+        app.root.update()
+        assert app.gui.index.get() == expected
+        assert app.gui.listbox.curselection() == (expected,)
     assert not app.errors
 
 

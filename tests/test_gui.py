@@ -164,7 +164,6 @@ def test_stereo_import_cancelled(make_app, examples, monkeypatch, language):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='AttributeError')
 @pytest.mark.parametrize('name', [MONO, STEREO])
 def test_unreadable_image_is_rejected(app, examples, tmp_path, name):
     folders = [copy(f, tmp_path / str(j), 0, 1, 2)

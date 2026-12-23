@@ -117,6 +117,8 @@ class Mixin:
 
         # read image file
         im = cv2.imread(file_name, 0)
+        if im is None:
+            return 'rejected', size, None, None
         if size is None:
             size = (min(im.shape), max(im.shape))
         # check if image size is valid

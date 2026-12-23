@@ -1,11 +1,13 @@
 """Tests of the calibration without GUI, using ideal feature positions."""
 import math
+import os
 
 import cv2
 import generate_examples as ge
 import numpy as np
 import pytest
 from toolboxClass.calibration_functions import run_clustering_calibration
+from toolboxClass.load_functions import get_file_list
 
 
 def features(name, n, noise=.3):
@@ -72,3 +74,32 @@ def test_intrinsics_guess_with_fixed_principal_point():
     c = result['camera_matrix'][0]
     assert (c[0, 2], c[1, 2]) == (319.5, 239.5)
     assert abs(c[0, 0] - 700) < 30
+
+
+@pytest.mark.xfail(strict=True, reason='padding only removed from the mean')
+@pytest.mark.parametrize('smaller', [0, 1])
+def test_principal_points_of_every_calibration(smaller):
+    name = 'stereo_640x480_320x240'
+    objpoints, imgpoints, size = features(name, 8, noise=.05)
+    cameras = list(ge.DATASETS[name].cameras)
+    if smaller == 0:
+        imgpoints, size, cameras = imgpoints[::-1], size[::-1], cameras[::-1]
+    result, _ = run_clustering_calibration(
+        objpoints, imgpoints, size, 2, True, 0, 8, 6, 3)
+    for j, camera in enumerate(cameras):
+        c = result['camera_matrix'][j]
+        true = ge.camera_matrix(camera)
+        assert np.allclose(result['cx_array'][j], true[0, 2], atol=8)
+        assert np.allclose(result['cy_array'][j], true[1, 2], atol=8)
+        assert np.isclose(np.mean(result['cx_array'][j]), c[0, 2])
+        assert np.isclose(np.mean(result['cy_array'][j]), c[1, 2])
+
+
+@pytest.mark.xfail(strict=True, reason='order of the file system used')
+@pytest.mark.parametrize('names', [
+    ['a.png', 'b.png', 'c.png', 'd.png'],
+    ['img.png', 'img1.png', 'img2.png', 'img10.png'],
+    ['set1_2.png', 'set1_10.png', 'set2_1.png']])
+def test_file_order(monkeypatch, names):
+    monkeypatch.setattr(os, 'listdir', lambda path: names[::-1])
+    assert [os.path.basename(f) for f in get_file_list('x', ['.png'])] == names

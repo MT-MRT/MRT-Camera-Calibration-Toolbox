@@ -329,6 +329,36 @@ def test_popup_closed_during_calibration(app, examples, monkeypatch):
     assert app.gui.btn_play['state'] == 'normal'
 
 
+# moving a feature
+
+@pytest.mark.xfail(strict=True, reason='y is scaled with the width')
+@pytest.mark.parametrize('zoom', [0, 2])
+def test_move_feature(app, examples, zoom):
+    name = 'chessboard_1280x720'
+    app.start(name)
+    app.add_files(*files(examples(name)[0], 0))
+    app.gui.tabControl[0].select(1)
+    app.gui.move_feature()
+    app.root.update()
+    panel = app.gui.list_panel[0][1]
+    for _ in range(zoom):
+        panel.event_generate('<Button-4>', x=160, y=120)
+    app.root.update()
+    # click on the position of the image point (400, 300) in the panel
+    x0, y0 = panel.coords('all')
+    panel.event_generate(
+        '<Button-1>',
+        x=round(x0 + 400 * app.gui.imscale * 320 / 1280),
+        y=round(y0 + 300 * app.gui.imscale * 240 / 720))
+    app.root.update()
+    app.gui.popupmsg_changes()
+    app.gui.change_position_feature()
+    # one pixel of the panel corresponds to 4 x 3 pixels of the image
+    assert np.allclose(app.gui.detected_features[0][0][0], [[400, 300]],
+                       atol=3)
+    assert not app.errors
+
+
 # selection in the data browser
 
 def test_click_and_shift_click(app, examples):

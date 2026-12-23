@@ -56,12 +56,13 @@ def delete_single_image_data(paths, img_original, detected_features,
         del paths[j][index]
         del img_original[j][index]
         del detected_features[j][index]
-        if projected[j]:
+        # images added after the calibration have no results
+        if index < len(projected[j]):
             del projected[j][index]
         if j == 1:
-            if projected_stereo[0]:
+            if index < len(projected_stereo[0]):
                 del projected_stereo[0][index]
                 del projected_stereo[1][index]
-        if r_error[j]:
+        if r_error[j] and index < len(r_error[j]):
             del r_error[j][index]
             del r_error_p[j][index]

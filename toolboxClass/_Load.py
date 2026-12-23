@@ -227,6 +227,10 @@ class Mixin:
         if self.continue_importing:
             self.cancel_importing(b_cancel)
 
+        # the new images have no results until the next calibration
+        if n_imported:
+            self.update = False
+
         # update total of images
         self.n_total.set(len(self.paths[0]))
         # enable and disable buttons depending of the succeed of the
@@ -243,3 +247,7 @@ class Mixin:
             self.btn_move_feature.config(state='disable')  # disable move feature button
             self.btn_locate.config(state='disable')  # disable locate button
             self.btn_play.config(state='disable')  # disable run calib button
+
+        # mark existing results as not updated
+        if n_imported and self.r_error[0]:
+            self.loadBarError([0, 1])

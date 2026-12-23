@@ -285,6 +285,9 @@ class Mixin:
             projections = self.projected_stereo[camera]
         else:
             projections = self.projected[camera]
+        # images added after the calibration have no projection
+        if index >= len(projections):
+            projections = []
 
         return create_projection_image(
             im, self.size[camera], self.detected_features[camera],
@@ -321,6 +324,7 @@ class Mixin:
             self.dr[k] = []
             for j in range(self.n_cameras):
                 self.ax[k][j].clear()
+                self.dr[k].append([])
                 data = None
                 m_error = None
                 index = None
@@ -332,7 +336,8 @@ class Mixin:
                         m_error = np.mean(data)
                         index = self.index.get()
                 else:
-                    if self.r_error_p[j]:
+                    # images added after the calibration have no error
+                    if 0 <= self.index.get() < len(self.r_error_p[j]):
                         # converted to size-1 arrays
                         data = self.r_error_p[j][self.index.get()].T[0]
                         index = self.index_corner.get()
@@ -342,7 +347,6 @@ class Mixin:
                     ind = np.arange(len(data))
                     # height of bars correspond to the list of data errors
                     rects = self.ax[k][j].bar(ind, data, align='center')
-                    self.dr[k].append([])
                     # set bars color according to index of selected image
                     for rect, i in zip(rects, ind):
                         rect.set_label(i + 1)

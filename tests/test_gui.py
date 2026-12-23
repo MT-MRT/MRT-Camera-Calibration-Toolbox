@@ -158,7 +158,6 @@ def test_nothing_imported(app, tmp_path):
 
 # changing the images after a calibration
 
-@pytest.mark.xfail(strict=True, reason='IndexError')
 @pytest.mark.parametrize('name', [MONO, STEREO])
 def test_add_images_after_calibration(app, examples, tmp_path, name):
     folders = examples(name)
@@ -188,6 +187,18 @@ def test_add_images_after_calibration(app, examples, tmp_path, name):
     app.calibrate()
     assert len(app.gui.r_error[0]) == 5
     assert 'Not Updated' not in app.gui.ax[0][0].get_title()
+    assert not app.errors
+
+
+def test_delete_all_images_after_calibration(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    app.calibrate()
+    app.gui.listbox.select_set(0, 'end')
+    app.gui.del_single()
+    app.root.update()
+    assert app.gui.n_total.get() == 0
+    assert app.gui.index.get() == -1
     assert not app.errors
 
 

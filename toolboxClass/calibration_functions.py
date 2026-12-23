@@ -10,6 +10,24 @@ from toolboxClass.miscTools.quaternions import averageMatrix
 logging.basicConfig(level=logging.ERROR)
 
 
+def guess_camera_matrix(size, image_size):
+    """Create an initial camera matrix for CALIB_USE_INTRINSIC_GUESS.
+
+    Args:
+        size: Size (h, w) of the camera image.
+        image_size: Size (h, w) used for the calibration, the camera image
+                    is centered in it.
+
+    Returns:
+        numpy.ndarray: Camera matrix with the principal point in the image
+                       center and the longer image side as focal length.
+    """
+    f = max(size)
+    return np.array([[f, 0, (image_size[1] - 1) / 2],
+                     [0, f, (image_size[0] - 1) / 2],
+                     [0, 0, 1]], dtype=np.float32)
+
+
 def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
                            flags_parameters, sample_indices):
     """Run a single calibration (mono or stereo) on a sample of images.
@@ -57,6 +75,14 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
                                 [[h_adj, w_adj]]], axis=0)
         width = max(size[0][1], size[1][1])
         height = max(size[0][0], size[1][0])
+        if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
+            # the stereo optimization stops too early with a rough guess, so
+            # improve it for each camera first (default without this flag)
+            for j in range(2):
+                _, c[j], d[j], _, _ = cv2.calibrateCamera(
+                    op, ip[j], (width, height),
+                    guess_camera_matrix(size[j], (height, width)), d[j],
+                    flags=flags_parameters)
         rms, c[0], d[0], c[1], d[1], R, T, _, _ = \
             cv2.stereoCalibrate(op, ip[0], ip[1], c[0], d[0], c[1],
                                 d[1], (width, height),
@@ -64,6 +90,8 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
     else:
         width = size[0][1]
         height = size[0][0]
+        if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
+            c = [guess_camera_matrix(size[0], size[0])]
         rms, c[0], d[0], _, _ = \
             cv2.calibrateCamera(op, ip[0], (width, height),
                                 c[0], d[0], flags=flags_parameters)

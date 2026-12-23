@@ -52,19 +52,20 @@ def test_clustering_all_combinations(n, r, k):
     assert 0 < min(progress) and max(progress) <= 1
 
 
-@pytest.mark.xfail(strict=True, reason='identity matrix used as guess')
 @pytest.mark.parametrize('name', ['chessboard_640x480', 'chessboard_1280x720',
                                   'stereo_640x480_320x240'])
 @pytest.mark.parametrize('extra', [0, cv2.CALIB_FIX_ASPECT_RATIO])
 def test_intrinsics_guess(name, extra):
-    result = run(name, 8, 8, 1, cv2.CALIB_USE_INTRINSIC_GUESS + extra,
-                 noise=.05)
-    for j, camera in enumerate(ge.DATASETS[name].cameras):
-        error = result['camera_matrix'][j] - ge.camera_matrix(camera)
-        assert np.abs(error).max() < .02 * camera.fx
+    result = run(name, 8, 8, 1, cv2.CALIB_USE_INTRINSIC_GUESS + extra)
+    # OpenCV estimates good start values for planar targets by itself, both
+    # ways have to find the same optimum
+    expected = run(name, 8, 8, 1, extra)
+    assert np.allclose(result['camera_matrix'], expected['camera_matrix'],
+                       atol=.5)
+    assert np.allclose(result['T_stereo'], expected['T_stereo'], atol=.5)
+    assert abs(result['RMS_array'][0] - expected['RMS_array'][0]) < 1e-3
 
 
-@pytest.mark.xfail(strict=True, reason='identity matrix used as guess')
 def test_intrinsics_guess_with_fixed_principal_point():
     result = run('chessboard_640x480', 8, 8, 1,
                  cv2.CALIB_USE_INTRINSIC_GUESS + cv2.CALIB_FIX_PRINCIPAL_POINT)

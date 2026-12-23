@@ -555,7 +555,6 @@ def test_scroll_to_zoom_limits(app, examples):
 
 # tooltips, deprecated functions and language
 
-@pytest.mark.xfail(strict=True, reason='shown by another thread')
 def test_hint_is_shown_and_removed(app, monkeypatch):
     def wait(seconds):
         end = time.time() + seconds
@@ -570,9 +569,11 @@ def test_hint_is_shown_and_removed(app, monkeypatch):
     # delays the end of the program
     assert threading.active_count() == threads
     hint = app.gui.my_hint_label
-    assert hint.attributes('-alpha') == 0
+    app.root.update()
+    assert not hint.winfo_viewable()
     wait(.3)
-    assert hint.attributes('-alpha') > .5
+    assert hint.winfo_viewable()
+    assert hint.attributes('-alpha') == pytest.approx(.85, abs=.01)
     # removed before it is shown
     app.gui.entry_mouse_enter(None, 'second')
     assert not hint.winfo_exists()

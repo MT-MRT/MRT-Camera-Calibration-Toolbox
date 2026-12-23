@@ -340,7 +340,6 @@ def test_click_and_shift_click(app, examples):
     assert app.gui.listbox.curselection() == (1, 2, 3)
 
 
-@pytest.mark.xfail(strict=True, reason='selection is toggled twice')
 def test_control_click(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(5)))

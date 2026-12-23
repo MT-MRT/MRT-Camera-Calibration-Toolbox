@@ -33,12 +33,10 @@ class Mixin:
             self.index.set(click_pos)
             self.selection_anchor = anchor
         elif event.state & CTRL_MASK:
-            current_selection = widget.curselection()
-            if click_pos in current_selection:
-                self.listbox.select_clear(click_pos)
-            else:
-                self.listbox.select_set(click_pos)
-            self.index.set(click_pos)
+            # tkinter toggles the item itself after this function and calls
+            # updateSelection, toggling it here too would have no effect
+            self.selection_anchor = click_pos
+            return
         else:
             self.listbox.select_clear(0, tk.END)
             self.listbox.select_set(click_pos)

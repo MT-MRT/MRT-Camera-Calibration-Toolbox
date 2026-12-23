@@ -23,6 +23,11 @@ def load_3d_points(filepath):
     return set_3D_points
 
 
+def to_opencv4_shape(features):
+    """Return features with shape (n, 1, 2), OpenCV 5 returns (n, 2)."""
+    return features.reshape(-1, 1, 2)
+
+
 def detect_features(image, pattern_type, pattern_height, pattern_width,
                     is_chessboard=False, is_asymmetric=False,
                     is_symmetric=False, is_chessboard_sb=False):
@@ -88,7 +93,7 @@ def detect_features(image, pattern_type, pattern_height, pattern_width,
                 im2, (pattern_height, pattern_width),
                 flags=cv2.CALIB_CB_EXHAUSTIVE + cv2.CALIB_CB_ACCURACY)
             if ret:
-                return True, features
+                return True, to_opencv4_shape(features)
         elif is_chessboard:
             ret, features = cv2.findChessboardCorners(
                 im2, (pattern_height, pattern_width))
@@ -96,14 +101,14 @@ def detect_features(image, pattern_type, pattern_height, pattern_width,
                 criteria = (cv2.TERM_CRITERIA_EPS
                             + cv2.TERM_CRITERIA_MAX_ITER, 130, 0.25)
                 cv2.cornerSubPix(im2, features, (3, 3), (-1, -1), criteria)
-                return True, features
+                return True, to_opencv4_shape(features)
         elif is_asymmetric:
             features = np.array([], np.float32)
             ret, features = cv2.findCirclesGrid(
                 im2, (pattern_height, pattern_width), features,
                 cv2.CALIB_CB_ASYMMETRIC_GRID)
             if ret:
-                return True, features
+                return True, to_opencv4_shape(features)
         elif is_symmetric:
             features = np.array([], np.float32)
             for inner_cycle in range(2):
@@ -113,7 +118,7 @@ def detect_features(image, pattern_type, pattern_height, pattern_width,
                         im2, (pattern_height, pattern_width), features,
                         cv2.CALIB_CB_SYMMETRIC_GRID)
                     if ret:
-                        return True, features
+                        return True, to_opencv4_shape(features)
                 else:
                     logging.debug('width - height')
                     ret, features = cv2.findCirclesGrid(
@@ -125,7 +130,7 @@ def detect_features(image, pattern_type, pattern_height, pattern_width,
                         features = np.transpose(features, (1, 0, 2, 3))
                         features = features.reshape(
                             pattern_width * pattern_height, 1, 2)
-                        return True, features
+                        return True, to_opencv4_shape(features)
 
     return False, None
 

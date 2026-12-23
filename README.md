@@ -20,9 +20,9 @@ The application provides intrinsics, extrinsics and lens distortion parameters f
 
 To use the toolbox, the modules listed below have to be installed on your computer. 
 
--   Python3 (Tested for Python 3.4, Python 3.6 Python 3.7, Python 3.11)
--   OpenCV 4.7.0
--   tkinter 8.6
+-   Python3 (Tested for Python 3.10 to 3.15)
+-   OpenCV 4.13 or 5.1
+-   tkinter 8.6 or 9.0
 -   PIL 6.1.0
 -   numpy 1.22.0
 -   matplotlib 3.1.1
@@ -34,6 +34,12 @@ You can download the source code and execute the toolbox [main.py](https://githu
 ```bash
 cd path/to/your/toolbox
 python3 main.py
+```
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` the requirements are installed automatically in the virtual environment `venv`:
+
+```bash
+make run
 ```
 
 ## Getting Started
@@ -49,6 +55,25 @@ Further information on the use of the Toolbox and the underlying calculations ca
 ## Tests
 
 The tests check the calibration, the import and export and the complete GUI. Run all commands in the folder of the toolbox.
+
+### With make
+
+This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make`. The virtual environment and the example images are created when missing.
+
+| Command | |
+| --- | --- |
+| `make test` | run all tests |
+| `make test ARGS="-k stereo"` | run some tests, `ARGS` is passed to `pytest` |
+| `make test_all_py_versions` | run all tests with Python 3.10 to 3.15 |
+| `make test_py3.12` | run all tests with one Python version |
+| `make create_examples` | create the example images again |
+| `make create_venv` | create or repair the virtual environment `venv` |
+
+`make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results of each version are saved as `.venvs/<version>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
+
+An existing `venv` keeps its Python version and its packages. Use another folder with e.g. `make test VENV=venv2`.
+
+The following sections describe how to use the tests without `make`.
 
 ### Setup
 

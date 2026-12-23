@@ -135,9 +135,7 @@ def test_stereo_repeated_and_rejected(app, examples, tmp_path):
     assert not app.errors
 
 
-@pytest.mark.parametrize('language', [
-    'en', pytest.param('de', marks=pytest.mark.xfail(
-        strict=True, reason='TclError, looks for the English text'))])
+@pytest.mark.parametrize('language', ['en', 'de'])
 def test_stereo_import_cancelled(make_app, examples, monkeypatch, language):
     app = make_app(language)
     app.start(STEREO)
@@ -209,9 +207,7 @@ def test_import_text_files(app, tmp_path, name):
     assert not app.errors
 
 
-@pytest.mark.parametrize('language', [
-    'en', pytest.param('de', marks=pytest.mark.xfail(
-        strict=True, reason='closed, looks for the English text'))])
+@pytest.mark.parametrize('language', ['en', 'de'])
 def test_import_result_stays_open(make_app, examples, language):
     app = make_app(language)
     app.start(MONO)

@@ -501,7 +501,7 @@ class Mixin:
 
     def cancel_importing(self, button):
         """Function to cancel the importing images process and when finished, close the popup."""
-        if 'Cancel' in button.cget('text'):
+        if button.cget('text') == self._(u'Cancel'):
             self.continue_importing = False
             button.configure(text=self._('Exit'))
         else:

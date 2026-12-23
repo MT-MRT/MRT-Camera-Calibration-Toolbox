@@ -42,7 +42,7 @@ class App:
 
     def start(self, dataset='chessboard_640x480', pattern=None):
         d = ge.DATASETS[dataset]
-        self.gui.pattern_type.set(pattern or d.pattern)
+        self.gui.pattern_type.set(pattern or self.gui._(d.pattern))
         self.gui.pattern_width.set(d.width)
         self.gui.pattern_height.set(d.height)
         self.gui.feature_distance.set(d.distance)

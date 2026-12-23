@@ -583,7 +583,6 @@ def test_hint_is_shown_and_removed(app, monkeypatch):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason="trace('w') is deprecated")
 def test_no_deprecated_functions(make_app, examples):
     with warnings.catch_warnings():
         warnings.simplefilter('error', DeprecationWarning)

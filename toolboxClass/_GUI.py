@@ -315,24 +315,24 @@ class Mixin:
     def traces_GUI(self):
         """Function to trace all the changes in tkinter variables."""
         # link changes in number of poses for updating function
-        self.n_total.trace('w', self.update_added_deleted)
+        self.n_total.trace_add('write', self.update_added_deleted)
         # link changes in width and height to plotting function
         self.pattern_type.trace_id \
-            = self.pattern_type.trace('w', self.pattern_default)
+            = self.pattern_type.trace_add('write', self.pattern_default)
         self.image_width.trace_id \
-            = self.image_width.trace('w', self.check_errors_and_plot)
+            = self.image_width.trace_add('write', self.check_errors_and_plot)
         self.image_height.trace_id \
-            = self.image_height.trace('w', self.check_errors_and_plot)
+            = self.image_height.trace_add('write', self.check_errors_and_plot)
         self.pattern_width.trace_id \
-            = self.pattern_width.trace('w', self.check_errors_and_plot)
+            = self.pattern_width.trace_add('write', self.check_errors_and_plot)
         self.pattern_height.trace_id \
-            = self.pattern_height.trace('w', self.check_errors_and_plot)
+            = self.pattern_height.trace_add('write', self.check_errors_and_plot)
         self.feature_distance.trace_id \
-            = self.feature_distance.trace('w', self.check_errors_and_plot)
+            = self.feature_distance.trace_add('write', self.check_errors_and_plot)
         # link changes in selected pose to update GUI
-        self.index.trace('w', self.update_index_corner)
+        self.index.trace_add('write', self.update_index_corner)
         # camera parameters
-        self.fx[0].trace('w', self.updatePicture)
+        self.fx[0].trace_add('write', self.updatePicture)
         # link changes when selecting index
         self.select_feature.bind('<<ComboboxSelected>>', self.update_index_corner)
 

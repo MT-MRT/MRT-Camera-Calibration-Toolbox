@@ -68,7 +68,6 @@ def test_stereo(examples, name, quality):
     assert np.abs(result['T_stereo'] - ge.STEREO_T).max() < 8
 
 
-@pytest.mark.xfail(strict=True, reason='solvePnPRansac returns wrong poses')
 @pytest.mark.parametrize('quality', ge.QUALITIES)
 @pytest.mark.parametrize('name', ['asymmetric_640x480', 'symmetric_800x600'])
 def test_reported_error(examples, name, quality):

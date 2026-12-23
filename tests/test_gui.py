@@ -39,7 +39,7 @@ def test_import_and_calibrate(app, examples, name, quality):
     app.calibrate()
     for j, camera in enumerate(ge.DATASETS[name].cameras):
         assert abs(app.gui.camera_matrix[j][0][0] / camera.fx - 1) < .03
-    # app.gui.rms is not checked, see test_reported_error in test_examples
+        assert 0 < app.gui.rms[j] < .5
     assert app.gui.RMS_array[0] < .5
     assert not app.errors
 

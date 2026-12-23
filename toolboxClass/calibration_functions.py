@@ -298,8 +298,9 @@ def calculate_projection(objpoints, imgpoints, camera_matrix, dist_coefs,
         projected_stereo[(j + 1) % 2] = []
         for i, _ in enumerate(op):
             if not r:
-                _, r1, t1, _ = cv2.solvePnPRansac(op[i], ip[j][i],
-                                                   c[j], d[j])
+                # use all points like the calibration, RANSAC can return a
+                # wrong pose for flat targets
+                _, r1, t1 = cv2.solvePnP(op[i], ip[j][i], c[j], d[j])
             else:
                 r1 = r[i][:]
                 t1 = t[i][:]

@@ -1,7 +1,7 @@
 # Needs uv: https://docs.astral.sh/uv/getting-started/installation/
 
 # virtual environment for the targets run, test and create_examples
-VENV ?= venv
+VENV ?= .venv
 # Python versions for test_all_py_versions, downloaded by uv when missing
 PY_VERSIONS ?= 3.10 3.11 3.12 3.13 3.14 3.15
 # Linux distributions for test_all_distros, the versions of Python and the

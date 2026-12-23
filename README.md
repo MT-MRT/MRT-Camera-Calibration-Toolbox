@@ -54,7 +54,7 @@ cd path/to/your/toolbox
 python3 main.py
 ```
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` the requirements are installed automatically in the virtual environment `venv`:
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` the requirements are installed automatically in the virtual environment `.venv`:
 
 ```bash
 make run
@@ -87,13 +87,13 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | `make test_distro_debian-13` | run all tests with the versions of one distribution |
 | `make test_py3.12` | run all tests with one Python version |
 | `make create_examples` | create the example images again |
-| `make create_venv` | create or repair the virtual environment `venv` |
+| `make create_venv` | create or repair the virtual environment `.venv` |
 
 `make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results are saved as `.venvs/<version>/test.log` or `.venvs/<distribution>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
 
 The versions of each distribution are defined in `tests/distros/<distribution>.txt`. They are installed from PyPI with a Python from uv, so the packages of the distribution itself are not tested. The patch version of Python can differ, as only some Python versions of uv work with tkinter 8.6 and matplotlib. For Ubuntu 24.04 matplotlib is compiled, which needs a C++ compiler. RHEL 8 is not tested, as it has no OpenCV package for Python and uv does not support its Python 3.6.
 
-An existing `venv` keeps its Python version and its packages. Use another folder with e.g. `make test VENV=venv2`.
+An existing `.venv` keeps its Python version and its packages. Use another folder with e.g. `make test VENV=.venv2`.
 
 The following sections describe how to use the tests without `make`.
 
@@ -102,8 +102,8 @@ The following sections describe how to use the tests without `make`.
 Install the requirements and `pytest`, e.g. in a virtual environment:
 
 ```bash
-python3 -m venv venv
-source venv/bin/activate
+python3 -m venv .venv
+source .venv/bin/activate
 python3 -m pip install -r requirements.txt pytest
 ```
 

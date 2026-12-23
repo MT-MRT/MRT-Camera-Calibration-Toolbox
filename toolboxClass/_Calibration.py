@@ -13,11 +13,32 @@ logging.basicConfig(level=logging.ERROR)
 
 class Mixin:
     def play(self, calib_button):
-
+        """Function to calibrate, the buttons are disabled meanwhile."""
         calib_button.config(state='disabled')
         self.btn_play.config(relief='sunken')
         self.btn_play.config(state='active')
+        try:
+            self.run_calibration()
+        except cv2.error as e:
+            logging.error('%s: %s', self._('Calibration fails'), e)
+            self.reset_camera_parameters()
+            self.reset_error()
+            self.updateCameraParametersGUI()
+            self.loadBarError([0, 1])
+            self.btn_export.config(state='disable')
+            self.btn_export2.config(state='disable')
+            # show the error for both calibration methods
+            self.label_msg[1].config(text=self._('Calibration fails'))
+            self.label_status_l[4][1].config(text=u'\u2718')
+        finally:
+            self.btn_play.config(relief='raised')
+            self.btn_play.config(state='normal')
+            # the popup can be closed during the calibration
+            if calib_button.winfo_exists():
+                calib_button.config(state='normal')
 
+    def run_calibration(self):
+        """Function to calibrate with the selected method and update the GUI."""
         self.style_pg.configure('text.Horizontal.TProgressbar', text='0 %')
         self.progbar['value'] = 0
 
@@ -88,9 +109,6 @@ class Mixin:
                     text=self._('K parameter can not be empty'))
                 b_continue = False
             if not b_continue:
-                self.btn_play.config(relief='raised')
-                self.btn_play.config(state='normal')
-                calib_button.config(state='active')
                 return
 
             # n, number of all images
@@ -288,9 +306,6 @@ class Mixin:
 
         self.updateCameraParametersGUI()
         self.loadBarError([0, 1])
-        calib_button.config(state='normal')
-        self.btn_play.config(relief='raised')
-        self.btn_play.config(state='normal')
 
     def calculate_projection(self, r=None, t=None):
         """Function to calculate projections for all cameras."""

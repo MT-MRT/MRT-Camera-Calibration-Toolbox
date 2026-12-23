@@ -294,7 +294,6 @@ def test_empty_image_size(app, variable, label):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='buttons stay disabled')
 def test_opencv_error_during_calibration(app, examples, monkeypatch):
     def fail(*args, **kwargs):
         raise cv2.error('test')
@@ -315,7 +314,6 @@ def test_opencv_error_during_calibration(app, examples, monkeypatch):
     assert app.gui.rms[0] > 0
 
 
-@pytest.mark.xfail(strict=True, reason='buttons stay disabled')
 def test_popup_closed_during_calibration(app, examples, monkeypatch):
     def close(*args, **kwargs):
         app.gui.popup.destroy()

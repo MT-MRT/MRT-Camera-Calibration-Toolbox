@@ -46,6 +46,20 @@ Check this animation of a running example of the MRT Camera Calibration Toolbox.
 
 Further information on the use of the Toolbox and the underlying calculations can be found in [this pdf](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf).
 
+## Tests
+
+The tests need `pytest` and a display (on Linux e.g. `xvfb-run`):
+
+```bash
+python3 -m pytest tests
+```
+
+They use synthetic images with known camera parameters, which are created in the folder `examples` when missing. The images can also be created manually, either ideal (`perfect`) or with slight distortion, blur, noise and uneven illumination (`imperfect`):
+
+```bash
+python3 tests/generate_examples.py --quality imperfect
+```
+
 ## Contributing 
 
 Contributions are very welcome. Open a fresh issue to start a discussion around a feature idea or a bug.

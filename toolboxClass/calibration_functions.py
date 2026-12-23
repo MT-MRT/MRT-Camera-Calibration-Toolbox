@@ -129,18 +129,19 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
         samples = []
 
     indices_to_average = None
-    counter = 0
+    counter = 0  # calibrations within the percentile
+    n_runs = 0  # all calibrations
     doCalibration = True
     while doCalibration:
         if k != max_k:
             getting_new_sample = True
             while getting_new_sample:
                 s = get_one_combination(n_total, c_r)
-                if (s not in samples) or (len(samples) >= max_k):
+                if s not in samples:
                     samples.append(s)
                     getting_new_sample = False
         else:
-            s = samples[counter]
+            s = samples[n_runs]
 
         rms, c, d, R, T = run_single_calibration(
             objpoints, imgpoints, size, n_cameras, m_stereo,
@@ -154,14 +155,17 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
             T_array.append(T)
         indices_to_average = get_indices_to_average(RMS_array)
         counter = len(indices_to_average)
+        n_runs += 1
 
-        c_percent = (counter + 1) / k
+        c_percent = min(max(counter / k, n_runs / max_k), 1)
         elapsed_time = time_play.gettime()
 
         if progress_callback:
             progress_callback(counter, k, c_percent, elapsed_time)
 
-        if counter >= k:
+        # stop when there are enough good calibrations or when every possible
+        # combination was used, repeating one adds no information
+        if counter >= k or n_runs >= max_k:
             break
 
     elapsed_time_1 = time_play.gettime()

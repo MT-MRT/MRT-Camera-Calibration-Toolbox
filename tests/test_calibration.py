@@ -39,15 +39,14 @@ def test_clustering_random_groups():
     assert len(set(map(tuple, result['samples']))) == len(result['samples'])
 
 
-@pytest.mark.xfail(strict=True, reason='IndexError')
 @pytest.mark.parametrize('n, r, k', [(6, 5, 6), (6, 3, 20), (6, 3, 1000)])
 def test_clustering_all_combinations(n, r, k):
     progress = []
     result = run('chessboard_640x480', n, r, k,
                  progress_callback=lambda c, k, p, t: progress.append(p))
     samples = list(map(tuple, result['samples']))
-    # the worst quarter of the calibrations is not used
-    assert .7 * math.comb(n, r) <= len(samples) <= math.comb(n, r)
+    # only the calibrations up to the 75th percentile of the error are used
+    assert len(samples) == int(.75 * (math.comb(n, r) - 1)) + 1
     assert len(set(samples)) == len(samples)
     assert len(progress) == math.comb(n, r)
     assert 0 < min(progress) and max(progress) <= 1

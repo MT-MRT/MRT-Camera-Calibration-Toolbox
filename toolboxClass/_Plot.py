@@ -86,10 +86,11 @@ class Mixin:
         self.scale = 1.0
         self.x = event.x
         self.y = event.y
-        if ztype == 'm' and self.zoomhandler < 10:
-            self.scale /= self.delta
-            self.imscale /= self.delta
-            self.zoomhandler += 1
+        if ztype == 'm':
+            if self.zoomhandler < 10:
+                self.scale /= self.delta
+                self.imscale /= self.delta
+                self.zoomhandler += 1
         elif self.zoomhandler > 0:
             self.scale *= self.delta
             self.imscale *= self.delta

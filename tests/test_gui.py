@@ -531,7 +531,6 @@ def test_original_tab_after_text_session(app):
     assert not app.errors
 
 
-@pytest.mark.xfail(strict=True, reason='zooms out at the maximum')
 def test_scroll_to_zoom_limits(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], 0))

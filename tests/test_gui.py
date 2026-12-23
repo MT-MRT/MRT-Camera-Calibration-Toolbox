@@ -46,7 +46,6 @@ def test_import_and_calibrate(app, examples, name, quality):
 
 # orientation of the images
 
-@pytest.mark.xfail(strict=True, reason='square images are rotated')
 def test_square_images_are_not_rotated(app, examples):
     name = 'chessboard_600x600'
     app.start(name)

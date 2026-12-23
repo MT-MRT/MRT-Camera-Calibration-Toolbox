@@ -121,8 +121,8 @@ class Mixin:
             return 'rejected', size, None, None
         if size is None:
             size = (min(im.shape), max(im.shape))
-        # check if image size is valid
-        if im.shape == (size[1], size[0]):
+        # rotate portrait images, but not square ones
+        if im.shape != size and im.shape == (size[1], size[0]):
             im = cv2.rotate(im, cv2.ROTATE_90_COUNTERCLOCKWISE)
         if im.shape != size:
             return 'invalid_size', size, None, None

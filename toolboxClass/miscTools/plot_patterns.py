@@ -11,6 +11,9 @@ def plot_chessboard(c_pattern, p_width, p_height, w, h):
     w_step, w_down, w_limit, h_step, h_down, h_limit = pre_plot(p_width,
                                                                 p_height,
                                                                 w, h)
+    # too many squares to draw them
+    if w_step < 1 or h_step < 1:
+        return
 
     # Creates all vertical lines at intervals of 100
     for i in range(w_down, w_limit + 1, w_step):
@@ -44,6 +47,9 @@ def plot_chessboard(c_pattern, p_width, p_height, w, h):
 def plot_circle_grid(c_pattern, p_width, p_height, w, h, symmetric=True):
     p_height += p_height * int(symmetric == False)
     w_step, w_down, _, h_step, h_down, _ = pre_plot(p_width, p_height, w, h)
+    # too many circles to draw them
+    if w_step < 1 or h_step < 1:
+        return
 
     for i in range(0, p_width, 1):
         if symmetric is True:

@@ -60,9 +60,11 @@ def test_chessboard_sb(make_app, examples, monkeypatch, language):
     assert app.gui.RMS_array[0] < .5
 
 
-@pytest.mark.xfail(strict=True, reason='ValueError')
-@pytest.mark.parametrize('width, height', [(120, 6), (9, 120)])
-def test_preview_of_large_chessboard(app, width, height):
+@pytest.mark.parametrize('pattern', ['Chessboard', 'Asymmetric Grid',
+                                     'Symmetric Grid'])
+@pytest.mark.parametrize('width, height', [(120, 6), (9, 120), (10**6, 10**6)])
+def test_preview_of_large_pattern(app, pattern, width, height):
+    app.gui.pattern_type.set(pattern)
     app.gui.pattern_width.set(width)
     app.gui.pattern_height.set(height)
     app.root.update()
@@ -70,7 +72,7 @@ def test_preview_of_large_chessboard(app, width, height):
     # the preview is back for a size that can be drawn
     app.gui.pattern_width.set(9)
     app.gui.pattern_height.set(6)
-    assert app.gui.c_pattern.find_withtag('grid_line')
+    assert app.gui.c_pattern.find_withtag('grid_oval')
 
 
 # import of stereo pairs

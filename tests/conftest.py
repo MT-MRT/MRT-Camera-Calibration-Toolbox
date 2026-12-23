@@ -104,8 +104,6 @@ class App:
 @pytest.fixture
 def make_app(monkeypatch):
     """Return a function starting the toolbox, needs a display."""
-    # icons and translations are loaded relative to the project folder
-    monkeypatch.chdir(ROOT)
     try:
         tk.Tk().destroy()
     except tk.TclError as e:

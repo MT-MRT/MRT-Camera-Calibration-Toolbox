@@ -505,7 +505,6 @@ def test_move_feature(app, examples, zoom):
 
 # start, tabs and zoom
 
-@pytest.mark.xfail(strict=True, reason='paths relative to the current folder')
 @pytest.mark.parametrize('language, title', [
     ('en', 'Cancel'), ('de', 'Abbrechen')])
 def test_start_from_another_folder(make_app, monkeypatch, tmp_path, language,

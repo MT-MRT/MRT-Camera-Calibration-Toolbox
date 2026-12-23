@@ -14,6 +14,9 @@ logging.basicConfig(level=logging.ERROR)
 
 DEFAULT_WIDTH = 320
 DEFAULT_HEIGHT = 240
+# independent of the folder in which the toolbox is started
+ICONS = os.path.join(os.path.dirname(os.path.dirname(
+    os.path.abspath(__file__))), 'icons')
 
 
 class Mixin:
@@ -453,18 +456,18 @@ class Mixin:
 
         # loading icons for toolbar #
         # defining icons path
-        path_open = os.getcwd() + '/icons/open.png'
-        path_zoommore = os.getcwd() + '/icons/zoommore.png'
-        path_zoomless = os.getcwd() + '/icons/zoomless.png'
-        path_play = os.getcwd() + '/icons/play.png'
-        path_folder = os.getcwd() + '/icons/folder.png'
-        path_delete = os.getcwd() + '/icons/delete.png'
-        path_plus = os.getcwd() + '/icons/plus.png'
-        path_export = os.getcwd() + '/icons/export.png'
-        path_settings = os.getcwd() + '/icons/settings.png'
-        path_export2 = os.getcwd() + '/icons/exportall.png'
-        path_locate = os.getcwd() + '/icons/locate.png'
-        path_move_feature = os.getcwd() + '/icons/movefeature.png'
+        path_open = os.path.join(ICONS, 'open.png')
+        path_zoommore = os.path.join(ICONS, 'zoommore.png')
+        path_zoomless = os.path.join(ICONS, 'zoomless.png')
+        path_play = os.path.join(ICONS, 'play.png')
+        path_folder = os.path.join(ICONS, 'folder.png')
+        path_delete = os.path.join(ICONS, 'delete.png')
+        path_plus = os.path.join(ICONS, 'plus.png')
+        path_export = os.path.join(ICONS, 'export.png')
+        path_settings = os.path.join(ICONS, 'settings.png')
+        path_export2 = os.path.join(ICONS, 'exportall.png')
+        path_locate = os.path.join(ICONS, 'locate.png')
+        path_move_feature = os.path.join(ICONS, 'movefeature.png')
         # loading tk object for the icons
         self.icono_open = tk.PhotoImage(file=path_open)
         self.icono_zoommore = tk.PhotoImage(file=path_zoommore)

@@ -1,0 +1,267 @@
+# MRT Camera Calibration Toolbox - Agent Guidelines
+
+## Project Overview
+
+Python-based GUI application using OpenCV and tkinter for camera calibration (mono/stereo).
+Determines intrinsic, extrinsic, and lens distortion parameters using calibration patterns.
+
+## Running the Application
+
+```bash
+make run           # creates the virtual environment .venv when missing, needs uv
+python3 main.py    # with the requirements already installed
+```
+
+Set in `main.py`:
+- `language`: `'en'` or `'de'`
+- `scaling`: size of the GUI, e.g. `1.5`, or `None` to adapt it to the screen
+
+## Dependencies
+
+Listed with their minimum versions in `requirements.txt`: `opencv_python`, `numpy`,
+`matplotlib` and `Pillow`. In addition tkinter 8.6 or 9.0 is needed.
+
+OpenCV 4.5.4 to 5 are supported. Results can have different shapes, e.g. OpenCV 5
+returns features as `(n, 2)`, see `to_opencv4_shape()` in `load_functions.py`.
+
+## Build/Lint/Test Commands
+
+### Testing
+
+The tests use pytest. The GUI tests need a display and are skipped without one,
+`make` uses `xvfb-run` when it is installed.
+
+```bash
+make test                           # all tests
+make test ARGS="-k stereo"          # some tests, ARGS is passed to pytest
+make test_py3.12                    # one Python version
+make test_distro_debian-13          # library versions of one Linux distribution
+make test_all_distros               # all versions in tests/distros/
+make test_all_py_versions           # all Python versions and all distributions
+xvfb-run -a python3 -m pytest tests # without make, pytest has to be installed
+```
+
+| File | Content |
+| --- | --- |
+| `tests/test_calibration.py` | calibration with calculated feature positions, no images |
+| `tests/test_examples.py` | detection and calibration of the example images, compared with the true parameters |
+| `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
+| `tests/test_translations.py` | complete and compiled translations |
+| `tests/conftest.py` | fixtures `examples`, `app` and `make_app`, class `App` controls the GUI |
+| `tests/generate_examples.py` | renders the example images with known camera parameters |
+
+Example images:
+- `DATASETS` in `tests/generate_examples.py` defines pattern, cameras and, for stereo,
+  the pose of the second camera. New datasets are used by the parametrized tests automatically.
+- The images are written to `examples/<quality>/<dataset>/cam<1|2>/`, with the qualities
+  `perfect` and `imperfect`. The folder `examples/` is ignored by git.
+- The tests only create missing images. Run `make create_examples` after changing the
+  generator (`make test` does this automatically).
+- The output has to be deterministic. Do not change the images of existing datasets
+  unintentionally.
+
+Add a test for each bug fix and new feature.
+
+### Linting (Optional)
+
+The repository has no linter configuration. Do not reformat files unrelated to the change.
+
+```bash
+# Install linting tools
+pip install flake8 black isort
+
+# Check code style (max line length 100)
+flake8 --max-line-length=100 .
+
+# Check formatting
+black --check .
+
+# Check import order
+isort --check-only .
+```
+
+### Syntax Validation
+```bash
+# Check Python syntax for all files
+python3 -m py_compile main.py
+python3 -m py_compile toolboxClass/*.py
+python3 -m py_compile toolboxClass/miscTools/*.py
+python3 -m py_compile tests/*.py
+```
+
+## Code Structure
+
+```
+main.py             # Start of the application, language and scaling
+Makefile            # Run and test the toolbox
+tests/              # Tests, see above
+  distros/          # Library versions of Linux distributions
+toolboxClass/
+  _GUI.py           # Main GUI initialization and layout
+  _Load.py          # Mixin for loading images and files
+  _Calibration.py   # Mixin for calibration logic
+  _Plot.py          # Mixin for visualization
+  _Export.py        # Mixin for exporting results
+  _Delete.py        # Mixin for deleting images
+  _Popups.py        # Mixin for popup dialogs
+  _Update.py        # Mixin for updating GUI
+  _Language.py      # Mixin for i18n with gettext
+  calibration_functions.py  # Core calibration algorithms
+  load_functions.py         # File loading utilities
+  pattern_functions.py      # Pattern generation
+  plot_functions.py         # Plotting utilities
+  export_functions.py       # Export utilities
+  delete_functions.py       # Delete utilities
+  miscTools/
+    misc_tools.py           # Utility functions
+    quaternions.py          # Quaternion averaging
+    datastring.py           # String data utilities
+    plot_patterns.py        # Pattern visualization
+    time_tools.py           # Timing utilities
+    hint_label.py           # Custom hint label widget
+    scaling.py              # Scaling of the GUI for high resolutions
+  locales/                  # Translations and compile_translations.py
+```
+
+## Architecture Pattern
+
+**Mixin-based design**: All functionality is implemented as Mixin classes that are combined via multiple inheritance in `MRTCalibrationToolbox`.
+
+```python
+class MRTCalibrationToolbox(_GUI.Mixin, _Load.Mixin, _Popups.Mixin,
+                            _Update.Mixin, _Calibration.Mixin, _Plot.Mixin,
+                            _Export.Mixin, _Delete.Mixin, _Language.Mixin):
+```
+
+Each Mixin class provides methods that become available on the main class.
+
+## Code Style Guidelines
+
+### Imports
+- Standard library first, then third-party, then local imports
+- Group related imports together
+- Use explicit imports over `from module import *`
+- Place logging configuration after imports
+
+```python
+import logging
+import cv2
+import numpy as np
+from toolboxClass.miscTools.time_tools import chronometer
+```
+
+### Formatting
+- **No PEP 8 strict compliance** - code uses varied styles
+- Line length varies (60-120 chars)
+- Use 4 spaces for indentation
+- Blank lines between logical blocks
+- No trailing whitespace
+
+### Types
+- **No type hints used** in existing code
+- NumPy arrays use explicit dtype: `np.float32`, `np.uint8`
+- Variable types inferred from context
+
+### Naming Conventions
+- Classes: `PascalCase` (e.g., `MRTCalibrationToolbox`, `Mixin`)
+- Functions/methods: `snake_case` (e.g., `run_single_calibration`)
+- Variables: `snake_case` (e.g., `imgpoints`, `objpoints`)
+- Constants: `UPPER_CASE` (e.g., `DEFAULT_WIDTH`)
+- GUI widgets: `self.btn_name`, `self.label_name`, `self.progbar`
+- Tkinter variables: `self.var_name = tk.StringVar()`
+
+### Error Handling
+- Use try/except for user input validation
+- Log errors with `logging.error()` or `logging.debug()`
+- Show errors in GUI via labels
+- Return `None` or `(False, None)` on failure
+- Set logging level: `logging.basicConfig(level=logging.ERROR)`
+
+```python
+try:
+    c_r = self.c_r.get()
+    if c_r < 3:
+        self.label_msg[1].configure(text=self._('R parameter must be greater than two'))
+        b_continue = False
+except ValueError:
+    self.label_msg[1].configure(text=self._('R parameter can not be empty'))
+    b_continue = False
+```
+
+### Documentation
+- Use docstrings for functions with complex parameters
+- Document Args and Returns for public functions
+- Use Unicode strings with `u''` prefix for translatable text
+
+```python
+def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
+                           flags_parameters, sample_indices):
+    """Run a single calibration (mono or stereo) on a sample of images.
+
+    Args:
+        objpoints: Object points for all images.
+        imgpoints: Image points per camera [cam0_points, cam1_points].
+        size: Image sizes per camera [(h, w), (h, w)].
+
+    Returns:
+        tuple: (rms, camera_matrices, dist_coefs, R, T) or None on failure.
+    """
+```
+
+### Internationalization
+- All user-facing strings use `self._()` for translation
+- Translation files in `toolboxClass/locales/`
+- Support for English (`en`) and German (`de`)
+- Edit `<language>/LC_MESSAGES/base.po`, then compile, otherwise the changes have no effect:
+  `python3 toolboxClass/locales/compile_translations.py`
+
+```python
+tk.Label(self.popup, text=self._(u'Settings calibration'))
+```
+
+### GUI Patterns
+- Use `self.center()` to center popup windows
+- Use `self.popup.update()` before showing dialogs
+- Disable buttons during long operations: `btn.config(state='disabled')`
+- Restore button state on completion: `btn.config(state='active')`
+
+### OpenCV Usage
+- Use `cv2.CALIB_*` flags for calibration
+- Store camera matrices as `np.eye(3, dtype=np.float32)`
+- Store distortion coefficients as `np.zeros((5, 1), dtype=np.float32)`
+- Use `cv2.cornerSubPix()` for sub-pixel corner refinement
+
+## Common Patterns
+
+### Progress Updates
+```python
+self.style_pg.configure('text.Horizontal.TProgressbar', text='0 %')
+self.progbar['value'] = 0
+```
+
+### File Dialog
+```python
+filenames = filedialog.askopenfilenames(parent=self.popup,
+                                        filetypes=[(self._('Text files'), '*.txt')])
+```
+
+### Validation
+```python
+from toolboxClass.miscTools.misc_tools import validate
+# Use with tkinter StringVar validation
+```
+
+## Key Algorithms
+
+- **Clustering calibration**: Run multiple calibrations on random subsets, average results
+- **Stereo calibration**: Uses `cv2.stereoCalibrate()` with resolution adjustment
+- **Mono calibration**: Uses `cv2.calibrateCamera()`
+- **Quaternion averaging**: See `miscTools/quaternions.py`
+
+## Contributing
+
+- Maintain backward compatibility with Python 3.9+ (oldest tested version, RHEL 9)
+- Keep tkinter dependencies minimal
+- Document new features in `README.md`
+- Ensure i18n strings are added to translation files and compiled
+- Run `make test` before finishing a change

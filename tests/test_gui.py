@@ -651,6 +651,27 @@ def test_hint_is_shown_and_removed(app, monkeypatch):
     assert not app.errors
 
 
+@pytest.mark.parametrize('language', ['en', 'de'])
+def test_all_toolbar_widgets_have_hints(make_app, examples, language):
+    app = make_app(language)
+    app.start(MONO)
+    app.add_files(files(examples(MONO)[0], 0)[0])
+    # also shows the widgets to select and change a feature
+    app.gui.btn_move_feature.invoke()
+    app.root.update()
+    widgets = app.gui.frm[0].winfo_children()
+    assert app.gui.select_feature in widgets
+    messages = set()
+    for widget in widgets:
+        assert widget.winfo_viewable()
+        app.gui.entry_mouse_leave(None)
+        widget.event_generate('<Enter>')
+        assert app.gui.my_hint_label is not None, widget
+        messages.add(app.gui.my_hint_label.message)
+    assert len(messages) == len(widgets)
+    assert not app.errors
+
+
 def test_hint_stays_inside_of_frame(app, monkeypatch):
     monkeypatch.setattr(hint_label.MyHintLabel, 'POPUP_TIME', 100)
     app.close_popup()
@@ -686,9 +707,7 @@ def test_hint_stays_inside_of_frame(app, monkeypatch):
     assert not hint.winfo_exists()
     assert app.gui.my_hint_label.message != hint.message
     # to a widget without hint
-    move(*[p + 5 for p in position(app.gui.btn_change_feature)]
-         if app.gui.btn_change_feature.winfo_viewable()
-         else (app.root.winfo_width() - 2, 2))
+    move(app.root.winfo_width() - 2, 2)
     assert app.gui.my_hint_label is None
     assert not app.errors
 

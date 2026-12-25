@@ -533,6 +533,18 @@ class Mixin:
         self.btn_add_folder.bind('<Enter>', lambda event, message=self._(u'Adding image files of a folder.'): self.entry_mouse_enter(event, message))
         self.btn_zoom_more.bind('<Enter>', lambda event, message=self._(u'Activate zoom-in function for ' u'images.'): self.entry_mouse_enter(event, message))
         self.btn_zoom_less.bind('<Enter>', lambda event, message=self._(u'Activate zoom-out function for ' u'images.'): self.entry_mouse_enter(event, message))
+        self.btn_move_feature.bind(
+            '<Enter>', lambda event, message=self._(
+                u'Activate moving a feature of the selected image.'):
+            self.entry_mouse_enter(event, message))
+        self.select_feature.bind(
+            '<Enter>', lambda event, message=self._(
+                u'Number of the feature to move. Click on its new position in the image.'):
+            self.entry_mouse_enter(event, message))
+        self.btn_change_feature.bind(
+            '<Enter>', lambda event, message=self._(
+                u'Apply the new position of the feature.'):
+            self.entry_mouse_enter(event, message))
         self.btn_locate.bind('<Enter>', lambda event, message=self._(u'Activate locating image by click'): self.entry_mouse_enter(event, message))
         self.btn_play.bind('<Enter>', lambda event, message=self._(u'Start a calibration run.'): self.entry_mouse_enter(event, message))
         self.btn_delete.bind('<Enter>', lambda event, message=self._(u'Delete the active session.'): self.entry_mouse_enter(event, message))
@@ -546,6 +558,9 @@ class Mixin:
         self.btn_add_folder.bind('<Leave>', self.entry_mouse_leave)
         self.btn_zoom_more.bind('<Leave>', self.entry_mouse_leave)
         self.btn_zoom_less.bind('<Leave>', self.entry_mouse_leave)
+        self.btn_move_feature.bind('<Leave>', self.entry_mouse_leave)
+        self.select_feature.bind('<Leave>', self.entry_mouse_leave)
+        self.btn_change_feature.bind('<Leave>', self.entry_mouse_leave)
         self.btn_locate.bind('<Leave>', self.entry_mouse_leave)
         self.btn_play.bind('<Leave>', self.entry_mouse_leave)
         self.btn_delete.bind('<Leave>', self.entry_mouse_leave)

@@ -568,3 +568,12 @@ msgstr 'Zeigt das eingestellte Target.'
 
 msgid 'Number of 3D points '
 msgstr 'Anzahl 3D-Punkte '
+
+msgid 'Activate moving a feature of the selected image.'
+msgstr 'Aktiviert das Verschieben eines Merkmals im ausgewaehlten Bild.'
+
+msgid 'Number of the feature to move. Click on its new position in the image.'
+msgstr 'Nummer des Merkmals, das verschoben wird. Die neue Position im Bild anklicken.'
+
+msgid 'Apply the new position of the feature.'
+msgstr 'Uebernimmt die neue Position des Merkmals.'

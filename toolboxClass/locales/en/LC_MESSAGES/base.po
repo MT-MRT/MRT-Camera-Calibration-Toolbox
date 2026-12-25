@@ -568,3 +568,12 @@ msgstr 'Show the configured target.'
 
 msgid 'Number of 3D points '
 msgstr 'Number of 3D points '
+
+msgid 'Activate moving a feature of the selected image.'
+msgstr 'Activate moving a feature of the selected image.'
+
+msgid 'Number of the feature to move. Click on its new position in the image.'
+msgstr 'Number of the feature to move. Click on its new position in the image.'
+
+msgid 'Apply the new position of the feature.'
+msgstr 'Apply the new position of the feature.'

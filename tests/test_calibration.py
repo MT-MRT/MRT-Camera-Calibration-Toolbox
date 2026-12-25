@@ -20,7 +20,7 @@ def features(name, n, noise=.3):
     for j, camera in enumerate(d.cameras):
         size[j] = camera.size[::-1]
         for r, t in ge.poses(name, 'perfect', n):
-            q, _ = cv2.projectPoints(objp, *ge.camera_pose(r, t, j),
+            q, _ = cv2.projectPoints(objp, *ge.camera_pose(d, r, t, j),
                                      ge.camera_matrix(camera), np.zeros(5))
             q += rng.normal(0, noise, q.shape)
             imgpoints[j].append(q.astype(np.float32))

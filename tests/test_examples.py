@@ -12,6 +12,7 @@ from toolboxClass.pattern_functions import (create_asymmetric_grid_pattern,
 
 MONO = [n for n, d in ge.DATASETS.items() if len(d.cameras) == 1]
 STEREO = [n for n, d in ge.DATASETS.items() if len(d.cameras) == 2]
+RADON = [n for n, d in ge.DATASETS.items() if d.markers]
 
 
 def calibrate(name, folders):
@@ -29,7 +30,8 @@ def calibrate(name, folders):
                 image, d.pattern, d.height, d.width,
                 is_chessboard=d.pattern == 'Chessboard',
                 is_asymmetric=d.pattern == 'Asymmetric Grid',
-                is_symmetric=d.pattern == 'Symmetric Grid')
+                is_symmetric=d.pattern == 'Symmetric Grid',
+                is_chessboard_sb=d.pattern == 'Chessboard SB')
             assert found, path
             imgpoints[j].append(features)
     n = len(imgpoints[0])
@@ -64,8 +66,35 @@ def test_stereo(examples, name, quality):
     check_intrinsics(result, name, quality)
     # The object points of the toolbox are a rotated and mirrored version of
     # the target, the transformation between the cameras is not affected.
-    assert np.abs(result['R_stereo'] - ge.STEREO_R).max() < .02
-    assert np.abs(result['T_stereo'] - ge.STEREO_T).max() < 8
+    true = ge.DATASETS[name].stereo
+    assert np.abs(result['R_stereo'] - true.R).max() < .02
+    # the distance is less certain with the low resolution of 320x240
+    tolerance = 8 if '320x240' in name else 1.5
+    assert np.abs(result['T_stereo'] - true.T).max() < tolerance
+
+
+def test_converging_axes():
+    stereo = ge.DATASETS['stereo_radon_converging'].stereo
+    # angle between the optical axes
+    assert 25 < np.degrees(np.arccos(stereo.R[2, 2])) < 35
+    # both axes contain the same point in front of the cameras
+    assert np.allclose(stereo.R @ [[0], [0], [400]] + stereo.T,
+                       [[0], [0], [400]])
+
+
+@pytest.mark.parametrize('quality', ge.QUALITIES)
+@pytest.mark.parametrize('name', RADON)
+def test_radon_markers(examples, name, quality):
+    d = ge.DATASETS[name]
+    for folder in examples(name, quality):
+        for path in get_file_list(folder, ['.png']):
+            found, _, meta = cv2.findChessboardCornersSBWithMeta(
+                cv2.imread(path, 0), (d.height, d.width),
+                cv2.CALIB_CB_EXHAUSTIVE + cv2.CALIB_CB_ACCURACY
+                + cv2.CALIB_CB_MARKER)
+            assert found, path
+            # 1 and 2 are squares without, 3 and 4 squares with a marker
+            assert np.count_nonzero(meta > 2) == len(d.markers), path
 
 
 @pytest.mark.parametrize('quality', ge.QUALITIES)

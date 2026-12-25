@@ -27,8 +27,24 @@ SUPERSAMPLING = 3
 
 # size is (width, height) in pixels, cx and cy are relative to the center
 Camera = namedtuple('Camera', 'size fx fy dx dy')
+# pose of the second camera relative to the first one: x2 = R * x1 + T
+Stereo = namedtuple('Stereo', 'R T')
 # width, height and distance have the same meaning as in the toolbox GUI
-Dataset = namedtuple('Dataset', 'pattern width height distance cameras')
+# markers are the squares (column, row) with a dot, only for radon targets
+Dataset = namedtuple('Dataset',
+                     'pattern width height distance cameras stereo markers',
+                     defaults=(None, ()))
+
+# almost parallel optical axes
+PARALLEL = Stereo(cv2.Rodrigues(np.array([0.01, -0.06, 0.02]))[0],
+                  np.array([[-80.], [5.], [3.]]))
+# The optical axes intersect: the second camera is 30 degrees to the side of
+# the first one, slightly rolled, and looks at the same point in 400 mm.
+CONVERGING_R = cv2.Rodrigues(np.array([0.08, -0.5, 0.12]))[0]
+CONVERGING = Stereo(CONVERGING_R, (np.eye(3) - CONVERGING_R)
+                    @ np.array([[0.], [0.], [400.]]))
+# the three dots which OpenCV expects near the center of a radon target
+RADON_MARKERS = ((5, 3), (5, 4), (6, 4))
 
 DATASETS = {
     'chessboard_640x480': Dataset(
@@ -46,13 +62,16 @@ DATASETS = {
     'stereo_640x480_320x240': Dataset(
         'Chessboard', 9, 6, 50.,
         [Camera((640, 480), 700., 700., 5., -3.),
-         Camera((320, 240), 350., 350., -2., 3.)]),
+         Camera((320, 240), 350., 350., -2., 3.)], PARALLEL),
+    'radon_1280x720': Dataset(
+        'Chessboard SB', 14, 9, 17.,
+        [Camera((1280, 720), 1100., 1105., 7., -6.)], None, RADON_MARKERS),
+    'stereo_radon_converging': Dataset(
+        'Chessboard SB', 14, 9, 17.,
+        [Camera((640, 480), 700., 700., 4., -5.),
+         Camera((640, 480), 660., 665., -6., 3.)], CONVERGING, RADON_MARKERS),
 }
 N_IMAGES = 8
-
-# pose of the second camera: x2 = STEREO_R * x1 + STEREO_T
-STEREO_R = cv2.Rodrigues(np.array([0.01, -0.06, 0.02]))[0]
-STEREO_T = np.array([[-80.], [5.], [3.]])
 
 
 def camera_matrix(camera):
@@ -89,12 +108,15 @@ def draw_target(dataset, scale=3.):
     its upper left corner on the target plane.
     """
     points = feature_points(dataset)
+    is_chessboard = 'Chessboard' in dataset.pattern
+    if dataset.markers:
+        # small squares, keep the resolution of the other targets
+        scale *= 3
     # chessboards need one more square and a white border around the corners
-    border = dataset.distance * (
-        1.6 if dataset.pattern == 'Chessboard' else 0.7)
+    border = dataset.distance * (1.6 if is_chessboard else 0.7)
     origin = points.min(axis=0) - border
     w, h = np.ceil((points.max(axis=0) + border - origin) * scale).astype(int)
-    if dataset.pattern == 'Chessboard':
+    if is_chessboard:
         x = (np.arange(w) + .5) / scale + origin[0]
         y = (np.arange(h) + .5) / scale + origin[1]
         i = np.floor(x / dataset.distance).astype(int)
@@ -102,6 +124,19 @@ def draw_target(dataset, scale=3.):
         inside = ((i >= -1) & (i < dataset.width))[None, :] \
             & ((j >= -1) & (j < dataset.height))[:, None]
         black = (i[None, :] + j[:, None]) % 2 == 0
+        if dataset.markers:
+            # position relative to the center of the square, in squares
+            u = (x / dataset.distance - i - .5)[None, :]
+            v = (y / dataset.distance - j - .5)[:, None]
+            # the outer squares are round on the outside
+            cap = ((i == -1) & (u < 0) | (i == dataset.width - 1) & (u > 0)
+                   | (j == -1)[:, None] & (v < 0)
+                   | (j == dataset.height - 1)[:, None] & (v > 0))
+            inside = inside & (~cap | (u ** 2 + v ** 2 < .25))
+            for column, row in dataset.markers:
+                dot = (i == column)[None, :] & (j == row)[:, None] \
+                    & (u ** 2 + v ** 2 < .17 ** 2)
+                black = black ^ dot
         image = np.where(inside & black, 0, 255).astype(np.uint8)
     else:
         image = np.full((h, w), 255, np.uint8)
@@ -163,7 +198,7 @@ def poses(name, quality, n_images=N_IMAGES):
         t = np.array([[shift[0]], [shift[1]], [z]]) - r @ center[:, None]
         visible = True
         for j, camera in enumerate(dataset.cameras):
-            rj, tj = camera_pose(r, t, j)
+            rj, tj = camera_pose(dataset, r, t, j)
             p = cv2.projectPoints(points, rj, tj, camera_matrix(camera),
                                   distortion(quality))[0].reshape(-1, 2)
             margin = .06 * camera.size[0]
@@ -174,11 +209,11 @@ def poses(name, quality, n_images=N_IMAGES):
     return result
 
 
-def camera_pose(r, t, camera_index):
+def camera_pose(dataset, r, t, camera_index):
     """Convert a target pose from the first to the given camera."""
     if camera_index == 0:
         return r, t
-    return STEREO_R @ r, STEREO_R @ t + STEREO_T
+    return dataset.stereo.R @ r, dataset.stereo.R @ t + dataset.stereo.T
 
 
 def dataset_folders(name, quality, output=EXAMPLES):
@@ -198,7 +233,7 @@ def generate(name, quality, output=EXAMPLES):
     for i, (r, t) in enumerate(poses(name, quality)):
         for j, camera in enumerate(dataset.cameras):
             image = render(target, camera, distortion(quality),
-                           *camera_pose(r, t, j))
+                           *camera_pose(dataset, r, t, j))
             if quality == 'imperfect':
                 image = degrade(image, rng)
             path = os.path.join(folders[j], 'img_%02d.png' % i)

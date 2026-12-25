@@ -152,6 +152,8 @@ python3 tests/generate_examples.py --quality imperfect   # slight distortion, bl
 
 The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
 
+The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Chessboard SB` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees.
+
 Existing images are not updated by the tests. After changing `tests/generate_examples.py` run it again.
 
 ## Translations

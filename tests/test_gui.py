@@ -217,7 +217,7 @@ def test_import_text_files(app, tmp_path, name):
     for j, camera in enumerate(cameras):
         folders[j].mkdir()
         for i, (r, t) in enumerate(ge.poses(name, 'perfect')):
-            p = cv2.projectPoints(points, *ge.camera_pose(r, t, j),
+            p = cv2.projectPoints(points, *ge.camera_pose(d, r, t, j),
                                   ge.camera_matrix(camera), np.zeros(5))[0]
             np.savetxt(folders[j] / ('f_%d.txt' % i), p.reshape(-1),
                        newline=',')

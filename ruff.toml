@@ -1,0 +1,7 @@
+# oldest tested version, see PY_VERSIONS in the Makefile
+target-version = "py310"
+line-length = 100
+
+[lint]
+# pycodestyle, Pyflakes and the order of imports
+select = ["E", "F", "W", "I"]

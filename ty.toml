@@ -1,0 +1,9 @@
+[environment]
+# oldest tested version, see PY_VERSIONS in the Makefile
+python-version = "3.10"
+# the installed packages, created with: make create_venv
+python = ".venv"
+
+[rules]
+# the mixins use attributes defined in other classes
+missing-attribute = "ignore"

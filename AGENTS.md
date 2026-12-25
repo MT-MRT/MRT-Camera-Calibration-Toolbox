@@ -8,13 +8,22 @@ Determines intrinsic, extrinsic, and lens distortion parameters using calibratio
 ## Running the Application
 
 ```bash
-make run           # creates the virtual environment .venv when missing, needs uv
-python3 main.py    # with the requirements already installed
+make run                                               # uses the virtual environment .venv
+uv run --with-requirements requirements.txt main.py    # without make
 ```
 
 Set in `main.py`:
 - `language`: `'en'` or `'de'`
 - `scaling`: size of the GUI, e.g. `1.5`, or `None` to adapt it to the screen
+
+## Tools
+
+- `uv` for Python versions, virtual environments and packages, do not use `pip` directly.
+  `make create_venv` creates or repairs `.venv`.
+- `ruff` for linting and the order of imports
+- `ty` for type checking
+
+`uvx` runs `ruff` and `ty` without installing them.
 
 ## Dependencies
 
@@ -38,7 +47,9 @@ make test_py3.12                    # one Python version
 make test_distro_debian-13          # library versions of one Linux distribution
 make test_all_distros               # all versions in tests/distros/
 make test_all_py_versions           # all Python versions and all distributions
-xvfb-run -a python3 -m pytest tests # without make, pytest has to be installed
+
+# without make
+xvfb-run -a uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 ```
 
 | File | Content |
@@ -62,38 +73,29 @@ Example images:
 
 Add a test for each bug fix and new feature.
 
-### Linting (Optional)
-
-The repository has no linter configuration. Do not reformat files unrelated to the change.
+### Linting and Type Checking
 
 ```bash
-# Install linting tools
-pip install flake8 black isort
+# Style, syntax errors for Python 3.10, unused and unsorted imports
+uvx ruff check
 
-# Check code style (max line length 100)
-flake8 --max-line-length=100 .
-
-# Check formatting
-black --check .
-
-# Check import order
-isort --check-only .
+# Types, needs .venv to find the installed packages
+uvx ty check
 ```
 
-### Syntax Validation
-```bash
-# Check Python syntax for all files
-python3 -m py_compile main.py
-python3 -m py_compile toolboxClass/*.py
-python3 -m py_compile toolboxClass/miscTools/*.py
-python3 -m py_compile tests/*.py
-```
+- The rules are defined in `ruff.toml` and `ty.toml`.
+- The existing code has findings for both tools. Do not add new ones and compare with the
+  result before the change, but do not fix unrelated findings.
+- `missing-attribute` is ignored, as the mixins use attributes defined in other classes.
+- Do not run `ruff format` or `ruff check --fix` on the whole repository, they change
+  many files.
 
 ## Code Structure
 
 ```
 main.py             # Start of the application, language and scaling
 Makefile            # Run and test the toolbox
+ruff.toml, ty.toml  # Rules for linting and type checking
 tests/              # Tests, see above
   distros/          # Library versions of Linux distributions
 toolboxClass/
@@ -213,7 +215,7 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
 - Translation files in `toolboxClass/locales/`
 - Support for English (`en`) and German (`de`)
 - Edit `<language>/LC_MESSAGES/base.po`, then compile, otherwise the changes have no effect:
-  `python3 toolboxClass/locales/compile_translations.py`
+  `uv run toolboxClass/locales/compile_translations.py`
 
 ```python
 tk.Label(self.popup, text=self._(u'Settings calibration'))
@@ -264,4 +266,4 @@ from toolboxClass.miscTools.misc_tools import validate
 - Keep tkinter dependencies minimal
 - Document new features in `README.md`
 - Ensure i18n strings are added to translation files and compiled
-- Run `make test` before finishing a change
+- Run `make test`, `ruff` and `ty` before finishing a change

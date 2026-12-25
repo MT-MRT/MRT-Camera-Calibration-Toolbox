@@ -68,6 +68,8 @@ Check this animation of a running example of the MRT Camera Calibration Toolbox.
 
 ![example](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/example_single_chessboard.gif)
 
+The target of the active session can be checked at any time with the button ![target](icons/target.png) in the toolbar. It shows the pattern type, the size and a drawing of the target.
+
 ## Documentation
 
 Further information on the use of the Toolbox and the underlying calculations can be found in [this pdf](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf).

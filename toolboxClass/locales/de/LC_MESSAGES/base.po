@@ -559,3 +559,12 @@ msgstr 'Nein'
 
 msgid '/rms'
 msgstr '/rms'
+
+msgid 'Configured target'
+msgstr 'Eingestelltes Target'
+
+msgid 'Show the configured target.'
+msgstr 'Zeigt das eingestellte Target.'
+
+msgid 'Number of 3D points '
+msgstr 'Anzahl 3D-Punkte '

@@ -141,3 +141,17 @@ def plot_custom(c_pattern, all_points, w, h):
                                (p[0] + 2, p[1] + 2)],
                               tag='grid_line',
                               fill='red')
+
+
+def plot_points(c_pattern, points, w, h, border=10):
+    """Draw 2D points with the same scale for both axes."""
+    low = points.min(axis=0)
+    extent = points.max(axis=0) - low
+    scale = min((size - 2 * border) / e if e > 0 else float('inf')
+                for size, e in zip((w, h), extent))
+    if scale == float('inf'):
+        scale = 1
+    for x, y in (points - low - extent / 2) * scale:
+        x, y = float(x) + w / 2, float(y) + h / 2
+        c_pattern.create_oval([(x - 2, y - 2), (x + 2, y + 2)],
+                              tag='grid_oval', fill='red')

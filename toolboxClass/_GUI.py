@@ -145,6 +145,7 @@ class Mixin:
         self.btn_play = None
         self.btn_delete = None
         self.btn_settings = None
+        self.btn_target = None
         self.btn_export = None
         self.btn_export2 = None
         self.btn_move_feature = None
@@ -292,6 +293,7 @@ class Mixin:
         self.btn_play.config(state='disable')  # disable run calibration button
         self.btn_delete.config(state='normal')  # enable delete session button
         self.btn_settings.config(state='normal')  # enable settings button
+        self.btn_target.config(state='normal')  # enable show target button
         self.btn_export.config(state='disable')  # disable export button
         self.btn_export2.config(state='disable')  # disable export button
 
@@ -477,6 +479,7 @@ class Mixin:
         path_plus = os.path.join(ICONS, 'plus.png')
         path_export = os.path.join(ICONS, 'export.png')
         path_settings = os.path.join(ICONS, 'settings.png')
+        path_target = os.path.join(ICONS, 'target.png')
         path_export2 = os.path.join(ICONS, 'exportall.png')
         path_locate = os.path.join(ICONS, 'locate.png')
         path_move_feature = os.path.join(ICONS, 'movefeature.png')
@@ -490,6 +493,7 @@ class Mixin:
         self.icono_plus = self.load_icon(path_plus)
         self.icono_export = self.load_icon(path_export)
         self.icono_settings = self.load_icon(path_settings)
+        self.icono_target = self.load_icon(path_target)
         self.icono_export2 = self.load_icon(path_export2)
         self.icono_locate = self.load_icon(path_locate)
         self.icono_move_feature = self.load_icon(path_move_feature)
@@ -516,6 +520,8 @@ class Mixin:
                                     command=self.popupmsg_deleting)
         self.btn_settings = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_settings,
                                       command=self.popup_configuration)
+        self.btn_target = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_target,
+                                    command=self.target_popup)
         self.btn_export = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_export,
                                     command=self.exportCalibrationParameters)
         self.btn_export2 = tk.Button(self.frm[0], state=tk.DISABLED, image=self.icono_export2,
@@ -531,6 +537,7 @@ class Mixin:
         self.btn_play.bind('<Enter>', lambda event, message=self._(u'Start a calibration run.'): self.entry_mouse_enter(event, message))
         self.btn_delete.bind('<Enter>', lambda event, message=self._(u'Delete the active session.'): self.entry_mouse_enter(event, message))
         self.btn_settings.bind('<Enter>', lambda event, message=self._(u'Set different calibration flags.'): self.entry_mouse_enter(event, message))
+        self.btn_target.bind('<Enter>', lambda event, message=self._(u'Show the configured target.'): self.entry_mouse_enter(event, message))
         self.btn_export.bind('<Enter>', lambda event, message=self._(u'Export the mean parameters.'): self.entry_mouse_enter(event, message))
         self.btn_export2.bind('<Enter>', lambda event, message=self._(u'Export the parameters of every ' u'subsample.'): self.entry_mouse_enter(event, message))
 
@@ -543,6 +550,7 @@ class Mixin:
         self.btn_play.bind('<Leave>', self.entry_mouse_leave)
         self.btn_delete.bind('<Leave>', self.entry_mouse_leave)
         self.btn_settings.bind('<Leave>', self.entry_mouse_leave)
+        self.btn_target.bind('<Leave>', self.entry_mouse_leave)
         self.btn_export.bind('<Leave>', self.entry_mouse_leave)
         self.btn_export2.bind('<Leave>', self.entry_mouse_leave)
         # TODO: Write text for each infobox!
@@ -558,8 +566,9 @@ class Mixin:
         self.btn_play.grid(row=0, column=9, sticky=tk.W)
         self.btn_delete.grid(row=0, column=10, sticky=tk.W)
         self.btn_settings.grid(row=0, column=11, sticky=tk.W)
-        self.btn_export.grid(row=0, column=12, sticky=tk.W)
-        self.btn_export2.grid(row=0, column=13, sticky=tk.W)
+        self.btn_target.grid(row=0, column=12, sticky=tk.W)
+        self.btn_export.grid(row=0, column=13, sticky=tk.W)
+        self.btn_export2.grid(row=0, column=14, sticky=tk.W)
 
         # scrollbar and listbox initialization #
         tk.Label(self.frm[1], text=self._(u'Data Browser')).pack()

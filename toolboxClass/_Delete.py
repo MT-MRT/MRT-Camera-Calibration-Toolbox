@@ -95,6 +95,7 @@ class Mixin:
         self.btn_play.config(state='disable')
         self.btn_delete.config(state='disable')
         self.btn_settings.config(state='disable')
+        self.btn_target.config(state='disable')
         self.btn_export.config(state='disable')
         self.btn_export2.config(state='disable')
         self.popup.destroy()

@@ -103,6 +103,73 @@ def test_preview_of_large_pattern(app, pattern, width, height):
     assert app.gui.c_pattern.find_withtag('grid_oval')
 
 
+def popup_texts(app):
+    return [str(w['text']) for w in app.gui.popup.winfo_children()
+            if w.winfo_class() == 'Label']
+
+
+def popup_canvas(app):
+    return next(w for w in app.gui.popup.winfo_children()
+                if w.winfo_class() == 'Canvas')
+
+
+@pytest.mark.parametrize('language', ['en', 'de'])
+@pytest.mark.parametrize('name, n_ovals', [
+    # chessboards only show the features of the first row and column
+    ('radon_1280x720', 14 + 9 - 1), ('stereo_radon_converging', 14 + 9 - 1),
+    ('asymmetric_640x480', 9 * 4), ('symmetric_800x600', 7 * 6)])
+def test_show_target(make_app, language, name, n_ovals):
+    app = make_app(language)
+    d = ge.DATASETS[name]
+    assert app.gui.btn_target['state'] == 'disabled'
+    app.start(name)
+    app.gui.btn_target.invoke()
+    app.root.update()
+    yes, no = ('Yes', 'No') if language == 'en' else ('Ja', 'Nein')
+    assert popup_texts(app)[1::2] == [
+        app.gui._(d.pattern), str(d.width), str(d.height),
+        '%g' % d.distance, yes if d.stereo else no]
+    canvas = popup_canvas(app)
+    ovals = [i for i in canvas.find_all() if canvas.type(i) == 'oval']
+    assert len(ovals) == n_ovals
+    # everything is visible
+    x0, y0, x1, y1 = canvas.bbox('all')
+    assert x0 >= -2 and y0 >= -2
+    assert x1 <= canvas.winfo_width() and y1 <= canvas.winfo_height()
+    app.close_popup()
+    app.gui.del_all()
+    assert app.gui.btn_target['state'] == 'disabled'
+    assert not app.errors
+
+
+def test_show_large_target(app):
+    app.gui.pattern_width.set(10**6)
+    app.gui.add_session()
+    app.gui.btn_target.invoke()
+    app.root.update()
+    assert popup_canvas(app).winfo_width() < 400
+    assert not app.errors
+
+
+def test_show_target_of_text_session(app, tmp_path):
+    path = tmp_path / 'points.txt'
+    path.write_text('0,0,0,50,0,0,0,100,0,50,100,0')
+    app.monkeypatch.setattr(filedialog, 'askopenfilenames',
+                            lambda **kw: (str(path),))
+    app.gui.pattern_load.set('Text')
+    app.gui.modify_add_session_popup()
+    app.gui.load_3D_points()
+    app.gui.add_session()
+    app.gui.btn_target.invoke()
+    app.root.update()
+    assert popup_texts(app)[1::2] == ['4', '240', '320', 'No']
+    canvas = popup_canvas(app)
+    boxes = np.array([canvas.coords(i) for i in canvas.find_all()])
+    # same proportions as the target
+    assert np.allclose(np.ptp(boxes[:, 1]), 2 * np.ptp(boxes[:, 0]))
+    assert not app.errors
+
+
 # import of stereo pairs
 
 def test_stereo_repeated_pairs_are_skipped(app, examples, tmp_path):

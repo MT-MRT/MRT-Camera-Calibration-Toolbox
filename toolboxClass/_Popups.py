@@ -4,9 +4,13 @@ from tkinter import ttk
 import numpy as np
 from toolboxClass.miscTools.misc_tools import validate
 from toolboxClass.miscTools.plot_patterns import plot_chessboard,\
-                                                 plot_circle_grid
+                                                 plot_circle_grid,\
+                                                 plot_points
 
 logging.basicConfig(level=logging.ERROR)
+
+# largest side of the drawing of the configured target in pixels
+TARGET_SIZE = 300
 
 
 class Mixin:
@@ -70,6 +74,57 @@ class Mixin:
             self.pattern_width.set(7)
             self.pattern_height.set(6)
 
+    def plot_pattern(self, canvas, width, height):
+        """Function to draw the selected pattern type on a canvas of the given size."""
+        if self._(u'Chessboard') in self.pattern_type.get():
+            plot_chessboard(canvas, self.p_width, self.p_height, width, height)
+        else:
+            plot_circle_grid(canvas, self.p_width, self.p_height, width, height,
+                             symmetric=self._(u'Symmetric Grid') in self.pattern_type.get())
+
+    def target_popup(self):
+        """Function to create popup showing the target of the active session."""
+        self.popup = tk.Toplevel(self.master)
+        self.popup.withdraw()
+        self.popup.wm_title(self._(u'Configured target'))
+
+        size = round(TARGET_SIZE * self.scaling)
+        canvas = tk.Canvas(self.popup, bg='white')
+        if self._(u'Images') in self.pattern_load.get():
+            rows = [(self._(u'Pattern type '), self.pattern_type.get()),
+                    (self._(u'Pattern width '), self.p_width),
+                    (self._(u'Pattern height '), self.p_height),
+                    (self._(u'Feature distance (mm) '), '{:g}'.format(self.f_distance))]
+            # number of drawn cells, to keep the proportions of the target
+            if self._(u'Chessboard') in self.pattern_type.get():
+                cells = self.p_width + 1, self.p_height + 1
+            elif self._(u'Asymmetric Grid') in self.pattern_type.get():
+                cells = self.p_width, 2 * self.p_height
+            else:
+                cells = self.p_width, self.p_height
+            step = max(size // max(cells), 1)
+            # the plot functions leave a border of two pixels
+            width, height = [min(step * c, size) + 2 for c in cells]
+            self.plot_pattern(canvas, width, height)
+        else:
+            points = self.object_pattern.reshape(-1, 3)
+            rows = [(self._(u'Number of 3D points '), len(points)),
+                    (self._(u'Image width '), self.image_width.get()),
+                    (self._(u'Image height '), self.image_height.get())]
+            width = height = size
+            plot_points(canvas, points[:, :2], width, height)
+        rows.append((self._(u'Stereo mode?'),
+                     self._(u'Yes') if self.m_stereo else self._(u'No')))
+        canvas.config(width=width, height=height)
+
+        for i, (name, value) in enumerate(rows):
+            tk.Label(self.popup, text=name).grid(row=i, column=0, sticky=tk.W)
+            tk.Label(self.popup, text=value).grid(row=i, column=1, sticky=tk.W)
+        canvas.grid(row=len(rows), column=0, columnspan=2, padx=10, pady=10)
+        tk.Button(self.popup, text=self._(u'Exit'), command=self.popup.destroy)\
+            .grid(row=len(rows) + 1, column=0, columnspan=2, sticky=tk.E + tk.W)
+        self.center()
+
     def check_errors_and_plot(self, *args):
         """Function for updating the canvas representation of the pattern when adding a new session also shows error and warnings depending of the range of the parameters."""
         # delete grid_line objects
@@ -129,26 +184,9 @@ class Mixin:
                         text=self._(u'length parameter can not be empty'))
 
             if b_continue:
-                if self._(u'Chessboard') in self.pattern_type.get() or self._(u'Chessboard SB') in self.pattern_type.get():
-                    plot_chessboard(self.c_pattern,
-                                    self.p_width,
-                                    self.p_height,
-                                    self.c_pattern.winfo_width(),
-                                    self.c_pattern.winfo_height())
-                elif self._(u'Asymmetric Grid') in self.pattern_type.get():
-                    plot_circle_grid(self.c_pattern,
-                                     self.p_width,
-                                     self.p_height,
-                                     self.c_pattern.winfo_width(),
-                                     self.c_pattern.winfo_height(),
-                                     symmetric=False)
-                elif self._(u'Symmetric Grid') in self.pattern_type.get():
-                    plot_circle_grid(self.c_pattern,
-                                     self.p_width,
-                                     self.p_height,
-                                     self.c_pattern.winfo_width(),
-                                     self.c_pattern.winfo_height(),
-                                     symmetric=True)
+                self.plot_pattern(self.c_pattern,
+                                  self.c_pattern.winfo_width(),
+                                  self.c_pattern.winfo_height())
 
                 # check if width and height parameters are an odd-even pair
                 # and show warnings if applies

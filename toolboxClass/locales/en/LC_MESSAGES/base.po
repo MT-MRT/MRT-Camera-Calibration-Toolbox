@@ -384,7 +384,7 @@ msgid 'Cancel'
 msgstr 'Cancel'
 
 msgid 'Pattern type '
-msgstr 'Targettyp '
+msgstr 'Pattern type '
 
 msgid 'Clustering'
 msgstr 'Clustering'
@@ -559,3 +559,12 @@ msgstr 'Select file type to load'
 
 msgid 'Stereo mode?'
 msgstr 'Stereo mode?'
+
+msgid 'Configured target'
+msgstr 'Configured target'
+
+msgid 'Show the configured target.'
+msgstr 'Show the configured target.'
+
+msgid 'Number of 3D points '
+msgstr 'Number of 3D points '

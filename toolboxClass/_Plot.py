@@ -1,8 +1,8 @@
 import logging
 import tkinter as tk
 
-import matplotlib.pyplot as plt
 import numpy as np
+from matplotlib.path import Path
 from PIL import Image, ImageTk
 
 from toolboxClass.plot_functions import (
@@ -13,6 +13,9 @@ from toolboxClass.plot_functions import (
 )
 
 logging.basicConfig(level=logging.ERROR)
+
+# waiting time before the images are drawn in a new size, in ms
+RESIZE_DELAY = 50
 
 
 class Mixin:
@@ -57,9 +60,9 @@ class Mixin:
         # check if there are loaded images and if the locate button in enable
         elif self.paths[camera] and self.btn_locate.config("relief")[-1] == "sunken":
             selection = 1
+            position = self.panel_to_image(camera, self.x, self.y)
             for poly in self.polygons[camera]:
-                contains, _ = poly.contains(event)
-                if contains:
+                if poly.contains_point(position):
                     self.listbox.selection_clear(0, tk.END)
                     self.index.set(selection - 1)
                     # This make sense for update by click in bar chart
@@ -76,11 +79,62 @@ class Mixin:
         ):
             width = self.size[camera][1]
             height = self.size[camera][0]
-            x_offset, y_offset = self.list_panel[camera][0].coords("all")
-            x_image = (self.x - x_offset) / self.imscale * width / self.panel_width
-            y_image = (self.y - y_offset) / self.imscale * height / self.panel_height
+            x_image, y_image = self.panel_to_image(camera, self.x, self.y)
             if 0 <= x_image <= width and 0 <= y_image <= height:
                 self.new_coord_feature[camera] = [[x_image, y_image]]
+        self.updatePicture()
+
+    def image_size(self, camera):
+        """Function to get the size (width, height) of an image without zoom.
+
+        The image fills the panel and keeps its proportions.
+        """
+        height, width = self.size[camera]
+        panel_width, panel_height = self.panel_size[camera]
+        scale = min(panel_width / width, panel_height / height)
+        return max(round(width * scale), 1), max(round(height * scale), 1)
+
+    def panel_to_image(self, camera, x, y):
+        """Function to convert a position in the panel to pixels of the original image."""
+        height, width = self.size[camera]
+        shown_width, shown_height = self.image_size(camera)
+        x_offset, y_offset = self.list_panel[camera][0].coords("all")
+        return (
+            (x - x_offset) / self.imscale * width / shown_width,
+            (y - y_offset) / self.imscale * height / shown_height,
+        )
+
+    def resize_panel(self, event, camera):
+        """Function to adjust the images to a new size of their panel."""
+        self.new_panel_size[camera] = (event.width, event.height)
+        # only draw once while the size of the window is changed
+        if self.resize_timer is not None:
+            self.master.after_cancel(self.resize_timer)
+        self.resize_timer = self.master.after(RESIZE_DELAY, self.redraw_resized)
+
+    def redraw_resized(self):
+        """Function to draw the images in the new size of the panels, keeps the zoom."""
+        self.resize_timer = None
+        if self.new_panel_size == self.panel_size:
+            return
+        if self.index.get() < 0:
+            self.panel_size = list(self.new_panel_size)
+            return
+        # keep the points in the center of the panels
+        centers = [
+            self.panel_to_image(j, self.panel_size[j][0] / 2, self.panel_size[j][1] / 2)
+            for j in range(self.n_cameras)
+        ]
+        self.panel_size = list(self.new_panel_size)
+        for j, (x, y) in enumerate(centers):
+            height, width = self.size[j]
+            shown_width, shown_height = self.image_size(j)
+            for panel, image in zip(self.list_panel[j], self.list_image_on_panel[j]):
+                panel.coords(
+                    image,
+                    self.panel_size[j][0] / 2 - x * self.imscale * shown_width / width,
+                    self.panel_size[j][1] / 2 - y * self.imscale * shown_height / height,
+                )
         self.updatePicture()
 
     def scroll_to_zoom(self, ztype, event):
@@ -185,30 +239,24 @@ class Mixin:
                         self.project_detected_features(j, selection, forExtrinsics=True)
                     )
                 )
-            # scale image if zoom applies and update panel of tabs
-            if self.zoomhandler != 0:
-                width, height = self.panel_width, self.panel_height
-                new_size = int(self.imscale * width), int(self.imscale * height)
-                for j in range(self.n_cameras):
-                    for i in range(len(self.list_panel[j])):
-                        self.list_panel[j][i].scale("all", self.x, self.y, self.scale, self.scale)
-                        self.img[j][i] = ImageTk.PhotoImage(images[j][i].resize(new_size))
-                        self.list_panel[j][i].itemconfig(
-                            self.list_image_on_panel[j][i], image=self.img[j][i]
-                        )
-            # Update panel of tabs
-            else:
+            if self.zoomhandler == 0:
                 self.imscale = 1
-                width, height = self.panel_width, self.panel_height
-                new_size = int(self.imscale * width), int(self.imscale * height)
-                for j in range(self.n_cameras):
-                    for i in range(len(self.list_panel[j])):
-                        self.list_panel[j][i].scale("all", 0, 0, 1, 1)
-                        self.list_panel[j][i].coords(self.list_image_on_panel[j][i], 0, 0)
-                        self.img[j][i] = ImageTk.PhotoImage(images[j][i].resize(new_size))
-                        self.list_panel[j][i].itemconfig(
-                            self.list_image_on_panel[j][i], image=self.img[j][i]
+            # scale images and update panel of tabs
+            for j in range(self.n_cameras):
+                width, height = self.image_size(j)
+                new_size = max(int(self.imscale * width), 1), max(int(self.imscale * height), 1)
+                for i, panel in enumerate(self.list_panel[j]):
+                    if self.zoomhandler != 0:
+                        panel.scale("all", self.x, self.y, self.scale, self.scale)
+                    else:
+                        # in the center of the panel
+                        panel.coords(
+                            self.list_image_on_panel[j][i],
+                            (self.panel_size[j][0] - width) // 2,
+                            (self.panel_size[j][1] - height) // 2,
                         )
+                    self.img[j][i] = ImageTk.PhotoImage(images[j][i].resize(new_size))
+                    panel.itemconfig(self.list_image_on_panel[j][i], image=self.img[j][i])
             self.scale = 1
 
         # for no valid selection, update with empty picture the panel of tabs
@@ -238,22 +286,15 @@ class Mixin:
                 self.heat_map[j] = self.density_cloud_heat_map(j)
         for j in range(self.n_cameras):
             for i in range(len(self.paths[0])):
-                width = self.size[j][1]
-                height = self.size[j][0]
-                geometry = []
-                points = [
+                # corners of the target in pixels of the original image
+                corners = [
                     0,
                     self.p_height - 1,
                     self.p_width * self.p_height - 1,
                     self.p_width * self.p_height - self.p_height,
                 ]
-                for p in points:
-                    c = self.detected_features[j][i][p]
-                    x_p = c[0][0] * self.panel_width / width
-                    y_p = c[0][1] * self.panel_height / height
-                    geometry.append([x_p, y_p])
-                poly = plt.Polygon(geometry)
-                self.polygons[j].append(poly)
+                points = [self.detected_features[j][i][p][0] for p in corners]
+                self.polygons[j].append(Path(points))
         # update data browser
         self.loadImagesBrowser()
 
@@ -380,7 +421,7 @@ class Mixin:
                             handles[0:1],
                             [self._("Mean RMS Reprojection Error is: %.5f") % m_error],
                             loc="lower center",
-                            prop={"size": self.ax[k][j].patches[0].get_width() * 15},
+                            prop={"size": self.ax[k][j].patches[0].get_width() * 11},
                         )
                     # inform about the not updated of the chart when applies
                     if self.update:

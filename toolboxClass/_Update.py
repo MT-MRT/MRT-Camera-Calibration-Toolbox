@@ -109,3 +109,5 @@ class Mixin:
             float2StringVar(self.T_tk[j], self.T_stereo[j][0])
             for i in range(3):
                 float2StringVar(self.R_tk[i][j], self.R_stereo[i][j])
+        # the labels need more space for longer numbers
+        self.update_layout()

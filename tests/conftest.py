@@ -1,5 +1,6 @@
 import os
 import sys
+import time
 import tkinter as tk
 
 import pytest
@@ -102,6 +103,26 @@ class App:
         for event in ("<Button-1>", "<ButtonRelease-1>"):
             listbox.event_generate(event, x=x + 2, y=y + 2, state=state)
         self.root.update()
+
+    def wait(self, seconds):
+        end = time.time() + seconds
+        while time.time() < end:
+            self.root.update()
+            time.sleep(0.01)
+
+    def resize(self, width, height):
+        self.root.geometry("%dx%d" % (width, height))
+        self.wait(0.3)
+
+    def panel_position(self, x, y, camera=0):
+        """Return the position in the panel for a pixel of the original image."""
+        size = self.gui.size[camera]
+        assert size, "no image"
+        height, width = size
+        w, h = self.gui.image_size(camera)
+        x0, y0 = self.gui.list_panel[camera][0].coords("all")
+        scale = self.gui.imscale
+        return round(x0 + x * scale * w / width), round(y0 + y * scale * h / height)
 
     def names(self, camera=0):
         return [os.path.basename(p) for p in self.gui.paths[camera]]

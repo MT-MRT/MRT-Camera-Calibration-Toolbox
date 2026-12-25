@@ -20,6 +20,8 @@ logging.basicConfig(level=logging.ERROR)
 # size of the image panels without scaling
 DEFAULT_WIDTH = 320
 DEFAULT_HEIGHT = 240
+# smallest height of a chart without scaling
+MIN_CHART_HEIGHT = 110
 # independent of the folder in which the toolbox is started
 ICONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "icons")
 
@@ -129,9 +131,11 @@ class Mixin:
 
     def initialize_GUI_variables(self):
         """Function to initialize GUI related variables at the beginning."""
-        # size of the image panels
-        self.panel_width = round(DEFAULT_WIDTH * self.scaling)
-        self.panel_height = round(DEFAULT_HEIGHT * self.scaling)
+        # current size (width, height) of the image panels of each camera
+        size = (round(DEFAULT_WIDTH * self.scaling), round(DEFAULT_HEIGHT * self.scaling))
+        self.panel_size = [size, size]
+        self.new_panel_size = [size, size]  # after resizing the window
+        self.resize_timer = None
         # total images
         self.n_total = tk.IntVar()
         # pattern feature variables
@@ -302,26 +306,13 @@ class Mixin:
             # disable adding images per file button
             self.btn_add_file.config(state="disabled")
             # set GUI for two camera
-            # frame for extrinsics
-            self.frm[4].grid(row=1, column=3, sticky=tk.N + tk.S)
-            # frame for intrinsics second camera
-            self.frm[5].grid(row=1, column=4, sticky=tk.N + tk.S)
-            # frame for pictures second camera
-            self.frm[6].grid(row=1, column=5, sticky=tk.N + tk.S)
-            # frame for second grafic first camera
-            self.frm[8].grid(row=0, column=1)
-            # frame for second grafic second camera
-            self.frm[10].grid(row=1, column=1)
+            self.show_second_camera(True)
             # Enable tab for extrinsic Reprojection
             self.tabControl[0].tab(len(self.list_panel[0]) - 1, state="normal")
         else:
             self.n_cameras = 1
             # set GUI for one camera
-            self.frm[4].grid_forget()
-            self.frm[5].grid_forget()
-            self.frm[6].grid_forget()
-            self.frm[8].grid_forget()
-            self.frm[10].grid_forget()
+            self.show_second_camera(False)
             self.btn_add_file.config(state="normal")  # enable adding per file
             # Disable tab for extrinsic Reprojection
             self.tabControl[0].tab(len(self.list_panel[0]) - 1, state="disabled")
@@ -373,7 +364,7 @@ class Mixin:
         self.frm[1].configure(width=self.screen_width * 0.1)
 
         # frame for pictures first camera
-        self.frm[2].grid(row=1, column=1, sticky=tk.N + tk.S)
+        self.frm[2].grid(row=1, column=1, sticky="nswe")
         # set frame width 28% of screen width
         self.frm[2].configure(
             width=self.screen_width * 0.28 * 0.9, height=(self.screen_height - 25) / 2
@@ -401,28 +392,32 @@ class Mixin:
         )
 
         # frame for pictures second camera
-        self.frm[6].grid(row=1, column=5, sticky=tk.N + tk.S)
+        self.frm[6].grid(row=1, column=5, sticky="nswe")
         # set frame width 28% of screen width
         self.frm[6].configure(
             width=self.screen_width * 0.28 * 0.9, height=(self.screen_height - 25) / 2
         )
 
-        sub_frame_g = tk.Frame(self.master)
-        sub_frame_g.grid(row=2, column=1, columnspan=5, sticky=tk.W + tk.E)
+        # keep the rows of the parameters together in a larger window
+        for i in (3, 4, 5):
+            self.frm[i].rowconfigure(0, weight=0)
+
+        self.frm_charts = tk.Frame(self.master)
+        self.frm_charts.grid(row=2, column=1, columnspan=5, sticky="nswe")
         for i in range(4):
-            self.frm.append(tk.Frame(sub_frame_g))
+            self.frm.append(tk.Frame(self.frm_charts))
             self.frm[-1].rowconfigure(0, weight=1)
             self.frm[-1].columnconfigure(0, weight=1)
             # self.frm[-1].propagate(0)
 
         # frame for first grafic first camera
-        self.frm[7].grid(row=0, column=0)
+        self.frm[7].grid(row=0, column=0, sticky="nswe")
         # frame for first grafic second camera
-        self.frm[8].grid(row=0, column=1)
+        self.frm[8].grid(row=0, column=1, sticky="nswe")
         # frame for second grafic first camera
-        self.frm[9].grid(row=1, column=0)
+        self.frm[9].grid(row=1, column=0, sticky="nswe")
         # frame for second grafic second camera
-        self.frm[10].grid(row=1, column=1)
+        self.frm[10].grid(row=1, column=1, sticky="nswe")
 
         self.add_hint(
             self.frm[1],
@@ -676,17 +671,21 @@ class Mixin:
             for i in range(5):
                 tab = ttk.Frame(self.tabControl[j])
                 self.tabControl[j].add(tab, text=tab_names[i])
+                tab.rowconfigure(0, weight=1)
+                tab.columnconfigure(0, weight=1)
+                width, height = self.panel_size[j]
                 self.list_panel[j].append(
-                    tk.Canvas(tab, width=self.panel_width, height=self.panel_height)
+                    tk.Canvas(tab, width=width, height=height, highlightthickness=0)
                 )
-                self.list_panel[j][i].grid(row=0, column=0, sticky=tk.E + tk.W + tk.N)
+                self.list_panel[j][i].grid(row=0, column=0, sticky="nswe")
+                self.list_panel[j][i].bind("<Configure>", lambda e, a=j: self.resize_panel(e, a))
                 self.list_panel[j][i].bind("<Button-1>", lambda e, a=j: self.click_to_zoom(e, a))
                 self.list_panel[j][i].bind("<Button-4>", lambda e: self.scroll_to_zoom("m", e))
                 self.list_panel[j][i].bind("<Button-5>", lambda e: self.scroll_to_zoom("l", e))
                 self.list_image_on_panel[j].append(
                     self.list_panel[j][i].create_image(0, 0, anchor=tk.N + tk.W, image=None)
                 )
-            self.tabControl[j].grid(row=0, column=0, rowspan=13, sticky=tk.N + tk.S)
+            self.tabControl[j].grid(row=0, column=0, sticky="nswe")
 
             self.add_hint(self.list_panel[j][0], self._("The original image is shown here."))
             self.add_hint(
@@ -811,7 +810,11 @@ class Mixin:
                 # (necessary for connecting the event)
                 self.bar[i].append(FigureCanvas(self.f[i][-1], master=self.frm[7 + j + 2 * i]))
                 self.bar[i][-1].draw()
-                self.bar[i][-1].get_tk_widget().grid(row=0, column=0, sticky=tk.W + tk.E)
+                self.bar[i][-1].get_tk_widget().grid(row=0, column=0, sticky="nswe")
+                # adjust the borders when the window is resized
+                self.f[i][-1].canvas.mpl_connect(
+                    "resize_event", lambda e: e.canvas.figure.tight_layout()
+                )
                 # creating click event over the figures
                 self.f[i][-1].canvas.mpl_connect(
                     "button_press_event", lambda e, a=i, b=j: self.on_press(e, a, b)
@@ -825,11 +828,7 @@ class Mixin:
                 self.f[i][-1].tight_layout()  # Adjust size
 
         # set GUI for one camera
-        self.frm[4].grid_forget()
-        self.frm[5].grid_forget()
-        self.frm[6].grid_forget()
-        self.frm[8].grid_forget()
-        self.frm[10].grid_forget()
+        self.show_second_camera(False)
         # Binding keyboard events with toolbar functions
         self.master.bind("<Delete>", lambda e: self.del_single())
         self.master.bind("<Alt-F4>", self.master.quit)
@@ -837,6 +836,43 @@ class Mixin:
         self.master.bind(
             "<Control-f>", lambda e: self.export_features()
         )  # functionality not in toolbar
+
+    def show_second_camera(self, visible):
+        """Function to adjust the main window to one or two cameras."""
+        # extrinsics, intrinsics, pictures and graphics of the second camera
+        for i in (4, 5, 6, 8, 10):
+            if visible:
+                self.frm[i].grid()
+            else:
+                self.frm[i].grid_remove()
+        self.update_layout()
+
+    def update_layout(self):
+        """Function to distribute the space of the window and to set its minimum size."""
+        visible = bool(self.frm[6].winfo_manager())
+        n_cameras = 2 if visible else 1
+        # only pictures and graphics use the space of a larger window
+        self.master.update_idletasks()
+        min_width = round(DEFAULT_WIDTH * self.scaling / 2)
+        min_chart_height = round(MIN_CHART_HEIGHT * self.scaling)
+        parameters = [self.frm[i] for i in ((3, 4, 5) if visible else (3,))]
+        min_height = max(f.winfo_reqheight() for f in parameters)
+        self.master.rowconfigure(1, weight=2, minsize=min_height)
+        self.master.rowconfigure(2, weight=1, minsize=2 * min_chart_height)
+        self.master.columnconfigure(1, weight=1, minsize=min_width)
+        self.master.columnconfigure(5, weight=n_cameras - 1, minsize=min_width * (n_cameras - 1))
+        for i in range(2):
+            self.frm_charts.rowconfigure(i, weight=1, uniform="charts")
+            # the same width for both cameras
+            self.frm_charts.columnconfigure(
+                i, weight=int(i < n_cameras), uniform="charts" if visible else ""
+            )
+        self.master.minsize(
+            self.frm[1].winfo_reqwidth()
+            + sum(f.winfo_reqwidth() for f in parameters)
+            + n_cameras * min_width,
+            self.frm[0].winfo_reqheight() + min_height + 2 * min_chart_height,
+        )
 
     def add_hint(self, widget, message):
         """Function to show a hint while the mouse is over the widget."""

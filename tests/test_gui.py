@@ -562,16 +562,12 @@ def test_move_feature(app, examples, zoom):
         panel.event_generate("<Button-4>", x=160, y=120)
     app.root.update()
     # click on the position of the image point (400, 300) in the panel
-    x0, y0 = panel.coords("all")
-    panel.event_generate(
-        "<Button-1>",
-        x=round(x0 + 400 * app.gui.imscale * 320 / 1280),
-        y=round(y0 + 300 * app.gui.imscale * 240 / 720),
-    )
+    x, y = app.panel_position(400, 300)
+    panel.event_generate("<Button-1>", x=x, y=y)
     app.root.update()
     app.gui.popupmsg_changes()
     app.gui.change_position_feature()
-    # one pixel of the panel corresponds to 4 x 3 pixels of the image
+    # one pixel of the panel corresponds to several pixels of the image
     assert np.allclose(app.gui.detected_features[0][0][0], [[400, 300]], atol=3)
     assert not app.errors
 
@@ -619,6 +615,91 @@ def test_scroll_to_zoom_limits(app, examples):
     assert scroll(5, 1)[0] == 9
     assert scroll(5, 12)[0] == 0
     assert app.gui.imscale == pytest.approx(1)
+    assert not app.errors
+
+
+# size of the window
+
+
+@pytest.mark.parametrize("name", ["chessboard_1280x720", "chessboard_600x600", STEREO])
+def test_resize_window(app, examples, name):
+    app.start(name)
+    app.add_folders(*examples(name))
+    app.calibrate()
+    app.wait(0.3)
+
+    def sizes():
+        charts = [
+            app.gui.bar[i][j].get_tk_widget() for i in range(2) for j in range(app.gui.n_cameras)
+        ]
+        for j, camera in enumerate(ge.DATASETS[name].cameras):
+            image, panel = app.gui.img[j][0], app.gui.list_panel[j][0]
+            width, height = panel.winfo_width(), panel.winfo_height()
+            # as large as possible with the proportions of the original image
+            assert image.width() / image.height() == pytest.approx(
+                camera.size[0] / camera.size[1], rel=0.02
+            )
+            assert image.width() == width or image.height() == height
+            assert image.width() <= width and image.height() <= height
+            # in the center
+            x, y = panel.coords("all")
+            assert abs(2 * x + image.width() - width) <= 1
+            assert abs(2 * y + image.height() - height) <= 1
+        # everything is inside of the window
+        for widget in charts + [app.gui.tabControl[j] for j in range(app.gui.n_cameras)]:
+            assert (
+                widget.winfo_rootx() + widget.winfo_width()
+                <= app.root.winfo_rootx() + app.root.winfo_width()
+            )
+            assert (
+                widget.winfo_rooty() + widget.winfo_height()
+                <= app.root.winfo_rooty() + app.root.winfo_height()
+            )
+        return (
+            app.gui.img[0][0].height(),
+            charts[0].winfo_width(),
+            charts[0].winfo_height(),
+        )
+
+    # smaller than the minimum size
+    app.resize(200, 200)
+    assert (app.root.winfo_width(), app.root.winfo_height()) == app.root.minsize()
+    small = sizes()
+    app.resize(app.root.minsize()[0] + 700, app.root.minsize()[1] + 400)
+    large = sizes()
+    assert all(np.array(large) > small)
+    app.resize(200, 200)
+    assert sizes() == small
+    assert not app.errors
+
+
+def test_resize_keeps_zoom(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    app.wait(0.3)
+    panel = app.gui.list_panel[0][0]
+    for _ in range(3):
+        panel.event_generate("<Button-4>", x=150, y=60)
+    app.root.update()
+
+    def center():
+        return app.gui.panel_to_image(0, panel.winfo_width() / 2, panel.winfo_height() / 2)
+
+    before, imscale, width = center(), app.gui.imscale, app.gui.img[0][0].width()
+    app.resize(1300, 1000)
+    assert app.gui.img[0][0].width() > width
+    assert (app.gui.zoomhandler, app.gui.imscale) == (3, imscale)
+    assert np.allclose(center(), before, atol=2)
+    assert not app.errors
+
+
+def test_resize_without_images(app):
+    app.resize(1200, 900)
+    app.start(STEREO)
+    app.resize(1500, 950)
+    app.gui.del_all()
+    app.resize(1000, 700)
+    assert not app.gui.frm[6].winfo_viewable()
     assert not app.errors
 
 
@@ -752,10 +833,9 @@ def test_locate_image_of_second_camera(app, examples):
     h, n = d.height, d.width * d.height
 
     def first_image(camera, x, y):
-        w_image, h_image = d.cameras[camera].size
         for i, f in enumerate(app.gui.detected_features[camera]):
-            corners = f[[0, h - 1, n - 1, n - h]] * np.array(
-                [320 / w_image, 240 / h_image], np.float32
+            corners = np.array(
+                [app.panel_position(*p[0], camera) for p in f[[0, h - 1, n - 1, n - h]]], np.float32
             )
             distance = cv2.pointPolygonTest(corners, (x, y), True)
             if distance > 1:
@@ -766,8 +846,8 @@ def test_locate_image_of_second_camera(app, examples):
 
     points = [
         (x, y, first_image(0, x, y), first_image(1, x, y))
-        for x in range(5, 320, 5)
-        for y in range(5, 240, 5)
+        for x in range(5, app.gui.panel_size[1][0], 5)
+        for y in range(5, app.gui.panel_size[1][1], 5)
     ]
     points = [p for p in points if isinstance(p[3], int)]
     # only visible for the second camera / another image for the first camera
@@ -856,8 +936,9 @@ def test_click_in_scaled_image(make_app, examples):
     app.gui.tabControl[0].select(1)
     app.gui.move_feature()
     app.root.update()
-    assert app.gui.img[0][1].width() == 640
-    app.gui.list_panel[0][1].event_generate("<Button-1>", x=400 * 640 // 1280, y=300 * 480 // 720)
+    assert app.gui.img[0][1].width() > 600
+    x, y = app.panel_position(400, 300)
+    app.gui.list_panel[0][1].event_generate("<Button-1>", x=x, y=y)
     app.root.update()
     assert np.allclose(app.gui.new_coord_feature[0], [[400, 300]], atol=2)
     assert not app.errors

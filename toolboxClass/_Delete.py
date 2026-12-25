@@ -120,8 +120,4 @@ class Mixin:
         self.initializeVariables()
         self.index.set(-1)
         # set GUI for one camera
-        self.frm[4].grid_forget()
-        self.frm[5].grid_forget()
-        self.frm[6].grid_forget()
-        self.frm[8].grid_forget()
-        self.frm[10].grid_forget()
+        self.show_second_camera(False)

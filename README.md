@@ -59,7 +59,7 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` th
 make run
 ```
 
-The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, set `scaling` in `main.py`, e.g. to `1.5`.
+The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, set `scaling` in `main.py`, e.g. to `1.5`. The images and charts also adapt to the size of the window.
 
 ## Getting Started
 

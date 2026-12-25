@@ -5,6 +5,7 @@ Usage (from the project folder):
     python tests/generate_examples.py                       # both qualities
     python tests/generate_examples.py --quality perfect
     python tests/generate_examples.py --quality imperfect
+    python tests/generate_examples.py --update              # only outdated images
 
 perfect:   ideal pinhole camera, sharp and noise free.
 imperfect: slight lens distortion, blur, noise and uneven illumination.
@@ -14,9 +15,12 @@ The output is deterministic: the same code always creates the same images.
 """
 
 import argparse
+import ast
+import hashlib
 import os
 import zlib
 from collections import namedtuple
+from concurrent.futures import ProcessPoolExecutor
 
 import cv2
 import numpy as np
@@ -258,7 +262,7 @@ def dataset_folders(name, quality, output=EXAMPLES):
     ]
 
 
-def generate(name, quality, output=EXAMPLES):
+def generate(name, quality, output=EXAMPLES, n_images=N_IMAGES):
     """Create all images of a dataset and return the folder per camera."""
     dataset = DATASETS[name]
     target = draw_target(dataset)
@@ -266,15 +270,43 @@ def generate(name, quality, output=EXAMPLES):
     folders = dataset_folders(name, quality, output)
     for folder in folders:
         os.makedirs(folder, exist_ok=True)
-    for i, (r, t) in enumerate(poses(name, quality)):
+    for i, (r, t) in enumerate(poses(name, quality, n_images)):
         for j, camera in enumerate(dataset.cameras):
             image = render(target, camera, distortion(quality), *camera_pose(dataset, r, t, j))
             if quality == "imperfect":
                 image = degrade(image, rng)
             path = os.path.join(folders[j], "img_%02d.png" % i)
-            if not cv2.imwrite(path, image):
-                raise OSError("could not write " + path)
+            # never leave incomplete images, tests can run at the same time
+            temporary = "%s.%d.tmp" % (path, os.getpid())
+            with open(temporary, "wb") as f:
+                f.write(cv2.imencode(".png", image)[1].tobytes())
+            os.replace(temporary, path)
     return folders
+
+
+def generator_version():
+    """Return a hash of this file, independent of its formatting and comments."""
+    with open(os.path.abspath(__file__), encoding="utf-8") as f:
+        return hashlib.sha256(ast.dump(ast.parse(f.read())).encode()).hexdigest()
+
+
+def create(name, quality, output, update):
+    """Create a dataset, with update only when it is missing or outdated.
+
+    Returns:
+        bool: Whether the images were created.
+    """
+    path = os.path.join(output, quality, name, ".version")
+    version = generator_version()
+    if update and os.path.isfile(path):
+        with open(path) as f:
+            if f.read() == version:
+                return False
+    generate(name, quality, output)
+    # written at last, so interrupted datasets are created again
+    with open(path, "w") as f:
+        f.write(version)
+    return True
 
 
 def read_image(path):
@@ -289,12 +321,20 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--quality", choices=QUALITIES + ("both",), default="both")
     parser.add_argument("--output", default=EXAMPLES)
+    parser.add_argument(
+        "--update", action="store_true", help="keep images created by the same generator"
+    )
     args = parser.parse_args()
     qualities = QUALITIES if args.quality == "both" else (args.quality,)
-    for quality in qualities:
-        for name in DATASETS:
-            for folder in generate(name, quality, args.output):
-                print(folder)
+    with ProcessPoolExecutor(max((os.cpu_count() or 1) // 2, 1)) as pool:
+        jobs = {
+            (quality, name): pool.submit(create, name, quality, args.output, args.update)
+            for quality in qualities
+            for name in DATASETS
+        }
+        for (quality, name), job in jobs.items():
+            state = "created" if job.result() else "up to date"
+            print("%s: %s" % (os.path.join(args.output, quality, name), state))
 
 
 if __name__ == "__main__":

@@ -41,7 +41,7 @@ The tests use pytest. The GUI tests need a display and are skipped without one,
 `make` uses `xvfb-run` when it is installed.
 
 ```bash
-make test                           # all tests
+make test                           # all tests, several at the same time
 make test ARGS="-k stereo"          # some tests, ARGS is passed to pytest
 make test_py3.12                    # one Python version
 make test_distro_debian-13          # library versions of one Linux distribution
@@ -66,8 +66,8 @@ Example images:
   the pose of the second camera. New datasets are used by the parametrized tests automatically.
 - The images are written to `examples/<quality>/<dataset>/cam<1|2>/`, with the qualities
   `perfect` and `imperfect`. The folder `examples/` is ignored by git.
-- The tests only create missing images. Run `make create_examples` after changing the
-  generator (`make test` does this automatically).
+- `pytest` only creates missing images. After changing the generator run it with `--update`
+  (`make test` does this automatically), it keeps images which are up to date.
 - The output has to be deterministic. Do not change the images of existing datasets
   unintentionally.
 

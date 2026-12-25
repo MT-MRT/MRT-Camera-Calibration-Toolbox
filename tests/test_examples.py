@@ -122,6 +122,6 @@ def test_reported_error(examples, name, quality):
 def test_images_are_reproducible(tmp_path):
     name = "chessboard_640x480"
     for quality in ge.QUALITIES:
-        a = ge.generate(name, quality, str(tmp_path / "a"))[0]
-        b = ge.generate(name, quality, str(tmp_path / "b"))[0]
+        a = ge.generate(name, quality, str(tmp_path / "a"), 1)[0]
+        b = ge.generate(name, quality, str(tmp_path / "b"), 1)[0]
         assert np.array_equal(cv2.imread(a + "/img_00.png"), cv2.imread(b + "/img_00.png"))

@@ -89,10 +89,12 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | `make test_all_distros` | run all tests only with the versions of the Linux distributions |
 | `make test_distro_debian-13` | run all tests with the versions of one distribution |
 | `make test_py3.12` | run all tests with one Python version |
-| `make create_examples` | create the example images again |
+| `make create_examples` | create all example images again |
 | `make create_venv` | create or repair the virtual environment `.venv` |
 
 `make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results are saved as `.venvs/<version>/test.log` or `.venvs/<distribution>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
+
+`make test` runs several tests at the same time when `Xvfb` is installed, each with its own virtual display. Use e.g. `WORKERS=4` to change the number or `WORKERS=0` to run them one after another.
 
 The versions of each distribution are defined in `tests/distros/<distribution>.txt`. They are installed from PyPI with a Python from uv, so the packages of the distribution itself are not tested. The patch version of Python can differ, as only some Python versions of uv work with tkinter 8.6 and matplotlib. For Ubuntu 24.04 matplotlib is compiled, which needs a C++ compiler. RHEL 8 and 9 are not tested, as their Python versions 3.6 and 3.9 are older than 3.10.
 
@@ -149,13 +151,14 @@ The tests use synthetic images of different targets and resolutions with known c
 python3 tests/generate_examples.py                       # both qualities
 python3 tests/generate_examples.py --quality perfect     # ideal images
 python3 tests/generate_examples.py --quality imperfect   # slight distortion, blur, noise and uneven illumination
+python3 tests/generate_examples.py --update              # only missing or outdated images
 ```
 
 The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
 
 The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Chessboard SB` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees.
 
-Existing images are not updated by the tests. After changing `tests/generate_examples.py` run it again.
+Existing images are not updated by `pytest`. After changing `tests/generate_examples.py` run it again with `--update`, `make test` does this automatically. Changes of the formatting or comments do not create the images again.
 
 ## Translations
 

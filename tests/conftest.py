@@ -1,4 +1,6 @@
 import os
+import shutil
+import subprocess
 import sys
 import time
 import tkinter as tk
@@ -13,6 +15,29 @@ from tkinter import filedialog  # noqa: E402
 import generate_examples as ge  # noqa: E402
 
 from toolboxClass import MRTCalibrationToolbox  # noqa: E402
+
+
+def pytest_configure(config):
+    """Give each worker of pytest-xdist its own display.
+
+    The tests move the mouse pointer and would disturb each other.
+    """
+    if "PYTEST_XDIST_WORKER" not in os.environ or not shutil.which("Xvfb"):
+        return
+    read, write = os.pipe()
+    server = subprocess.Popen(
+        ["Xvfb", "-displayfd", str(write), "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
+        pass_fds=[write],
+        stderr=subprocess.DEVNULL,
+    )
+    config.add_cleanup(server.terminate)
+    os.close(write)
+    # empty when the server could not be started
+    with os.fdopen(read) as f:
+        display = f.readline().strip()
+    if not display:
+        raise RuntimeError("Xvfb could not be started")
+    os.environ["DISPLAY"] = ":" + display
 
 
 @pytest.fixture(scope="session")

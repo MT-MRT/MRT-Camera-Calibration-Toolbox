@@ -260,7 +260,7 @@ from toolboxClass.miscTools.misc_tools import validate
 
 ## Contributing
 
-- Maintain backward compatibility with Python 3.9+ (oldest tested version, RHEL 9)
+- Maintain backward compatibility with Python 3.10+ (oldest tested version)
 - Keep tkinter dependencies minimal
 - Document new features in `README.md`
 - Ensure i18n strings are added to translation files and compiled

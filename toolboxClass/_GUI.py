@@ -136,6 +136,8 @@ class Mixin:
         self.panel_size = [size, size]
         self.new_panel_size = [size, size]  # after resizing the window
         self.resize_timer = None
+        # position of the (zoomed) image of each camera in its panels
+        self.image_offset = [(0, 0), (0, 0)]
         # total images
         self.n_total = tk.IntVar()
         # pattern feature variables

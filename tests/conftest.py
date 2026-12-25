@@ -145,7 +145,7 @@ class App:
         assert size, "no image"
         height, width = size
         w, h = self.gui.image_size(camera)
-        x0, y0 = self.gui.list_panel[camera][0].coords("all")
+        x0, y0 = self.gui.image_offset[camera]
         scale = self.gui.imscale
         return round(x0 + x * scale * w / width), round(y0 + y * scale * h / height)
 

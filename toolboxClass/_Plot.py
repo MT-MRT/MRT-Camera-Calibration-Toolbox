@@ -94,11 +94,40 @@ class Mixin:
         scale = min(panel_width / width, panel_height / height)
         return max(round(width * scale), 1), max(round(height * scale), 1)
 
+    def visible_image(self, image, camera):
+        """Function to scale the visible part of an image, all of it would be too slow.
+
+        Returns:
+            tuple: (image, position), the position is the upper left corner in the panel.
+        """
+        start, stop, box_start, box_stop = [], [], [], []
+        for offset, shown, original, panel in zip(
+            self.image_offset[camera],
+            self.image_size(camera),
+            image.size,
+            self.panel_size[camera],
+        ):
+            size = self.imscale * shown
+            # visible pixels of the panel, at least one
+            first = min(max(round(offset), 0), panel - 1)
+            last = max(min(round(offset + size), panel), first + 1)
+            start.append(first)
+            stop.append(last)
+            # the same part in the original image
+            box_start.append(min(max((first - offset) / size, 0), 1) * original)
+            box_stop.append(min(max((last - offset) / size, 0), 1) * original)
+        if box_start[0] >= box_stop[0] or box_start[1] >= box_stop[1]:
+            # zoomed to a point outside of the image
+            return "", (0, 0)
+        shown_size = (stop[0] - start[0], stop[1] - start[1])
+        part = image.resize(shown_size, box=(*box_start, *box_stop))
+        return ImageTk.PhotoImage(part), start
+
     def panel_to_image(self, camera, x, y):
         """Function to convert a position in the panel to pixels of the original image."""
         height, width = self.size[camera]
         shown_width, shown_height = self.image_size(camera)
-        x_offset, y_offset = self.list_panel[camera][0].coords("all")
+        x_offset, y_offset = self.image_offset[camera]
         return (
             (x - x_offset) / self.imscale * width / shown_width,
             (y - y_offset) / self.imscale * height / shown_height,
@@ -129,12 +158,10 @@ class Mixin:
         for j, (x, y) in enumerate(centers):
             height, width = self.size[j]
             shown_width, shown_height = self.image_size(j)
-            for panel, image in zip(self.list_panel[j], self.list_image_on_panel[j]):
-                panel.coords(
-                    image,
-                    self.panel_size[j][0] / 2 - x * self.imscale * shown_width / width,
-                    self.panel_size[j][1] / 2 - y * self.imscale * shown_height / height,
-                )
+            self.image_offset[j] = (
+                self.panel_size[j][0] / 2 - x * self.imscale * shown_width / width,
+                self.panel_size[j][1] / 2 - y * self.imscale * shown_height / height,
+            )
         self.updatePicture()
 
     def scroll_to_zoom(self, ztype, event):
@@ -243,19 +270,27 @@ class Mixin:
                 self.imscale = 1
             # scale images and update panel of tabs
             for j in range(self.n_cameras):
-                width, height = self.image_size(j)
-                new_size = max(int(self.imscale * width), 1), max(int(self.imscale * height), 1)
+                if self.zoomhandler != 0:
+                    # keep the clicked point at its position, next to the image
+                    # use its border, otherwise the image is moved out of the panel
+                    offset = []
+                    for start, shown, clicked in zip(
+                        self.image_offset[j], self.image_size(j), (self.x, self.y)
+                    ):
+                        old_size = shown * self.imscale / self.scale
+                        fixed = min(max(clicked, start), start + old_size)
+                        offset.append(fixed + (start - fixed) * self.scale)
+                    self.image_offset[j] = tuple(offset)
+                else:
+                    # in the center of the panel
+                    width, height = self.image_size(j)
+                    self.image_offset[j] = (
+                        (self.panel_size[j][0] - width) // 2,
+                        (self.panel_size[j][1] - height) // 2,
+                    )
                 for i, panel in enumerate(self.list_panel[j]):
-                    if self.zoomhandler != 0:
-                        panel.scale("all", self.x, self.y, self.scale, self.scale)
-                    else:
-                        # in the center of the panel
-                        panel.coords(
-                            self.list_image_on_panel[j][i],
-                            (self.panel_size[j][0] - width) // 2,
-                            (self.panel_size[j][1] - height) // 2,
-                        )
-                    self.img[j][i] = ImageTk.PhotoImage(images[j][i].resize(new_size))
+                    self.img[j][i], position = self.visible_image(images[j][i], j)
+                    panel.coords(self.list_image_on_panel[j][i], *position)
                     panel.itemconfig(self.list_image_on_panel[j][i], image=self.img[j][i])
             self.scale = 1
 

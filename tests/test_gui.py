@@ -11,6 +11,7 @@ import cv2
 import generate_examples as ge
 import numpy as np
 import pytest
+from PIL import Image, ImageTk
 
 import toolboxClass._Calibration
 import toolboxClass._Load
@@ -606,7 +607,7 @@ def test_scroll_to_zoom_limits(app, examples):
         for _ in range(n):
             panel.event_generate("<Button-%d>" % button, x=50, y=50)
         app.root.update()
-        return app.gui.zoomhandler, app.gui.imscale, panel.coords("all")
+        return app.gui.zoomhandler, app.gui.imscale, app.gui.image_offset[0]
 
     maximum = scroll(4, 10)
     assert maximum[0] == 10
@@ -673,6 +674,37 @@ def test_resize_window(app, examples, name):
     assert not app.errors
 
 
+@pytest.mark.parametrize("position", [(0, 0), (150, 100), (500, 200)])
+def test_zoomed_image(app, examples, position):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    app.wait(0.3)
+    panel = app.gui.list_panel[0][0]
+    original = Image.fromarray(app.gui.img_original[0][0])
+    for step in range(10):
+        panel.event_generate("<Button-4>", x=position[0], y=position[1])
+        app.root.update()
+        # also visible after zooming to a point next to the image
+        assert app.gui.img[0][0]
+        shown = np.asarray(ImageTk.getimage(app.gui.img[0][0]).convert("L"), float)
+        # not larger than the panel
+        assert shown.shape[1] <= panel.winfo_width() and shown.shape[0] <= panel.winfo_height()
+        if step not in (0, 4):
+            continue
+        # the same as the visible part of the complete enlarged image
+        w, h = [round(s * app.gui.imscale) for s in app.gui.image_size(0)]
+        x0, y0 = app.gui.image_offset[0]
+        x, y = panel.coords(app.gui.list_image_on_panel[0][0])
+        left, top = max(round(x - x0), 0), max(round(y - y0), 0)
+        complete = np.asarray(original.resize((w, h)), float)
+        expected = complete[top : top + shown.shape[0], left : left + shown.shape[1]]
+        shown = shown[: expected.shape[0], : expected.shape[1]]
+        # the positions differ by less than one pixel
+        blur = [cv2.GaussianBlur(a, (0, 0), 3) for a in (shown, expected)]
+        assert np.abs(blur[0] - blur[1]).max() < 40
+    assert not app.errors
+
+
 def test_resize_keeps_zoom(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], 0))
@@ -685,9 +717,9 @@ def test_resize_keeps_zoom(app, examples):
     def center():
         return app.gui.panel_to_image(0, panel.winfo_width() / 2, panel.winfo_height() / 2)
 
-    before, imscale, width = center(), app.gui.imscale, app.gui.img[0][0].width()
+    before, imscale, width = center(), app.gui.imscale, app.gui.image_size(0)[0]
     app.resize(1300, 1000)
-    assert app.gui.img[0][0].width() > width
+    assert app.gui.image_size(0)[0] > width
     assert (app.gui.zoomhandler, app.gui.imscale) == (3, imscale)
     assert np.allclose(center(), before, atol=2)
     assert not app.errors

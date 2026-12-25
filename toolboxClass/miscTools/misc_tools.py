@@ -1,8 +1,8 @@
 import itertools
-import operator as op
-from functools import reduce
-from numpy.random import permutation
+
 import numpy as np
+from numpy.random import permutation
+
 
 def get_one_combination(n, r):
     """Function to calculate one possible combination given n and r."""
@@ -22,12 +22,21 @@ def get_all_combinations(n, r):
     return samples
 
 
-def validate(action, index, value_if_allowed, prior_value, text,
-             validation_type, trigger_type, widget_name, allowed):
+def validate(
+    action,
+    index,
+    value_if_allowed,
+    prior_value,
+    text,
+    validation_type,
+    trigger_type,
+    widget_name,
+    allowed,
+):
     """Function to check if entry value is correct."""
     # https://stackoverflow.com/questions/8959815/
     # restricting-the-value-in-tkinter-entry-widget
-    if (action == '1'):
+    if action == "1":
         if text in allowed:
             try:
                 float(value_if_allowed)
@@ -43,12 +52,13 @@ def validate(action, index, value_if_allowed, prior_value, text,
 def float2StringVar(string, value, decimals=5):
     """Function to set string given its value."""
     if value == 0 or value is None:
-        string.set('-')
+        string.set("-")
     else:
         string.set(str(round(value, decimals)))
 
-def get_indices_to_average(rms, percentile = 75):
+
+def get_indices_to_average(rms, percentile=75):
     """Function to obtain array indices within percentile."""
     rms_max = np.percentile(rms, percentile)
-    indices = [i for i,v in enumerate(rms) if v <= rms_max]
+    indices = [i for i, v in enumerate(rms) if v <= rms_max]
     return indices

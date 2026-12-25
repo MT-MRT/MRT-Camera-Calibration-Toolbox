@@ -5,3 +5,6 @@ line-length = 100
 [lint]
 # pycodestyle, Pyflakes and the order of imports
 select = ["E", "F", "W", "I"]
+
+[format]
+quote-style = "double"

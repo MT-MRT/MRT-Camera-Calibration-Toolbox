@@ -16,12 +16,11 @@ def create_feature_image(image, features, pattern_height, pattern_width):
         numpy.ndarray: RGB image with drawn features.
     """
     if features.any():
-        im2 = np.uint8(np.zeros(image.shape + (3,)))
+        im2 = np.zeros(image.shape + (3,), dtype=np.uint8)
         im2[:, :, 0] = image
         im2[:, :, 1] = image
         im2[:, :, 2] = image
-        cv2.drawChessboardCorners(im2, (pattern_height, pattern_width),
-                                  features, True)
+        cv2.drawChessboardCorners(im2, (pattern_height, pattern_width), features, True)
     else:
         im2 = image
     return im2
@@ -83,17 +82,17 @@ def create_heat_map(size, detected_features):
             else:
                 y_max = y + L + 1
 
-            grid[x_min:x_max, y_min:y_max] += grid_circle[x_min_g:x_max_g,
-                                                           y_min_g:y_max_g]
+            grid[x_min:x_max, y_min:y_max] += grid_circle[x_min_g:x_max_g, y_min_g:y_max_g]
 
     # normalize the picture
-    grid = ((grid - grid.min()) / (grid.max() - grid.min()))
-    im = np.uint8(cm.jet(grid) * 255)
+    grid = (grid - np.min(grid)) / (np.max(grid) - np.min(grid))
+    im = (cm.jet(grid) * 255).astype(np.uint8)
     return im
 
 
-def create_moving_features_image(image, size, detected_features, index,
-                                 index_corner, new_coord_feature):
+def create_moving_features_image(
+    image, size, detected_features, index, index_corner, new_coord_feature
+):
     """Create image showing feature positions with optional new position.
 
     Args:
@@ -107,7 +106,7 @@ def create_moving_features_image(image, size, detected_features, index,
     Returns:
         numpy.ndarray: RGB image with drawn features.
     """
-    im3 = np.uint8(np.zeros(size + (3,)))
+    im3 = np.zeros(size + (3,), dtype=np.uint8)
     im3[:, :, 0] = image
     im3[:, :, 1] = image
     im3[:, :, 2] = image
@@ -118,8 +117,10 @@ def create_moving_features_image(image, size, detected_features, index,
         if index_f == index_corner:
             color = (154, 12, 70)
             if new_coord_feature:
-                if (abs(a[0][0] - new_coord_feature[0][0]) < 10**-3
-                        and abs(a[0][1] - new_coord_feature[0][1]) < 10**-3):
+                if (
+                    abs(a[0][0] - new_coord_feature[0][0]) < 10**-3
+                    and abs(a[0][1] - new_coord_feature[0][1]) < 10**-3
+                ):
                     color = (80, 149, 200)
                 a = [[round(x) for x in new_coord_feature[0]]]
             cv2.circle(im3, (a[0][0], a[0][1]), 5, color)
@@ -129,8 +130,9 @@ def create_moving_features_image(image, size, detected_features, index,
     return im3
 
 
-def create_projection_image(image, size, detected_features, projections,
-                            index, index_corner, pattern_height, pattern_width):
+def create_projection_image(
+    image, size, detected_features, projections, index, index_corner, pattern_height, pattern_width
+):
     """Create image comparing original features (green) and projections (red).
 
     The current selected feature index is represented by a circle over the point.
@@ -148,7 +150,7 @@ def create_projection_image(image, size, detected_features, projections,
     Returns:
         numpy.ndarray: RGB image with drawn projection mesh.
     """
-    im3 = np.uint8(np.zeros(size + (3,)))
+    im3 = np.zeros(size + (3,), dtype=np.uint8)
     im3[:, :, 0] = image
     im3[:, :, 1] = image
     im3[:, :, 2] = image
@@ -164,13 +166,11 @@ def create_projection_image(image, size, detected_features, projections,
                 if i < pattern_height - 1:
                     b = projections[index][j * pattern_height + i + 1]
                     b = b.astype(int)
-                    cv2.line(im3, (a[0][0], a[0][1]),
-                             (b[0][0], b[0][1]), (154, 12, 70))
+                    cv2.line(im3, (a[0][0], a[0][1]), (b[0][0], b[0][1]), (154, 12, 70))
                 if j < pattern_width - 1:
                     c = projections[index][(j + 1) * pattern_height + i]
                     c = c.astype(int)
-                    cv2.line(im3, (a[0][0], a[0][1]),
-                             (c[0][0], c[0][1]), (154, 12, 70))
+                    cv2.line(im3, (a[0][0], a[0][1]), (c[0][0], c[0][1]), (154, 12, 70))
 
     # plot original mesh of features using green lines
     for i in range(pattern_height):
@@ -182,12 +182,10 @@ def create_projection_image(image, size, detected_features, projections,
             if i < pattern_height - 1:
                 b = detected_features[index][j * pattern_height + i + 1]
                 b = b.astype(int)
-                cv2.line(im3, (a[0][0], a[0][1]),
-                         (b[0][0], b[0][1]), (80, 149, 200))
+                cv2.line(im3, (a[0][0], a[0][1]), (b[0][0], b[0][1]), (80, 149, 200))
             if j < pattern_width - 1:
                 c = detected_features[index][(j + 1) * pattern_height + i]
                 c = c.astype(int)
-                cv2.line(im3, (a[0][0], a[0][1]),
-                         (c[0][0], c[0][1]), (80, 149, 200))
+                cv2.line(im3, (a[0][0], a[0][1]), (c[0][0], c[0][1]), (80, 149, 200))
 
     return im3

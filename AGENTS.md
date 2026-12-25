@@ -79,16 +79,17 @@ Add a test for each bug fix and new feature.
 # Style, syntax errors for Python 3.10, unused and unsorted imports
 uvx ruff check
 
+# Format the code
+uvx ruff format
+
 # Types, needs .venv to find the installed packages
 uvx ty check
 ```
 
 - The rules are defined in `ruff.toml` and `ty.toml`.
-- The existing code has findings for both tools. Do not add new ones and compare with the
-  result before the change, but do not fix unrelated findings.
+- Both tools have no findings, keep it that way. Prefer fixing the code to ignoring a rule.
 - `missing-attribute` is ignored, as the mixins use attributes defined in other classes.
-- Do not run `ruff format` or `ruff check --fix` on the whole repository, they change
-  many files.
+- Do not align code by hand, it is formatted automatically.
 
 ## Code Structure
 
@@ -153,8 +154,8 @@ from toolboxClass.miscTools.time_tools import chronometer
 ```
 
 ### Formatting
-- **No PEP 8 strict compliance** - code uses varied styles
-- Line length varies (60-120 chars)
+- Formatted with `ruff format`, see `ruff.toml`
+- At most 100 characters per line, double quotes
 - Use 4 spaces for indentation
 - Blank lines between logical blocks
 - No trailing whitespace
@@ -183,21 +184,21 @@ from toolboxClass.miscTools.time_tools import chronometer
 try:
     c_r = self.c_r.get()
     if c_r < 3:
-        self.label_msg[1].configure(text=self._('R parameter must be greater than two'))
+        self.label_msg[1].configure(text=self._("R parameter must be greater than two"))
         b_continue = False
 except ValueError:
-    self.label_msg[1].configure(text=self._('R parameter can not be empty'))
+    self.label_msg[1].configure(text=self._("R parameter can not be empty"))
     b_continue = False
 ```
 
 ### Documentation
 - Use docstrings for functions with complex parameters
 - Document Args and Returns for public functions
-- Use Unicode strings with `u''` prefix for translatable text
 
 ```python
-def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
-                           flags_parameters, sample_indices):
+def run_single_calibration(
+    objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, sample_indices
+):
     """Run a single calibration (mono or stereo) on a sample of images.
 
     Args:
@@ -218,14 +219,15 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
   `uv run toolboxClass/locales/compile_translations.py`
 
 ```python
-tk.Label(self.popup, text=self._(u'Settings calibration'))
+tk.Label(self.popup, text=self._("Settings calibration"))
 ```
 
 ### GUI Patterns
 - Use `self.center()` to center popup windows
 - Use `self.popup.update()` before showing dialogs
-- Disable buttons during long operations: `btn.config(state='disabled')`
-- Restore button state on completion: `btn.config(state='active')`
+- Use `self.add_hint(widget, self._("..."))` for hints, every toolbar widget needs one
+- Disable buttons during long operations: `btn.config(state="disabled")`
+- Restore button state on completion: `btn.config(state="active")`
 
 ### OpenCV Usage
 - Use `cv2.CALIB_*` flags for calibration
@@ -237,14 +239,15 @@ tk.Label(self.popup, text=self._(u'Settings calibration'))
 
 ### Progress Updates
 ```python
-self.style_pg.configure('text.Horizontal.TProgressbar', text='0 %')
-self.progbar['value'] = 0
+self.style_pg.configure("text.Horizontal.TProgressbar", text="0 %")
+self.progbar["value"] = 0
 ```
 
 ### File Dialog
 ```python
-filenames = filedialog.askopenfilenames(parent=self.popup,
-                                        filetypes=[(self._('Text files'), '*.txt')])
+filenames = filedialog.askopenfilenames(
+    parent=self.popup, filetypes=[(self._("Text files"), "*.txt")]
+)
 ```
 
 ### Validation
@@ -266,4 +269,4 @@ from toolboxClass.miscTools.misc_tools import validate
 - Keep tkinter dependencies minimal
 - Document new features in `README.md`
 - Ensure i18n strings are added to translation files and compiled
-- Run `make test`, `ruff` and `ty` before finishing a change
+- Run `ruff format`, `ruff check`, `ty check` and `make test` before finishing a change

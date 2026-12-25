@@ -1,11 +1,12 @@
 import logging
 import platform
 import tkinter as tk
+
 from toolboxClass.miscTools.misc_tools import float2StringVar
 
 logging.basicConfig(level=logging.ERROR)
 
-if platform.system() == 'Darwin':
+if platform.system() == "Darwin":
     CTRL_MASK = 0x8
 else:
     CTRL_MASK = 0x4
@@ -25,7 +26,7 @@ class Mixin:
             return
 
         if event.state & 0x1:
-            anchor = getattr(self, 'selection_anchor', click_pos)
+            anchor = getattr(self, "selection_anchor", click_pos)
             start = min(anchor, click_pos)
             end = max(anchor, click_pos)
             self.listbox.select_clear(0, tk.END)
@@ -61,23 +62,21 @@ class Mixin:
 
     def loadImagesBrowser(self):
         """Function to update items in data browser."""
-        # checks if listbox object exists
-        if self.listbox:
-            self.listbox.delete(0, tk.END)
-            if self.n_total.get() > 0:
-                for i in self.paths[0]:
-                    self.listbox.insert(tk.END, str(i.rsplit('/', 1)[1]))
-                self.listbox.select_clear(0, tk.END)
-                if self.index.get() == -1:
-                    self.listbox.select_set(0)
-                    self.index.set(0)
-                    self.selection_anchor = 0
-                else:
-                    self.listbox.select_set(self.index.get())
-                    self.selection_anchor = self.index.get()
+        self.listbox.delete(0, tk.END)
+        if self.n_total.get() > 0:
+            for i in self.paths[0]:
+                self.listbox.insert(tk.END, str(i.rsplit("/", 1)[1]))
+            self.listbox.select_clear(0, tk.END)
+            if self.index.get() == -1:
+                self.listbox.select_set(0)
+                self.index.set(0)
+                self.selection_anchor = 0
+            else:
+                self.listbox.select_set(self.index.get())
+                self.selection_anchor = self.index.get()
 
     def updateCameraParametersGUI(self):
-        """Function to update all the labels values from the calculated parameters in the calibration."""
+        """Function to update all labels with the calculated parameters."""
         if self.n_cameras == 0:
             r_cameras1 = 2
             r_cameras2 = 3

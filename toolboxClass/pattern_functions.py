@@ -32,15 +32,13 @@ def create_asymmetric_grid_pattern(p_width, p_height, f_distance):
     """
     pattern_size = (p_height, p_width)
     object_pattern = np.zeros((np.prod(pattern_size), 3), np.float32)
-    object_pattern[:, :2] = np.fliplr(
-        np.indices(pattern_size).T.reshape(-1, 2))
+    object_pattern[:, :2] = np.fliplr(np.indices(pattern_size).T.reshape(-1, 2))
     for i in range(np.prod(pattern_size)):
         if object_pattern[i, 0] % 2 == 0:
             object_pattern[i, 1] = object_pattern[i, 1] * f_distance
             object_pattern[i, 0] = object_pattern[i, 0] * f_distance / 2
         else:
-            object_pattern[i, 1] = (object_pattern[i, 1] * f_distance
-                                    + f_distance / 2)
+            object_pattern[i, 1] = object_pattern[i, 1] * f_distance + f_distance / 2
             object_pattern[i, 0] = object_pattern[i, 0] * f_distance / 2
     return object_pattern
 

@@ -1,10 +1,14 @@
 import logging
 import math
+
 import cv2
 import numpy as np
-from toolboxClass.miscTools.misc_tools import (get_all_combinations,
-                                               get_one_combination,
-                                               get_indices_to_average)
+
+from toolboxClass.miscTools.misc_tools import (
+    get_all_combinations,
+    get_indices_to_average,
+    get_one_combination,
+)
 from toolboxClass.miscTools.quaternions import averageMatrix
 
 logging.basicConfig(level=logging.ERROR)
@@ -23,13 +27,15 @@ def guess_camera_matrix(size, image_size):
                        center and the longer image side as focal length.
     """
     f = max(size)
-    return np.array([[f, 0, (image_size[1] - 1) / 2],
-                     [0, f, (image_size[0] - 1) / 2],
-                     [0, 0, 1]], dtype=np.float32)
+    return np.array(
+        [[f, 0, (image_size[1] - 1) / 2], [0, f, (image_size[0] - 1) / 2], [0, 0, 1]],
+        dtype=np.float32,
+    )
 
 
-def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
-                           flags_parameters, sample_indices):
+def run_single_calibration(
+    objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, sample_indices
+):
     """Run a single calibration (mono or stereo) on a sample of images.
 
     Args:
@@ -59,7 +65,7 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
 
     if m_stereo:
         if size[0] != size[1]:
-            logging.debug('Different camera resolution')
+            logging.debug("Different camera resolution")
             ip = np.array(ip)
             index_min = size.index(min(size))
             index_max = size.index(max(size))
@@ -70,38 +76,56 @@ def run_single_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
             n_poses, n_points, _, _ = ip[index_min].shape
             for pose in range(n_poses):
                 for point in range(n_points):
-                    ip[index_min][pose][point] = \
-                        np.sum([ip[index_min][pose][point],
-                                [[h_adj, w_adj]]], axis=0)
+                    ip[index_min][pose][point] = np.sum(
+                        [ip[index_min][pose][point], [[h_adj, w_adj]]], axis=0
+                    )
         width = max(size[0][1], size[1][1])
         height = max(size[0][0], size[1][0])
         if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
             # the stereo optimization stops too early with a rough guess, so
             # improve it for each camera first (default without this flag)
-            for j in range(2):
-                _, c[j], d[j], _, _ = cv2.calibrateCamera(
-                    op, ip[j], (width, height),
-                    guess_camera_matrix(size[j], (height, width)), d[j],
-                    flags=flags_parameters)
-        rms, c[0], d[0], c[1], d[1], R, T, _, _ = \
-            cv2.stereoCalibrate(op, ip[0], ip[1], c[0], d[0], c[1],
-                                d[1], (width, height),
-                                flags=flags_parameters)
+            guesses = [
+                cv2.calibrateCamera(
+                    op,
+                    ip[j],
+                    (width, height),
+                    guess_camera_matrix(size[j], (height, width)),
+                    d[j],
+                    flags=flags_parameters,
+                )
+                for j in range(2)
+            ]
+            c = [guess[1] for guess in guesses]
+            d = [guess[2] for guess in guesses]
+        rms, c_0, d_0, c_1, d_1, R, T, _, _ = cv2.stereoCalibrate(
+            op, ip[0], ip[1], c[0], d[0], c[1], d[1], (width, height), flags=flags_parameters
+        )
+        c, d = [c_0, c_1], [d_0, d_1]
     else:
         width = size[0][1]
         height = size[0][0]
         if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
             c = [guess_camera_matrix(size[0], size[0])]
-        rms, c[0], d[0], _, _ = \
-            cv2.calibrateCamera(op, ip[0], (width, height),
-                                c[0], d[0], flags=flags_parameters)
+        rms, c_0, d_0, _, _ = cv2.calibrateCamera(
+            op, ip[0], (width, height), c[0], d[0], flags=flags_parameters
+        )
+        c, d = [c_0], [d_0]
 
     return rms, c, d, R, T
 
 
-def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
-                               flags_parameters, n_total, c_r, c_k,
-                               progress_callback=None):
+def run_clustering_calibration(
+    objpoints,
+    imgpoints,
+    size,
+    n_cameras,
+    m_stereo,
+    flags_parameters,
+    n_total,
+    c_r,
+    c_k,
+    progress_callback=None,
+):
     """Run clustering-based calibration with multiple subsamples.
 
     Args:
@@ -172,8 +196,8 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
             s = samples[n_runs]
 
         rms, c, d, R, T = run_single_calibration(
-            objpoints, imgpoints, size, n_cameras, m_stereo,
-            flags_parameters, s)
+            objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, s
+        )
 
         C_array.append(c)
         D_array.append(d)
@@ -226,7 +250,7 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
     samples = np.array(samples)[indices_to_average]
 
     # calculate mean parameters
-    result = {'success': False}
+    result = {"success": False}
     if len(C_array) > 0:
         camera_matrix = np.mean(C_array, axis=0)
         dist_coefs = np.mean(D_array, axis=0)
@@ -239,30 +263,44 @@ def run_clustering_calibration(objpoints, imgpoints, size, n_cameras, m_stereo,
             T_stereo = np.mean(np.array(T_array), axis=0)
 
         result = {
-            'success': True,
-            'camera_matrix': camera_matrix,
-            'dev_camera_matrix': dev_camera_matrix,
-            'dist_coefs': dist_coefs,
-            'dev_dist_coefs': dev_dist_coefs,
-            'R_stereo': R_stereo,
-            'T_stereo': T_stereo,
-            'fx_array': fx_array, 'fy_array': fy_array,
-            'cx_array': cx_array, 'cy_array': cy_array,
-            'k1_array': k1_array, 'k2_array': k2_array,
-            'k3_array': k3_array, 'k4_array': k4_array,
-            'k5_array': k5_array,
-            'R_array': R_array, 'T_array': T_array,
-            'RMS_array': RMS_array,
-            'samples': samples,
-            'elapsed_time_1': elapsed_time_1,
+            "success": True,
+            "camera_matrix": camera_matrix,
+            "dev_camera_matrix": dev_camera_matrix,
+            "dist_coefs": dist_coefs,
+            "dev_dist_coefs": dev_dist_coefs,
+            "R_stereo": R_stereo,
+            "T_stereo": T_stereo,
+            "fx_array": fx_array,
+            "fy_array": fy_array,
+            "cx_array": cx_array,
+            "cy_array": cy_array,
+            "k1_array": k1_array,
+            "k2_array": k2_array,
+            "k3_array": k3_array,
+            "k4_array": k4_array,
+            "k5_array": k5_array,
+            "R_array": R_array,
+            "T_array": T_array,
+            "RMS_array": RMS_array,
+            "samples": samples,
+            "elapsed_time_1": elapsed_time_1,
         }
 
     return result, k
 
 
-def calculate_projection(objpoints, imgpoints, camera_matrix, dist_coefs,
-                         n_cameras, m_stereo, R_stereo, T_stereo,
-                         r=None, t=None):
+def calculate_projection(
+    objpoints,
+    imgpoints,
+    camera_matrix,
+    dist_coefs,
+    n_cameras,
+    m_stereo,
+    R_stereo,
+    T_stereo,
+    r=None,
+    t=None,
+):
     """Calculate projections for all cameras.
 
     Args:
@@ -312,22 +350,22 @@ def calculate_projection(objpoints, imgpoints, camera_matrix, dist_coefs,
 
                 if j == 1:
                     r2 = np.dot(np.linalg.inv(R_stereo), r1)
-                    t2 = np.dot(np.linalg.inv(R_stereo), t1) \
-                        - np.dot(np.linalg.inv(R_stereo), T_stereo)
+                    t2 = np.dot(np.linalg.inv(R_stereo), t1) - np.dot(
+                        np.linalg.inv(R_stereo), T_stereo
+                    )
                 else:
                     r2 = np.dot(R_stereo, r1)
                     t2 = np.dot(R_stereo, t1) + T_stereo
 
-                imgpoints2, _ = cv2.projectPoints(op[i], r2, t2,
-                                                  c[(j + 1) % 2],
-                                                  d[(j + 1) % 2])
+                imgpoints2, _ = cv2.projectPoints(op[i], r2, t2, c[(j + 1) % 2], d[(j + 1) % 2])
                 projected_stereo[(j + 1) % 2].append(imgpoints2)
 
     return projected, projected_stereo
 
 
-def calculate_error(imgpoints, projected, projected_stereo,
-                    n_cameras, m_stereo, progress_callback=None):
+def calculate_error(
+    imgpoints, projected, projected_stereo, n_cameras, m_stereo, progress_callback=None
+):
     """Calculate reprojection errors for all cameras.
 
     Args:
@@ -354,24 +392,22 @@ def calculate_error(imgpoints, projected, projected_stereo,
                 imgpoints2 = projected_stereo[j][i]
             else:
                 imgpoints2 = projected[j][i]
-            r_error[j].append(np.sqrt((
-                np.power(np.linalg.norm(ip[i] - imgpoints2, axis=2), 2)
-                .mean())))
+            r_error[j].append(
+                np.sqrt((np.power(np.linalg.norm(ip[i] - imgpoints2, axis=2), 2).mean()))
+            )
             r_error_p[j].append(np.linalg.norm(ip[i] - imgpoints2, axis=2))
 
             if progress_callback:
-                c_percent = (j * len(ip) + i + 1) \
-                    / float(n_cameras * len(ip))
+                c_percent = (j * len(ip) + i + 1) / float(n_cameras * len(ip))
                 progress_callback(c_percent)
 
             # update rms when the error for all the images is calculated
             if len(r_error[j]) == len(ip):
-                logging.info('Updating RMS for camera %d', j + 1)
-                rms[j] = np.sqrt(np.sum(np.square(r_error[j])) /
-                                 len(r_error[j]))
+                logging.info("Updating RMS for camera %d", j + 1)
+                rms[j] = np.sqrt(np.sum(np.square(r_error[j])) / len(r_error[j]))
                 if j == 1:
                     rms[2] = np.sqrt(
-                        np.sum(np.square(r_error[0] + r_error[1]))
-                        / len(r_error[0] + r_error[1]))
+                        np.sum(np.square(r_error[0] + r_error[1])) / len(r_error[0] + r_error[1])
+                    )
 
     return r_error, r_error_p, rms

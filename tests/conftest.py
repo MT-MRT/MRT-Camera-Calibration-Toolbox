@@ -5,48 +5,51 @@ import tkinter as tk
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path[:0] = [ROOT, os.path.join(ROOT, 'tests')]
+sys.path[:0] = [ROOT, os.path.join(ROOT, "tests")]
 
-import generate_examples as ge  # noqa: E402
-from toolboxClass import MRTCalibrationToolbox  # noqa: E402
 from tkinter import filedialog  # noqa: E402
 
+import generate_examples as ge  # noqa: E402
 
-@pytest.fixture(scope='session')
+from toolboxClass import MRTCalibrationToolbox  # noqa: E402
+
+
+@pytest.fixture(scope="session")
 def examples():
     """Return a function giving the image folders of an example dataset.
 
     Missing images are created in the examples folder.
     """
-    def get(name, quality='perfect'):
+
+    def get(name, quality="perfect"):
         folders = ge.dataset_folders(name, quality)
-        if not all(os.path.isfile(os.path.join(
-                f, 'img_%02d.png' % (ge.N_IMAGES - 1))) for f in folders):
+        if not all(
+            os.path.isfile(os.path.join(f, "img_%02d.png" % (ge.N_IMAGES - 1))) for f in folders
+        ):
             ge.generate(name, quality)
         return folders
+
     return get
 
 
 class App:
     """Drives the real GUI, only the file dialogs are replaced."""
 
-    def __init__(self, monkeypatch, language='en', scaling=1):
+    def __init__(self, monkeypatch, language="en", scaling=1):
         self.monkeypatch = monkeypatch
         self.root = tk.Tk()
         # errors in tkinter callbacks are only printed by default
         self.errors = []
-        self.root.report_callback_exception = \
-            lambda t, value, tb: self.errors.append(value)
+        self.root.report_callback_exception = lambda t, value, tb: self.errors.append(value)
         try:
-            self.gui = MRTCalibrationToolbox(self.root, language,
-                                             scaling=scaling)
+            self.gui = MRTCalibrationToolbox(self.root, language, scaling=scaling)
         except Exception:
             # a remaining window would disturb the next tests
             self.root.destroy()
             raise
         self.root.update()
 
-    def start(self, dataset='chessboard_640x480', pattern=None):
+    def start(self, dataset="chessboard_640x480", pattern=None):
         d = ge.DATASETS[dataset]
         self.gui.pattern_type.set(pattern or self.gui._(d.pattern))
         self.gui.pattern_width.set(d.width)
@@ -63,18 +66,18 @@ class App:
 
     def choose_folders(self, *folders):
         answers = iter([str(f) for f in folders])
-        self.monkeypatch.setattr(filedialog, 'askdirectory',
-                                 lambda **kw: next(answers))
+        self.monkeypatch.setattr(filedialog, "askdirectory", lambda **kw: next(answers))
 
     def add_folders(self, *folders):
         self.choose_folders(*folders)
-        self.gui.add_file('f')
+        self.gui.add_file("f")
         self.close_popup()
 
     def add_files(self, *files):
-        self.monkeypatch.setattr(filedialog, 'askopenfilenames',
-                                 lambda **kw: tuple(str(f) for f in files))
-        self.gui.add_file('p')
+        self.monkeypatch.setattr(
+            filedialog, "askopenfilenames", lambda **kw: tuple(str(f) for f in files)
+        )
+        self.gui.add_file("p")
         self.close_popup()
 
     def open_calibration(self):
@@ -93,8 +96,10 @@ class App:
     def click(self, index, state=0):
         listbox = self.gui.listbox
         listbox.see(index)
-        x, y, _, _ = listbox.bbox(index)
-        for event in ('<Button-1>', '<ButtonRelease-1>'):
+        box = listbox.bbox(index)
+        assert box, "not visible"
+        x, y = box[:2]
+        for event in ("<Button-1>", "<ButtonRelease-1>"):
             listbox.event_generate(event, x=x + 2, y=y + 2, state=state)
         self.root.update()
 
@@ -108,12 +113,13 @@ def make_app(monkeypatch):
     try:
         tk.Tk().destroy()
     except tk.TclError as e:
-        pytest.skip('no display: %s' % e)
+        pytest.skip("no display: %s" % e)
     apps = []
 
-    def make(language='en', scaling=1):
+    def make(language="en", scaling=1):
         apps.append(App(monkeypatch, language, scaling))
         return apps[-1]
+
     yield make
     for a in apps:
         a.root.destroy()

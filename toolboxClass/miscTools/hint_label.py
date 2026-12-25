@@ -9,8 +9,7 @@ class MyHintLabel(tk.Toplevel):
     AUTO_CLEAR_TIME = 6000  # ms
     POPUP_TIME = 1000  # ms
 
-    def __init__(self, message,
-                 auto_clear=False, wait_popup=True):
+    def __init__(self, message, auto_clear=False, wait_popup=True):
         """Init hint."""
         self.message = message
         self.auto_clear = auto_clear
@@ -29,15 +28,15 @@ class MyHintLabel(tk.Toplevel):
             self.show_hint()
 
         if self.auto_clear:
-            self.timers.append(self.after(self.AUTO_CLEAR_TIME,
-                                          self.clear_hint))
+            self.timers.append(self.after(self.AUTO_CLEAR_TIME, self.clear_hint))
 
     def load_hint(self):
         """Load hint."""
         tk.Toplevel.__init__(self)
         self.overrideredirect(True)
-        self.message_label = tk.Label(self, compound='left', text=self.message,
-                                      bg='#EFEFFF', fg='#9A1046')
+        self.message_label = tk.Label(
+            self, compound="left", text=self.message, bg="#EFEFFF", fg="#9A1046"
+        )
 
         self.message_label.pack()
         # not hidden with -alpha, it is ignored before the window is shown
@@ -47,8 +46,7 @@ class MyHintLabel(tk.Toplevel):
         """Show hint."""
         self.xpos = self.winfo_pointerx()  # get actual cursor position
         self.ypos = self.winfo_pointery()
-        self.geometry('+%d+%d' % (self.xpos+self.TIP_X_OFFSET,
-                                  self.ypos+self.TIP_Y_OFFSET))
+        self.geometry("+%d+%d" % (self.xpos + self.TIP_X_OFFSET, self.ypos + self.TIP_Y_OFFSET))
         self.deiconify()
         self.update_idletasks()
         self.attributes("-alpha", 0.85)

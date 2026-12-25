@@ -21,24 +21,27 @@ def create_empty_camera_parameters():
         tuple: (camera_matrix, dev_camera_matrix, dist_coefs,
                 dev_dist_coefs, R_stereo, T_stereo, rms)
     """
-    camera_matrix = [np.zeros((3, 3), dtype=np.float32),
-                     np.zeros((3, 3), dtype=np.float32)]
-    dev_camera_matrix = [np.zeros((3, 3), dtype=np.float32),
-                         np.zeros((3, 3), dtype=np.float32)]
-    dist_coefs = [np.zeros((5, 1), dtype=np.float32),
-                  np.zeros((5, 1), dtype=np.float32)]
-    dev_dist_coefs = [np.zeros((5, 1), dtype=np.float32),
-                      np.zeros((5, 1), dtype=np.float32)]
+    camera_matrix = [np.zeros((3, 3), dtype=np.float32), np.zeros((3, 3), dtype=np.float32)]
+    dev_camera_matrix = [np.zeros((3, 3), dtype=np.float32), np.zeros((3, 3), dtype=np.float32)]
+    dist_coefs = [np.zeros((5, 1), dtype=np.float32), np.zeros((5, 1), dtype=np.float32)]
+    dev_dist_coefs = [np.zeros((5, 1), dtype=np.float32), np.zeros((5, 1), dtype=np.float32)]
     R_stereo = np.zeros((3, 3), dtype=np.float32)
     T_stereo = np.zeros((3, 1), dtype=np.float32)
     rms = [0, 0, 0]
-    return (camera_matrix, dev_camera_matrix, dist_coefs,
-            dev_dist_coefs, R_stereo, T_stereo, rms)
+    return (camera_matrix, dev_camera_matrix, dist_coefs, dev_dist_coefs, R_stereo, T_stereo, rms)
 
 
-def delete_single_image_data(paths, img_original, detected_features,
-                             projected, projected_stereo,
-                             r_error, r_error_p, n_cameras, index):
+def delete_single_image_data(
+    paths,
+    img_original,
+    detected_features,
+    projected,
+    projected_stereo,
+    r_error,
+    r_error_p,
+    n_cameras,
+    index,
+):
     """Delete a single image's data from all arrays.
 
     Args:

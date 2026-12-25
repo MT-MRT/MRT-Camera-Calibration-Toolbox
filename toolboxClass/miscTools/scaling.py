@@ -1,4 +1,5 @@
 """Scaling of the GUI for screens with a high resolution."""
+
 from tkinter import font, ttk
 
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
@@ -32,22 +33,21 @@ def apply_scaling(master, scaling, keep_larger_fonts=False):
         scaling: Factor compared to a screen with 96 dpi.
         keep_larger_fonts: Keep the font scaling of the system if it is larger.
     """
-    old = float(master.tk.call('tk', 'scaling'))
+    old = float(master.tk.call("tk", "scaling"))
     new = scaling * REFERENCE_DPI / 72
     if keep_larger_fonts:
         new = max(old, new)
-    master.tk.call('tk', 'scaling', new)
+    master.tk.call("tk", "scaling", new)
     # existing fonts only use the new scaling after they are configured again
     for name in font.names(master):
         f = font.Font(master, name=name, exists=True)
-        size = f.cget('size')
+        size = f.cget("size")
         # negative sizes are pixels and not scaled by tk
         f.configure(size=round(size * new / old) if size < 0 else size)
 
     if scaling != 1:
-        master.option_add('*Scrollbar.width', round(SCROLLBAR_WIDTH * scaling))
+        master.option_add("*Scrollbar.width", round(SCROLLBAR_WIDTH * scaling))
         style = ttk.Style(master)
-        style.configure('TCombobox', arrowsize=round(ARROW_SIZE * scaling))
+        style.configure("TCombobox", arrowsize=round(ARROW_SIZE * scaling))
         # tk 9.0 ignores this option and scales the checkboxes itself
-        style.configure('TCheckbutton',
-                        indicatordiameter=round(CHECKBOX_SIZE * scaling))
+        style.configure("TCheckbutton", indicatordiameter=round(CHECKBOX_SIZE * scaling))

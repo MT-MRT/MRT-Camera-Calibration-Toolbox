@@ -1,7 +1,7 @@
 import time
 
 
-class chronometer():
+class chronometer:
     def __init__(self):
         self.t = time.time()
 

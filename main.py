@@ -1,8 +1,9 @@
 import tkinter as tk
+
 from toolboxClass import MRTCalibrationToolbox
 
 # 'en' or 'de'
-language = 'en'
+language = "en"
 # size of the GUI, e.g. 1.5 or 2, None to adapt it to the screen
 scaling = None
 

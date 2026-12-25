@@ -7,7 +7,7 @@ import tkinter as tk
 
 class MyHintLabel(tk.Toplevel):
     AUTO_CLEAR_TIME = 6000  # ms
-    POPUP_TIME = 3000  # ms
+    POPUP_TIME = 1000  # ms
 
     def __init__(self, message,
                  auto_clear=False, wait_popup=True):

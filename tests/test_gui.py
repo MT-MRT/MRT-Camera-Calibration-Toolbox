@@ -651,6 +651,48 @@ def test_hint_is_shown_and_removed(app, monkeypatch):
     assert not app.errors
 
 
+def test_hint_stays_inside_of_frame(app, monkeypatch):
+    monkeypatch.setattr(hint_label.MyHintLabel, 'POPUP_TIME', 100)
+    app.close_popup()
+
+    def move(x, y):
+        app.root.event_generate('<Motion>', warp=True, x=x, y=y)
+        end = time.time() + .3
+        while time.time() < end:
+            app.root.update()
+            time.sleep(.01)
+
+    def position(widget):
+        return (widget.winfo_rootx() - app.root.winfo_rootx(),
+                widget.winfo_rooty() - app.root.winfo_rooty())
+
+    # a frame with labels which do not cover it completely
+    frame = app.gui.frm[3]
+    x, y = position(frame)
+    label = next(w for w in frame.winfo_children()
+                 if w.winfo_class() == 'Label' and w.winfo_x() > 5)
+    x_label, y_label = position(label)
+    y_label += label.winfo_height() // 2
+    move(x + 2, y_label)
+    hint = app.gui.my_hint_label
+    assert hint.winfo_viewable()
+    # from the frame to the label and back
+    move(x_label + 5, y_label)
+    assert app.gui.my_hint_label is hint
+    move(x + 2, y_label)
+    assert app.gui.my_hint_label is hint
+    # to another frame
+    move(*[p + 5 for p in position(app.gui.listbox)])
+    assert not hint.winfo_exists()
+    assert app.gui.my_hint_label.message != hint.message
+    # to a widget without hint
+    move(*[p + 5 for p in position(app.gui.btn_change_feature)]
+         if app.gui.btn_change_feature.winfo_viewable()
+         else (app.root.winfo_width() - 2, 2))
+    assert app.gui.my_hint_label is None
+    assert not app.errors
+
+
 def test_no_deprecated_functions(make_app, examples):
     with warnings.catch_warnings():
         warnings.simplefilter('error', DeprecationWarning)

@@ -835,11 +835,21 @@ class Mixin:
 
     def entry_mouse_enter(self, event, message='I got no message!'):
         """Mouseover event loading hint."""
+        # back from a widget inside of the same frame, keep the hint
+        if self.my_hint_label is not None \
+                and self.my_hint_label.message == message:
+            return
         self.entry_mouse_leave(None)
         self.my_hint_label = hl.MyHintLabel(message)
 
     def entry_mouse_leave(self, event):
         """Mouseleave event destroying hint."""
+        # a frame is also left when the mouse enters a widget inside of it
+        if event is not None:
+            inside = str(self.master.tk.call('winfo', 'containing',
+                                             event.x_root, event.y_root))
+            if inside.startswith(str(event.widget) + '.'):
+                return
         if self.my_hint_label is not None:
             self.my_hint_label.destroy()
             self.my_hint_label = None

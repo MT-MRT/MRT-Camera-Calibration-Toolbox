@@ -303,9 +303,8 @@ class Mixin:
             text = self._("The position of the three dots is known")
         else:
             text = self._("The dots must not be in one line")
-        set_text(
-            self.label_dots, text, None if are_valid_dots(self.target_dots) or n == 0 else "red"
-        )
+        # red as long as the session can not be started
+        set_text(self.label_dots, text, None if are_valid_dots(self.target_dots) else "red")
         self.update_session_buttons()
 
     def plot_pattern(self, canvas, width, height):

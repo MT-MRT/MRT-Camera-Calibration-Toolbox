@@ -11,7 +11,16 @@ import numpy as np
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
-from PySide6.QtGui import QDesktopServices, QHelpEvent, QIcon, QImage, QPainter, QPixmap
+from PySide6.QtGui import (
+    QColor,
+    QDesktopServices,
+    QHelpEvent,
+    QIcon,
+    QImage,
+    QPainter,
+    QPalette,
+    QPixmap,
+)
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -145,6 +154,13 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     assert gui.label_dots.isVisible() and "complete target" in gui.label_dots.text()
     # there are no images to detect them
     assert not gui.btn_dots.isEnabled() and not gui.btn_start.isEnabled()
+    # the reason is highlighted
+    red = QColor("#ff7b72" if is_dark() else "red")
+
+    def color():
+        return gui.label_dots.palette().color(QPalette.ColorRole.WindowText)
+
+    assert color() == red
 
     def click(column, row):
         size = gui.c_pattern.width()
@@ -169,6 +185,7 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     click(6, 4)
     click(8, 4)
     assert gui.target_dots == set(ge.RADON_MARKERS)
+    assert color() != red
     assert len(ovals(gui.c_pattern)) == 14 + 8 + 3
     assert gui.btn_start.isEnabled()
     gui.add_session()

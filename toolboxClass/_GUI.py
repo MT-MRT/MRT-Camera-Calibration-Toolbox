@@ -195,6 +195,9 @@ class Mixin:
         self.T_text = [Variable(), Variable(), Variable()]
         # the same rotation as angles around the x, y and z axis
         self.euler_text = [Variable(), Variable(), Variable()]
+        # largest distance shown in the 3D view and whether targets are shown at the markers
+        self.scene_range = Variable(self._("Automatic"))
+        self.scene_markers = Variable(True)
         # rms error
         self.rms_text = [Variable(), Variable(), Variable()]
         # standard deviations
@@ -321,7 +324,7 @@ class Mixin:
         # the panels with the name of the camera above
         self.camera_frames = [[], []]
         self.camera_names = []
-        for name, hint in self.views:
+        for name, hint in self.views[:-1]:
             page = QWidget()
             row = QHBoxLayout(page)
             row.setContentsMargins(0, 0, 0, 0)
@@ -343,7 +346,10 @@ class Mixin:
                 self.camera_frames[j].append(frame)
                 row.addWidget(frame, 1)
             self.tabs.addTab(page, name)
+        self.create_scene()
+        self.tabs.addTab(self.scene, self.views[-1][0])
         self.tabs.currentChanged.connect(lambda i: self.act_views[i].setChecked(True))
+        self.tabs.currentChanged.connect(self.update_scene)
 
     def create_results(self):
         """Function to create the tables with the calculated parameters."""

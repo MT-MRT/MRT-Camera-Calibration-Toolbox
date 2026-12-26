@@ -23,6 +23,8 @@ logging.basicConfig(level=logging.ERROR)
 # independent of the folder in which the toolbox is started
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICONS = os.path.join(ROOT, "icons")
+# index of the tab which needs two cameras
+EXTRINSIC_VIEW = 4
 # visibility of the icons of disabled actions, between 0 and 255
 DISABLED_ALPHA = 110
 MANUAL = os.path.join(ROOT, "docs", "UserManual.pdf")
@@ -64,6 +66,7 @@ class Mixin:
         self.update_icons()
         self.frm_intrinsics.update_colors()
         self.update_chart_colors()
+        self.update_scene()
 
     def select_theme(self, theme):
         """Function to change the theme immediately and for the next start."""
@@ -312,6 +315,13 @@ class Mixin:
                     "additionally."
                 ),
             ),
+            (
+                self._("3D View"),
+                self._(
+                    "The cameras, their fields of view and the targets are shown in space. "
+                    "Rotate it with the mouse, zoom with the mouse wheel."
+                ),
+            ),
         ]
         group = QActionGroup(self.master)
         self.act_views = []
@@ -477,7 +487,7 @@ class Mixin:
         views = [True] * len(self.act_views)
         if session:
             views[0] = self._("Images") in self.pattern_load.get()
-            views[-1] = self.m_stereo
+            views[EXTRINSIC_VIEW] = self.m_stereo
         for i, (action, enabled) in enumerate(zip(self.act_views, views)):
             action.setEnabled(enabled)
             self.tabs.setTabEnabled(i, enabled)

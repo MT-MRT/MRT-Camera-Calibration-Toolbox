@@ -925,8 +925,9 @@ def test_select_view(app, examples):
         # the same view for both cameras
         for panels in app.gui.list_panel:
             assert [p.isVisible() for p in panels] == [i == k for k in range(5)]
+        assert app.gui.scene.isVisible() == (i == 5)
     app.gui.tabs.setCurrentIndex(1)
-    assert [a.isChecked() for a in app.gui.act_views] == [False, True, False, False, False]
+    assert [a.isChecked() for a in app.gui.act_views] == [False, True, False, False, False, False]
     # not available with one camera
     app.gui.tabs.setCurrentIndex(4)
     app.gui.del_all()
@@ -935,6 +936,118 @@ def test_select_view(app, examples):
     assert not app.gui.act_views[4].isEnabled() and not app.gui.tabs.isTabEnabled(4)
     assert app.gui.act_views[app.gui.tabs.currentIndex()].isChecked()
     assert app.gui.tabs.currentIndex() != 4
+    assert not app.errors
+
+
+# 3D view
+
+
+def scene_texts(app):
+    return [t.get_text() for t in app.gui.scene.axes.texts]
+
+
+def true_targets(name):
+    """Return the points of all targets in m, in the coordinates of the first camera."""
+    d = ge.DATASETS[name]
+    points = ge.feature_points(d)
+    points = np.column_stack([points, np.zeros(len(points))])
+    targets = []
+    for r, t in ge.poses(name, "perfect"):
+        r, t = ge.camera_pose(d, r, t, 0)
+        r = np.asarray(r, float)
+        R = r if r.shape == (3, 3) else cv2.Rodrigues(r)[0]
+        targets.append(points @ R.T + np.ravel(t))
+    return np.array(targets) / 1000
+
+
+@pytest.mark.parametrize("name", [MONO, STEREO])
+def test_3d_view(app, examples, name):
+    gui = app.gui
+    app.start(name)
+    gui.act_views[5].trigger()
+    assert "Calibrate" in gui.scene.label.text()
+    app.add_folders(*examples(name))
+    app.calibrate()
+    app.update()
+    texts = scene_texts(app)
+    assert ("Camera 1" in texts, "Camera 2" in texts) == (True, name == STEREO)
+    assert {str(i + 1) for i in range(ge.N_IMAGES)} <= set(texts)
+    # the targets are at the positions used to create the images
+    true = true_targets(name)
+    centers = np.array(gui.scene.centers)
+    middle = (true.min(axis=1) + true.max(axis=1)) / 2
+    assert np.allclose(centers[:, 1], middle[:, 2], rtol=0.05)
+    assert np.allclose(centers[:, 0], middle[:, 0], atol=0.05)
+    assert np.allclose(centers[:, 2], -middle[:, 1], atol=0.05)
+    # another image
+    app.click(2)
+    shown = re.match(r"img_02\.png: distance ([\d.]+) m", gui.scene.label.text())
+    assert shown and float(shown[1]) == pytest.approx(true[2, :, 2].mean(), rel=0.02)
+    assert ("mean difference" in gui.scene.label.text()) == (name == STEREO)
+    # markers up to the selected distance
+    gui.scene_range.set("5 m")
+    markers = [t for t in scene_texts(app) if t.endswith(" m")]
+    assert markers == ["0.5 m", "1 m", "2 m", "3 m", "5 m"]
+    n_lines = len(gui.scene.axes.lines)
+    gui.scene_markers.set(False)
+    assert len(gui.scene.axes.lines) < n_lines
+    # back to the images, also after changing the size of the window
+    app.resize(1300, 950)
+    gui.act_views[0].trigger()
+    app.wait(0.2)
+    assert gui.img[0][0].width() > 0
+    gui.act_views[5].trigger()
+    gui.del_all()
+    assert "Calibrate" in gui.scene.label.text() and not scene_texts(app)
+    assert not app.errors
+
+
+def test_3d_view_shows_wrong_extrinsics(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate()
+    app.gui.act_views[5].trigger()
+
+    def difference():
+        return float(re.findall(r"([\d.]+) mm", app.gui.scene.label.text())[-1])
+
+    assert difference() < 2
+    app.gui.T_stereo = app.gui.T_stereo + np.array([[30], [0], [0]])
+    app.gui.updateCameraParametersGUI()
+    assert difference() == pytest.approx(30, abs=2)
+    assert not app.errors
+
+
+def test_3d_view_mouse(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(5)))
+    app.calibrate()
+    app.gui.act_views[5].trigger()
+    app.update()
+    scene = app.gui.scene
+    scene.canvas.draw()
+    # a target which is not covered by another one
+    positions = scene.screen_positions()
+    gaps = [np.sort(np.hypot(*(positions - p).T))[1] for p in positions]
+    index = int(np.argmax(gaps))
+    ratio = scene.canvas.devicePixelRatioF()
+    x, y = positions[index] / ratio
+    y = scene.canvas.height() - y
+    app.gui.index.set((index + 1) % 5)
+    app.click_panel(scene.canvas, round(x), round(y))
+    assert app.gui.index.get() == index
+    assert app.gui.listbox.selected_rows() == [index]
+    # zoom and rotation are kept when another target is selected
+    zoom = scene.zoom
+    app.scroll(scene.canvas, 50, 50, 2)
+    assert scene.zoom > zoom
+    zoom = scene.zoom
+    scene.axes.view_init(10, 20)
+    app.click((index + 1) % 5)
+    assert scene.zoom == zoom and (scene.axes.elev, scene.axes.azim) == (10, 20)
+    for button in scene.findChildren(QPushButton):
+        button.click()
+    assert scene.zoom < zoom and (scene.axes.elev, scene.axes.azim) == (0, -90)
     assert not app.errors
 
 

@@ -138,7 +138,11 @@ class Mixin:
         new_size = list(self.panel_size)
         for j in range(2):
             # the panels of the other tabs are not resized before they are shown
-            panel = self.list_panel[j][self.tabs.currentIndex()]
+            i = self.tabs.currentIndex()
+            # the 3D view has no panels
+            if i >= len(self.list_panel[j]):
+                break
+            panel = self.list_panel[j][i]
             if panel.isVisible():
                 size = panel.size()
                 new_size[j] = (size.width(), size.height())
@@ -264,6 +268,7 @@ class Mixin:
             for panels in self.list_panel:
                 for panel in panels:
                     panel.set_image(None)
+        self.update_scene()
 
     def image_features(self, camera, index):
         """Function to create a picture with markers at the detected features."""

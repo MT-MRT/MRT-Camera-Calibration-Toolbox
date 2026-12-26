@@ -61,6 +61,7 @@ uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 | `tests/test_calibration.py` | calibration with calculated feature positions, no images |
 | `tests/test_examples.py` | detection and calibration of the example images, compared with the true parameters |
 | `tests/test_target.py` | detection of the type and size of the target |
+| `tests/test_scene.py` | positions of the cameras and targets for the 3D view |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | fixtures `examples`, `app` and `make_app`, class `App` controls the GUI |
@@ -113,12 +114,14 @@ toolboxClass/
   _Export.py        # Mixin for exporting results
   _Delete.py        # Mixin for deleting images
   _Popups.py        # Mixin for popup dialogs
+  _Scene.py         # Mixin for the 3D view
   _Update.py        # Mixin for updating GUI
   _Language.py      # Mixin for i18n with gettext
   calibration_functions.py  # Core calibration algorithms
   load_functions.py         # File loading utilities
   target_functions.py       # Detection of the type and size of the target
   pattern_functions.py      # Pattern generation
+  scene_functions.py        # Positions of cameras and targets in space
   plot_functions.py         # Plotting utilities
   export_functions.py       # Export utilities
   delete_functions.py       # Delete utilities
@@ -130,6 +133,7 @@ toolboxClass/
     time_tools.py           # Timing utilities
     variables.py            # Values which inform widgets about changes
     widgets.py              # Widgets of the main window and the popups
+    scene_view.py           # Widget of the 3D view
     settings.py             # Settings saved for the next start
     theme.py                # Light and dark theme
     qt_plugins.py           # Use OpenCV and Qt in the same program

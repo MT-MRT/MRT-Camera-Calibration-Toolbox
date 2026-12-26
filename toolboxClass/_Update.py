@@ -77,3 +77,4 @@ class Mixin:
             for i in range(3):
                 set_number(self.R_text[i][j], self.R_stereo[i][j], available=available)
         self.update_status()
+        self.update_scene()

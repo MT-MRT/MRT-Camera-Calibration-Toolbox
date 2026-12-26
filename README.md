@@ -91,6 +91,14 @@ The table on the right shows the mean and the standard deviation (SD) of the par
 
 For two cameras, the rotation matrix `R` and the translation vector `T` transform a point from the coordinate system of camera 1 to camera 2: `X2 = R X1 + T`. The Euler angles are another description of the same rotation, in degrees. The rotations are done around the fixed axes, first `x`, then `y`, then `z`: `R = Rz(z) Ry(y) Rx(x)`. They are only shown as a reference, the exported files contain the rotation matrix.
 
+### 3D view
+
+The tab `3D View` shows the cameras, their fields of view and all targets in space, to check the results of a calibration. Rotate it with the left mouse button, zoom with the mouse wheel and click on a target to select its image. `Top`, `Side` and `Camera` show it without perspective, to compare lengths.
+
+- The filled targets are calculated with camera 1, the orange outlines with camera 2 and the rotation and translation between the cameras. Both are at the same place when the calibration is correct. The remaining difference is shown below in mm.
+- The dotted rectangles show the field of view of camera 1 at some distances, e.g. 0.5 m, 1 m, 2 m, 3 m and 5 m. The dashed rectangles show how large the target would be at this distance, if it fits completely into the image. `Distance` selects the last marker.
+- The distances are measured along the optical axis of camera 1. The lens distortion is ignored for the fields of view.
+
 ### Target
 
 The target of the active session can be checked at any time with `View > Show Target`. It shows the pattern type, the size and a drawing of the target.
@@ -163,6 +171,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | `tests/test_calibration.py` | calibration with calculated feature positions and order of the files, no images needed |
 | `tests/test_examples.py` | detection and calibration with the example images, compared with the true camera parameters |
 | `tests/test_target.py` | detection of the type and size of the target |
+| `tests/test_scene.py` | positions of the cameras and targets in the 3D view |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | helpers to control the GUI in the tests |

@@ -808,3 +808,45 @@ msgstr 'Verwendet einen dunklen Hintergrund.'
 
 msgid 'Theme'
 msgstr 'Farbschema'
+
+msgid '3D View'
+msgstr '3D-Ansicht'
+
+msgid 'The cameras, their fields of view and the targets are shown in space. Rotate it with the mouse, zoom with the mouse wheel.'
+msgstr 'Die Kameras, ihre Sichtfelder und die Targets werden im Raum gezeigt. Mit der Maus drehen, mit dem Mausrad zoomen.'
+
+msgid 'Filled targets: position calculated with camera 1. Orange outlines: the same target calculated with camera 2, for a good calibration they are at the same place.\nDotted: field of view of camera 1 at the distance of the marker. Dashed: size of the target at this distance, if it fits into the image.'
+msgstr 'Gefuellte Targets: Position berechnet mit Kamera 1. Orange Umrisse: dasselbe Target berechnet mit Kamera 2, bei einer guten Kalibrierung liegen sie an derselben Stelle.\nGepunktet: Sichtfeld von Kamera 1 in der Entfernung der Markierung. Gestrichelt: Groesse des Targets in dieser Entfernung, wenn es ins Bild passt.'
+
+msgid 'Perspective'
+msgstr 'Perspektive'
+
+msgid 'Top'
+msgstr 'Oben'
+
+msgid 'Side'
+msgstr 'Seite'
+
+msgid 'Camera'
+msgstr 'Kamera'
+
+msgid 'Distance'
+msgstr 'Entfernung'
+
+msgid 'Target at markers'
+msgstr 'Target an Markierungen'
+
+msgid 'Calibrate to see the cameras and targets.'
+msgstr 'Kalibrieren, um die Kameras und Targets zu sehen.'
+
+msgid '%s: distance %.3f m'
+msgstr '%s: Entfernung %.3f m'
+
+msgid 'mean difference of all targets %.2f mm'
+msgstr 'mittlere Abweichung aller Targets %.2f mm'
+
+msgid 'difference between the cameras %.2f mm'
+msgstr 'Abweichung zwischen den Kameras %.2f mm'
+
+msgid 'The positions of the targets can not be calculated.'
+msgstr 'Die Positionen der Targets koennen nicht berechnet werden.'

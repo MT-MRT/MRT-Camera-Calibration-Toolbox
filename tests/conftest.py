@@ -150,6 +150,13 @@ class App:
             self.update()
             time.sleep(0.01)
 
+    def wait_until(self, condition, seconds=10):
+        """Wait until the function returns true, a busy computer can be slow."""
+        end = time.time() + seconds
+        while not condition():
+            assert time.time() < end, "timeout"
+            self.wait(0.02)
+
     def resize(self, width, height):
         self.root.resize(width, height)
         self.wait(0.2)

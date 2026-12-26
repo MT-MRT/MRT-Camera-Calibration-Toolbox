@@ -2,13 +2,11 @@ import logging
 
 from matplotlib.figure import Figure
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QApplication,
-    QFrame,
-    QGridLayout,
     QHBoxLayout,
     QLabel,
+    QSplitter,
     QTabWidget,
     QVBoxLayout,
     QWidget,
@@ -20,7 +18,8 @@ from toolboxClass.miscTools.widgets import (
     ChartCanvas,
     ImageList,
     ImagePanel,
-    VariableLabel,
+    ParameterTable,
+    VerticalScrollArea,
 )
 from toolboxClass.pattern_functions import (
     create_asymmetric_grid_pattern,
@@ -33,22 +32,14 @@ logging.basicConfig(level=logging.ERROR)
 # size of the image panels without scaling
 DEFAULT_WIDTH = 320
 DEFAULT_HEIGHT = 240
-# smallest height of a chart without scaling
-MIN_CHART_HEIGHT = 110
+# smallest size of a chart without scaling
+MIN_CHART_SIZE = (270, 110)
 # width of the list of images without scaling
 BROWSER_WIDTH = 160
 # font size of the calculated parameters compared to other texts
 PARAMETER_FONT = 0.85
-# font size of the titles above the parameters compared to the parameters
-TITLE_FONT = 1.2
 # space between sections of the parameters without scaling
 SECTION_SPACE = 6
-# reserves space for the parameters
-WIDEST_NUMBER = "-0000.000"
-# column of the standard deviations
-SD_COLUMN = 2
-# color of the standard deviations and the selected bars
-HIGHLIGHT = "#9a1046"
 # waiting time before the images are drawn in a new size, in ms
 RESIZE_DELAY = 50
 
@@ -198,6 +189,8 @@ class Mixin:
             [Variable(), Variable(), Variable()],
         ]
         self.T_text = [Variable(), Variable(), Variable()]
+        # the same rotation as angles around the x, y and z axis
+        self.euler_text = [Variable(), Variable(), Variable()]
         # rms error
         self.rms_text = [Variable(), Variable(), Variable()]
         # standard deviations
@@ -259,13 +252,9 @@ class Mixin:
             # set default image type
             self.valid_files = [".jpg", ".png"]
             self.ftypes = self._("All image files") + " (*.jpg *.png)"
-            # Enable tab for original image, disabled by a session with text
-            self.tabControl[0].setTabEnabled(0, True)
         else:
             self.valid_files = [".txt"]
             self.ftypes = self._("Text files") + " (*.txt)"
-            # Disable tab for original image
-            self.tabControl[0].setTabEnabled(0, False)
 
         self.m_stereo = self.mode_stereo.get()
 
@@ -275,14 +264,10 @@ class Mixin:
             self.n_cameras = 2
             # set GUI for two camera
             self.show_second_camera(True)
-            # Enable tab for extrinsic Reprojection
-            self.tabControl[0].setTabEnabled(len(self.list_panel[0]) - 1, True)
         else:
             self.n_cameras = 1
             # set GUI for one camera
             self.show_second_camera(False)
-            # Disable tab for extrinsic Reprojection
-            self.tabControl[0].setTabEnabled(len(self.list_panel[0]) - 1, False)
         self.update_actions()
 
     def traces_GUI(self):
@@ -313,8 +298,7 @@ class Mixin:
         layout = QVBoxLayout(self.frm_browser)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(QLabel(self._("Data Browser")), 0, Qt.AlignmentFlag.AlignHCenter)
-        self.listbox = ImageList()
-        self.listbox.setFixedWidth(round(BROWSER_WIDTH * self.scaling))
+        self.listbox = ImageList(round(BROWSER_WIDTH * self.scaling))
         self.listbox.selected.connect(self.updateSelection)
         layout.addWidget(self.listbox)
         self.add_hint(
@@ -325,153 +309,114 @@ class Mixin:
             ),
         )
 
-    def create_image_tabs(self, j):
-        """Function to create the tabs with the images of camera j."""
-        tabs = [
-            (self._("Original"), self._("The original image is shown here.")),
-            (self._("Features"), self._("The detected calibration target is shown here.")),
-            (
-                self._("Cloud Map"),
-                self._(
-                    "The distribution of the features over all images are shown here. Dark "
-                    "blue areas mean that the target was never in this image region."
-                ),
-            ),
-            (
-                self._("Intrinsic"),
-                self._(
-                    "The detected calibration target is shown here. After the calibration, "
-                    "the target reprojection is drawn in additionally."
-                ),
-            ),
-            (
-                self._("Extrinsic"),
-                self._(
-                    "The detected calibration target is shown here. After the calibration, "
-                    "the target reprojection from the view of the other camera is drawn in "
-                    "additionally."
-                ),
-            ),
-        ]
-        self.tabControl.append(QTabWidget())
-        self.list_panel.append([])
-        for name, hint in tabs:
-            panel = ImagePanel(*self.panel_size[j])
-            panel.clicked.connect(lambda x, y: self.click_to_zoom(x, y, j))
-            panel.scrolled.connect(self.scroll_to_zoom)
-            panel.resized.connect(self.resize_timer.start)
-            self.add_hint(panel, hint)
-            self.list_panel[j].append(panel)
-            self.tabControl[j].addTab(panel, name)
+    def create_image_tabs(self):
+        """Function to create the tabs, each one shows the images of both cameras."""
+        self.tabs = QTabWidget()
+        # panels of each camera: original, features, cloud map, intrinsic and extrinsic
+        self.list_panel = [[], []]
+        # the panels with the name of the camera above
+        self.camera_frames = [[], []]
+        self.camera_names = []
+        for name, hint in self.views:
+            page = QWidget()
+            row = QHBoxLayout(page)
+            row.setContentsMargins(0, 0, 0, 0)
+            for j in range(2):
+                panel = ImagePanel(*self.panel_size[j])
+                panel.clicked.connect(lambda x, y, j=j: self.click_to_zoom(x, y, j))
+                panel.scrolled.connect(self.scroll_to_zoom)
+                panel.resized.connect(self.resize_timer.start)
+                self.add_hint(panel, hint)
+                self.list_panel[j].append(panel)
+                label = QLabel(self._("Camera %d") % (j + 1))
+                self.camera_names.append(label)
+                frame = QWidget()
+                column = QVBoxLayout(frame)
+                column.setContentsMargins(0, 0, 0, 0)
+                column.setSpacing(0)
+                column.addWidget(label, 0, Qt.AlignmentFlag.AlignHCenter)
+                column.addWidget(panel, 1)
+                self.camera_frames[j].append(frame)
+                row.addWidget(frame, 1)
+            self.tabs.addTab(page, name)
+        self.tabs.currentChanged.connect(lambda i: self.act_views[i].setChecked(True))
 
-    def create_parameters(self, title, sections, hint):
-        """Function to create a frame showing parameters.
-
-        Args:
-            title: Cells of the first row, the title and the names of the columns.
-            sections: List of (heading, rows), separated by lines. The cells of
-                      the rows are names, variables or empty texts.
-            hint: Text shown while the mouse is over the frame.
-        """
+    def create_results(self):
+        """Function to create the tables with the calculated parameters."""
         font = scaled_font(QApplication.font(), PARAMETER_FONT)
-        bold_font = QFont(font)
-        bold_font.setBold(True)
-        title_font = scaled_font(bold_font, TITLE_FONT)
-        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         space = round(SECTION_SPACE * self.scaling)
 
-        frame = QFrame()
-        frame.setFrameShape(QFrame.Shape.StyledPanel)
-        grid = QGridLayout()
-        grid.setHorizontalSpacing(space)
-        grid.setVerticalSpacing(2 * space // 3)
+        # name, mean and standard deviation of both cameras
+        table = ParameterTable(font, space, highlighted=(2, 4), separated=(3,))
+        table.grid.setColumnStretch(0, 1)
+        table.add_title(self._("Camera %d") % 1, 1, 2)
+        table.add_title(self._("Camera %d") % 2, 3, 2)
+        table.add_row(["", *[self._("Mean"), "SD"] * 2], bold=True)
 
-        def add_text(text, row, column, font, *args):
-            label = QLabel(text)
-            label.setFont(font)
-            grid.addWidget(label, row, column, *args)
-            return label
+        def add_parameters(heading, rows):
+            table.add_heading(heading)
+            for name, *variables in rows:
+                table.add_row([name, *[v[j] for j in range(2) for v in variables]])
 
-        n_columns = max(len(cells) for _, rows in sections for cells in rows)
-        add_text(title[0], 0, 0, title_font, 1, n_columns if len(title) == 1 else 1)
-        for q, name in enumerate(title[1:], 1):
-            label = add_text(name, 0, q, bold_font, right)
-            if q == SD_COLUMN:
-                label.setStyleSheet("color: %s;" % HIGHLIGHT)
-        i = 1
-        for heading, rows in sections:
-            line = QFrame()
-            line.setFrameShape(QFrame.Shape.HLine)
-            line.setFrameShadow(QFrame.Shadow.Sunken)
-            line.setFixedHeight(2 * space)
-            grid.addWidget(line, i, 0, 1, n_columns)
-            add_text(heading, i + 1, 0, bold_font, 1, n_columns)
-            i += 2
-            for cells in rows:
-                for q, content in enumerate(cells):
-                    if isinstance(content, Variable):
-                        label = VariableLabel(content)
-                        label.setFont(font)
-                        # same decimals and right aligned, to compare the numbers
-                        label.setAlignment(right)
-                        # keep the size of the frame when results are shown
-                        label.setMinimumWidth(QFontMetrics(font).horizontalAdvance(WIDEST_NUMBER))
-                        if q == SD_COLUMN and len(title) > SD_COLUMN:
-                            label.setStyleSheet("color: %s;" % HIGHLIGHT)
-                        grid.addWidget(label, i, q)
-                    elif content:
-                        add_text(content, i, q, font)
-                i += 1
-        # keep the rows of the parameters together in a larger window
-        layout = QVBoxLayout(frame)
-        layout.addLayout(grid)
+        add_parameters(
+            self._("Camera matrix (px)"),
+            [
+                ("fx", self.fx, self.sd_fx),
+                ("fy", self.fy, self.sd_fy),
+                ("cx", self.cx, self.sd_cx),
+                ("cy", self.cy, self.sd_cy),
+            ],
+        )
+        add_parameters(
+            self._("Distortion coefficients"),
+            [
+                ("k1", self.k1, self.sd_k1),
+                ("k2", self.k2, self.sd_k2),
+                ("k3 (p1)", self.k3, self.sd_k3),
+                ("k4 (p2)", self.k4, self.sd_k4),
+                ("k5 (k3)", self.k5, self.sd_k5),
+            ],
+        )
+        table.add_heading(self._("Reprojection error (px)"))
+        table.add_row(["RMS", self.rms_text[0], "", self.rms_text[1], ""])
+        self.frm_intrinsics = table
+        self.add_hint(
+            table, self._("Mean results and the standard deviation (SD) of the intrinsics.")
+        )
+
+        table = ParameterTable(font, space)
+        for column in range(3):
+            table.grid.setColumnStretch(column, 1)
+        table.add_title(self._("Camera 1 \u2192 camera 2"), 0, 3)
+        table.add_heading(self._("Rotation matrix"))
+        for row in self.R_text:
+            table.add_row(row)
+        table.add_heading(self._("Euler angles (\u00b0)"))
+        table.add_row(["x", "y", "z"], bold=True)
+        table.add_row(self.euler_text)
+        table.add_heading(self._("Translation vector (mm)"))
+        table.add_row(["x", "y", "z"], bold=True)
+        table.add_row(self.T_text)
+        table.add_heading(self._("Reprojection error (px)"))
+        table.add_row(["RMS", "", self.rms_text[2]])
+        self.frm_extrinsics = table
+        self.add_hint(
+            table,
+            self._(
+                "Mean results of the stereo extrinsics, they transform points of camera 1 to "
+                "camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first "
+                "around the fixed x axis, then y, then z (R = Rz Ry Rx)."
+            ),
+        )
+
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.addWidget(self.frm_intrinsics)
+        layout.addSpacing(2 * space)
+        layout.addWidget(self.frm_extrinsics)
         layout.addStretch(1)
-        self.add_hint(frame, hint)
-        return frame
-
-    def create_intrinsics(self, j, hint):
-        """Function to create the frame with the intrinsics of camera j."""
-        return self.create_parameters(
-            [self._("Camera %d") % (j + 1), self._("Mean"), "SD"],
-            [
-                (
-                    self._("Camera matrix (px)"),
-                    [
-                        ["fx", self.fx[j], self.sd_fx[j]],
-                        ["fy", self.fy[j], self.sd_fy[j]],
-                        ["cx", self.cx[j], self.sd_cx[j]],
-                        ["cy", self.cy[j], self.sd_cy[j]],
-                    ],
-                ),
-                (
-                    self._("Distortion coefficients"),
-                    [
-                        ["k1", self.k1[j], self.sd_k1[j]],
-                        ["k2", self.k2[j], self.sd_k2[j]],
-                        ["k3 (p1)", self.k3[j], self.sd_k3[j]],
-                        ["k4 (p2)", self.k4[j], self.sd_k4[j]],
-                        ["k5 (k3)", self.k5[j], self.sd_k5[j]],
-                    ],
-                ),
-                (self._("Reprojection error (px)"), [["RMS", self.rms_text[j]]]),
-            ],
-            hint,
-        )
-
-    def create_extrinsics(self, hint):
-        """Function to create the frame with the pose between the cameras."""
-        return self.create_parameters(
-            [self._("Camera 1 \u2192 camera 2")],
-            [
-                (self._("Rotation matrix"), self.R_text),
-                (
-                    self._("Translation vector (mm)"),
-                    [[name, "", t] for name, t in zip("xyz", self.T_text)],
-                ),
-                (self._("Reprojection error (px)"), [["RMS", "", self.rms_text[2]]]),
-            ],
-            hint,
-        )
+        # scrolled when the window is not high enough
+        self.frm_results = VerticalScrollArea(content)
 
     def create_charts(self):
         """Function to create the error charts, two for each camera."""
@@ -481,13 +426,13 @@ class Mixin:
         xlabel_names = [self._("Images"), self._("Features")]
         title_names = [self._("RMS Reprojection Error"), self._("Pixel Distance Error")]
         dpi = round(REFERENCE_DPI * self.scaling)
-        figsize = (self.screen_width / dpi * 0.45, (self.screen_height - 25) / dpi * 0.25)
+        figsize = (self.screen_width / dpi * 0.36, (self.screen_height - 25) / dpi * 0.25)
         for i in range(2):
             for j in range(2):
                 figure = Figure(figsize=figsize, dpi=dpi)
                 self.f[i].append(figure)
                 self.ax[i].append(figure.add_subplot(111))
-                canvas = ChartCanvas(figure, round(MIN_CHART_HEIGHT * self.scaling))
+                canvas = ChartCanvas(figure, *[round(m * self.scaling) for m in MIN_CHART_SIZE])
                 self.bar[i].append(canvas)
                 self.ax[i][j].set_title(title_names[i], fontsize=10)
                 self.ax[i][j].set_xlabel(xlabel_names[i], fontsize=7)
@@ -520,12 +465,22 @@ class Mixin:
                     "the intrinsic and extrinsic tab."
                 ),
             )
+        self.frm_charts = QWidget()
+        layout = QVBoxLayout(self.frm_charts)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        for canvases in self.bar:
+            row = QHBoxLayout()
+            row.setSpacing(0)
+            for canvas in canvases:
+                row.addWidget(canvas, 1)
+            layout.addLayout(row, 1)
 
     def initUI(self):
         """Function to create the main window.
 
-        Creates toolbar, data browser, panel of tabs of images, error charts
-        and calculated parameters visualization.
+        Creates menus and toolbar. The data browser is on the left, the images and
+        error charts are in the center and the calculated parameters on the right.
         """
         # the images are drawn once after the size of the window was changed
         self.resize_timer = QTimer(self.master)
@@ -538,52 +493,27 @@ class Mixin:
         self.create_toolbar()
         self.create_status_bar()
         self.create_browser()
-        # tabs with the panels of each camera, the panels are
-        # original, features, cloud map, intrinsic and extrinsic
-        self.tabControl = []
-        self.list_panel = []
-        for j in range(2):
-            self.create_image_tabs(j)
-        self.frm_intrinsics = [
-            self.create_intrinsics(
-                0,
-                self._("Mean results and the standard deviation of the first cameras intrinsics."),
-            ),
-            self.create_intrinsics(
-                1,
-                self._("Mean results and the standard deviation of the second cameras intrinsics."),
-            ),
-        ]
-        self.frm_extrinsics = self.create_extrinsics(
-            self._("Mean results and the standard deviation of the stereo extrinsics.")
-        )
+        self.create_image_tabs()
+        self.create_results()
         self.create_charts()
 
-        # only pictures and charts use the space of a larger window
-        cameras = QHBoxLayout()
-        cameras.addWidget(self.tabControl[0], 1)
-        cameras.addWidget(self.frm_intrinsics[0])
-        cameras.addWidget(self.frm_extrinsics)
-        cameras.addWidget(self.frm_intrinsics[1])
-        cameras.addWidget(self.tabControl[1], 1)
-        results = QVBoxLayout()
-        results.addLayout(cameras, 2)
-        charts = QVBoxLayout()
-        charts.setSpacing(0)
-        for canvases in self.bar:
-            row = QHBoxLayout()
-            row.setSpacing(0)
-            for canvas in canvases:
-                row.addWidget(canvas, 1)
-            charts.addLayout(row, 1)
-        results.addLayout(charts, 1)
-        content = QHBoxLayout()
-        content.addWidget(self.frm_browser)
-        content.addLayout(results, 1)
+        # the user can move the borders between the areas,
+        # only images and charts use the space of a larger window
+        center = QSplitter(Qt.Orientation.Vertical)
+        center.addWidget(self.tabs)
+        center.addWidget(self.frm_charts)
+        center.setStretchFactor(0, 2)
+        center.setStretchFactor(1, 1)
+        self.areas = QSplitter(Qt.Orientation.Horizontal)
+        for i, widget in enumerate((self.frm_browser, center, self.frm_results)):
+            self.areas.addWidget(widget)
+            self.areas.setStretchFactor(i, int(widget is center))
+        for splitter in (center, self.areas):
+            splitter.setChildrenCollapsible(False)
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(4, 4, 4, 4)
-        layout.addLayout(content, 1)
+        layout.addWidget(self.areas)
         self.master.setCentralWidget(central)
 
         # set GUI for one camera
@@ -592,16 +522,22 @@ class Mixin:
 
     def show_second_camera(self, visible):
         """Function to adjust the main window to one or two cameras."""
-        # extrinsics, intrinsics, pictures and graphics of the second camera
         for widget in (
             self.frm_extrinsics,
-            self.frm_intrinsics[1],
-            self.tabControl[1],
+            *self.camera_frames[1],
+            *self.camera_names,
             self.bar[0][1],
             self.bar[1][1],
         ):
             widget.setVisible(visible)
+        self.frm_intrinsics.show_columns((3, 4), visible)
+        self.frm_results.adjust_width()
         self.enlarge_window()
+        # no empty space besides the results
+        left, center, right = self.areas.sizes()
+        difference = right - self.frm_results.minimumWidth()
+        if right and difference > 0:
+            self.areas.setSizes([left, center + difference, right - difference])
 
     def enlarge_window(self):
         """Function to enlarge the window to the preferred size, but not beyond the screen."""

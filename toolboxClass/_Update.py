@@ -1,12 +1,15 @@
 import logging
 
-from toolboxClass.miscTools.misc_tools import set_number
+import numpy as np
+
+from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 
 logging.basicConfig(level=logging.ERROR)
 
-# shown decimals of the camera matrix and the translation
+# shown decimals of the camera matrix, the translation and the Euler angles
 PIXEL_DECIMALS = 3
 LENGTH_DECIMALS = 3
+ANGLE_DECIMALS = 3
 
 
 class Mixin:
@@ -63,10 +66,14 @@ class Mixin:
             set_number(self.sd_k4[j], self.dev_dist_coefs[j][3][0])
             set_number(self.sd_k5[j], self.dev_dist_coefs[j][4][0])
             set_number(self.rms_text[j], self.rms[j])
+        # zeros are valid, e.g. for parallel cameras
+        available = bool(np.any(self.R_stereo))
+        angles = rotation_to_euler(self.R_stereo)
         for j in range(r_cameras2):
             if j == 2:
                 set_number(self.rms_text[j], self.rms[j])
-            set_number(self.T_text[j], self.T_stereo[j][0], LENGTH_DECIMALS)
+            set_number(self.T_text[j], self.T_stereo[j][0], LENGTH_DECIMALS, available)
+            set_number(self.euler_text[j], angles[j], ANGLE_DECIMALS, available)
             for i in range(3):
-                set_number(self.R_text[i][j], self.R_stereo[i][j])
+                set_number(self.R_text[i][j], self.R_stereo[i][j], available=available)
         self.update_status()

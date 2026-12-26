@@ -2,7 +2,15 @@
 
 from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
 from PySide6.QtCore import QItemSelectionModel, QRegularExpression, QSize, Qt, Signal
-from PySide6.QtGui import QBrush, QColor, QPainter, QPen, QRegularExpressionValidator
+from PySide6.QtGui import (
+    QBrush,
+    QColor,
+    QFont,
+    QFontMetrics,
+    QPainter,
+    QPen,
+    QRegularExpressionValidator,
+)
 from PySide6.QtWidgets import (
     QAbstractItemView,
     QApplication,
@@ -11,23 +19,32 @@ from PySide6.QtWidgets import (
     QFrame,
     QGraphicsScene,
     QGraphicsView,
+    QGridLayout,
     QHBoxLayout,
     QLabel,
     QLineEdit,
     QListWidget,
     QPushButton,
+    QScrollArea,
     QSizePolicy,
     QStyle,
     QWidget,
 )
 
 from toolboxClass.miscTools.scaling import scaled_font
+from toolboxClass.miscTools.variables import Variable
 
 # allowed texts of entries
 INTEGER = "[0-9]*"
 FLOAT = r"([0-9]+(\.[0-9]*)?)?"
 # rotation of the mouse wheel for one step
 WHEEL_STEP = 120
+# font size of the titles above the parameters compared to the parameters
+TITLE_FONT = 1.2
+# reserves space for the parameters
+WIDEST_NUMBER = "-0000.000"
+# color of the standard deviations
+HIGHLIGHT = "#9a1046"
 
 
 # widgets linked to a variable
@@ -153,15 +170,125 @@ def push_button(text, command):
 # main window
 
 
+class ParameterTable(QWidget):
+    """Table with calculated parameters, its sections are separated by lines."""
+
+    def __init__(self, font, space, highlighted=(), separated=()):
+        """Create an empty table.
+
+        Args:
+            font: Font of the parameters, also used for the headings.
+            space: Space between the sections in pixels.
+            highlighted: Columns with another color.
+            separated: Columns with a larger space on the left side.
+        """
+        super().__init__()
+        self.space = space
+        self.highlighted = highlighted
+        self.separated = separated
+        self.normal_font = font
+        self.bold_font = QFont(font)
+        self.bold_font.setBold(True)
+        self.row = 0
+        # widgets of each column, without the ones of the complete width
+        self.columns = {}
+        self.grid = QGridLayout(self)
+        self.grid.setContentsMargins(0, 0, 0, 0)
+        self.grid.setHorizontalSpacing(space)
+        self.grid.setVerticalSpacing(2 * space // 3)
+
+    def add_title(self, text, column, n_columns):
+        """Add a large text above some columns, all titles are in the first row."""
+        label = QLabel(text)
+        label.setFont(scaled_font(self.bold_font, TITLE_FONT))
+        # above the last one of its columns, like the numbers
+        alignment = Qt.AlignmentFlag.AlignRight if column else Qt.AlignmentFlag.AlignLeft
+        self.grid.addWidget(label, 0, column, 1, n_columns, alignment)
+        self.columns.setdefault(column, []).append(label)
+        self.row = 1
+
+    def add_heading(self, text):
+        """Start a new section."""
+        line = QFrame()
+        line.setFrameShape(QFrame.Shape.HLine)
+        line.setFrameShadow(QFrame.Shadow.Sunken)
+        line.setFixedHeight(2 * self.space)
+        label = QLabel(text)
+        label.setFont(self.bold_font)
+        self.grid.addWidget(line, self.row, 0, 1, -1)
+        self.grid.addWidget(label, self.row + 1, 0, 1, -1)
+        self.row += 2
+
+    def add_row(self, cells, bold=False):
+        """Add a row of names, variables and empty texts."""
+        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        for column, content in enumerate(cells):
+            if isinstance(content, Variable):
+                # the same decimals and right aligned, to compare the numbers
+                label = VariableLabel(content)
+                # keep the size of the table when results are shown
+                width = QFontMetrics(self.normal_font).horizontalAdvance(WIDEST_NUMBER)
+                if column in self.separated:
+                    width += 2 * self.space
+                label.setMinimumWidth(width)
+                label.setAlignment(right)
+            elif content:
+                label = QLabel(content)
+                if bold:
+                    label.setAlignment(right)
+            else:
+                continue
+            label.setFont(self.bold_font if bold else self.normal_font)
+            if column in self.highlighted:
+                label.setStyleSheet("color: %s;" % HIGHLIGHT)
+            self.grid.addWidget(label, self.row, column)
+            self.columns.setdefault(column, []).append(label)
+        self.row += 1
+
+    def show_columns(self, columns, visible):
+        for column in columns:
+            for label in self.columns[column]:
+                label.setVisible(visible)
+
+
+class VerticalScrollArea(QScrollArea):
+    """Shows the complete width of its content, only the height is scrolled."""
+
+    def __init__(self, content):
+        super().__init__()
+        self.content = content
+        self.setWidget(content)
+        self.setWidgetResizable(True)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.adjust_width()
+
+    def adjust_width(self):
+        """Has to be called after the content was changed."""
+        # Qt updates its saved sizes later
+        for widget in (*self.content.findChildren(ParameterTable), self.content):
+            widget.layout().invalidate()
+            widget.updateGeometry()
+        width = self.content.minimumSizeHint().width() + 2 * self.frameWidth()
+        self.setMinimumWidth(width + self.verticalScrollBar().sizeHint().width())
+
+    def sizeHint(self):
+        return QSize(self.minimumWidth(), self.content.sizeHint().height())
+
+
 class ImageList(QListWidget):
     """List of the images, several of them can be selected."""
 
     # the user clicked on the list or changed the selection
     selected = Signal()
 
-    def __init__(self):
+    def __init__(self, width):
         super().__init__()
+        self.preferred_width = width
+        self.setMinimumWidth(width // 2)
         self.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
+
+    def sizeHint(self):
+        return QSize(self.preferred_width, super().sizeHint().height())
 
     def selected_rows(self):
         """Return the sorted indices of the selected images."""
@@ -243,12 +370,12 @@ class ImagePanel(QWidget):
 class ChartCanvas(FigureCanvasQTAgg):
     """Canvas for a chart, uses the available space."""
 
-    def __init__(self, figure, min_height):
+    def __init__(self, figure, min_width, min_height):
         super().__init__(figure)
         # The size hint of matplotlib is the current size, the size of the charts
         # would depend on the previous sizes of the window.
         self.size_hint = QSize(*self.get_width_height())
-        self.setMinimumHeight(min_height)
+        self.setMinimumSize(min_width, min_height)
 
     def sizeHint(self):
         return self.size_hint

@@ -27,7 +27,7 @@ from PySide6.QtWidgets import (
 import toolboxClass._Calibration
 import toolboxClass._Load
 from toolboxClass.export_functions import format_intrinsics
-from toolboxClass.miscTools.misc_tools import set_number
+from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 from toolboxClass.miscTools.scaling import automatic_scaling
 from toolboxClass.miscTools.settings import load_settings, open_settings
 from toolboxClass.miscTools.variables import Variable
@@ -651,7 +651,7 @@ def test_move_feature(app, examples, zoom):
     name = "chessboard_1280x720"
     app.start(name)
     app.add_files(*files(examples(name)[0], 0))
-    app.gui.tabControl[0].setCurrentIndex(1)
+    app.gui.tabs.setCurrentIndex(1)
     app.gui.act_move_feature.trigger()
     app.update()
     panel = app.gui.list_panel[0][1]
@@ -682,12 +682,12 @@ def test_original_tab_after_text_session(app):
     app.gui.modify_add_session_popup()
     app.gui.object_pattern = np.ones((4, 1, 3), np.float32)
     app.gui.add_session()
-    assert not app.gui.tabControl[0].isTabEnabled(0)
+    assert not app.gui.tabs.isTabEnabled(0)
     # a session without images is closed without asking
     app.gui.act_new.trigger()
     assert app.gui.label_msg and app.popup.isVisible()
     app.start(MONO)
-    assert app.gui.tabControl[0].isTabEnabled(0)
+    assert app.gui.tabs.isTabEnabled(0)
     assert not app.errors
 
 
@@ -724,7 +724,7 @@ def test_resize_window(app, examples, name):
         charts = [app.gui.bar[i][j] for i in range(2) for j in range(app.gui.n_cameras)]
         for j, camera in enumerate(ge.DATASETS[name].cameras):
             image = app.gui.img[j][0].deviceIndependentSize()
-            panel = app.gui.tabControl[j].currentWidget()
+            panel = app.gui.list_panel[j][0]
             width, height = panel.width(), panel.height()
             # as large as possible with the proportions of the original image
             assert image.width() / image.height() == pytest.approx(
@@ -737,7 +737,7 @@ def test_resize_window(app, examples, name):
             assert abs(2 * x + image.width() - width) <= 1
             assert abs(2 * y + image.height() - height) <= 1
         # everything is inside of the window
-        for widget in charts + [app.gui.tabControl[j] for j in range(app.gui.n_cameras)]:
+        for widget in (*charts, app.gui.tabs, app.gui.frm_results):
             corner = widget.mapTo(app.root, widget.rect().bottomRight())
             assert app.root.rect().contains(corner)
         return app.gui.img[0][0].height(), charts[0].width(), charts[0].height()
@@ -817,7 +817,7 @@ def test_resize_without_images(app):
     app.resize(1500, 950)
     app.gui.del_all()
     app.resize(1000, 700)
-    assert not app.gui.tabControl[1].isVisible()
+    assert not app.gui.list_panel[1][0].isVisible()
     assert not app.errors
 
 
@@ -833,27 +833,127 @@ def test_set_number(value, text):
 
 def test_layout_of_parameters(app, examples):
     app.start(STEREO)
-    frames = [*app.gui.frm_intrinsics, app.gui.frm_extrinsics]
-    empty_widths = [f.sizeHint().width() for f in frames]
+    results = app.gui.frm_results
+    width = results.minimumWidth()
     app.add_folders(*examples(STEREO))
     assert app.gui.n_total.get() == ge.N_IMAGES
     app.calibrate(k=3, r=5)
     app.update()
-    # the frames do not change their size when the results are shown
-    assert [f.sizeHint().width() for f in frames] == empty_widths
-    for frame, title in zip(frames, ("Camera 1", "Camera 2", "Camera 1 \u2192 camera 2")):
-        labels = frame.findChildren(QLabel)
-        assert labels[0].text() == title and labels[0].font().bold()
-        numbers = [w for w in labels if isinstance(w, VariableLabel)]
-        assert all(w.font().bold() for w in labels if "(px)" in w.text())
-        assert not any(w.font().bold() for w in numbers)
-        # aligned decimal points
-        assert all(w.alignment() & Qt.AlignmentFlag.AlignRight for w in numbers)
-        assert all(w.width() >= w.sizeHint().width() for w in labels)
-        assert "-" not in [w.text() for w in numbers]
+    labels = results.findChildren(QLabel)
+    numbers = [w for w in labels if isinstance(w, VariableLabel)]
+    # the size does not change when the results are shown
+    results.adjust_width()
+    assert results.minimumWidth() == width
+    # everything is shown, right aligned in its column
+    assert "-" not in [w.text() for w in numbers]
+    assert all(w.alignment() & Qt.AlignmentFlag.AlignRight for w in numbers)
+    assert all(w.width() >= w.sizeHint().width() for w in labels)
+    for w in labels:
+        assert w.mapTo(results, w.rect().topRight()).x() < results.viewport().width()
+    assert not any(w.font().bold() for w in numbers)
+    for title in ("Camera 1", "Camera 2", "Euler angles (\u00b0)", "Rotation matrix"):
+        assert next(w for w in labels if w.text() == title).font().bold()
     assert re.fullmatch(r"\d+\.\d{3}", app.gui.fx[0].get())
     assert re.fullmatch(r"-?\d+\.\d{3}", app.gui.T_text[0].get())
     assert re.fullmatch(r"-?\d\.\d{5}", app.gui.R_text[0][1].get())
+    assert not app.errors
+
+
+def test_parameters_of_one_camera(app, examples):
+    app.start(STEREO)
+    app.wait(0.1)
+    width = app.gui.frm_results.width()
+    app.gui.act_close.trigger()
+    app.gui.act_new.trigger()
+    app.start(MONO)
+    texts = [w.text() for w in app.gui.frm_results.findChildren(QLabel) if w.isVisible()]
+    assert "Camera 1" in texts and "Camera 2" not in texts
+    assert texts.count("Mean") == 1 and "Rotation matrix" not in texts
+    # the space is used by the images
+    assert app.gui.frm_results.width() < width - 50
+    assert not app.errors
+
+
+def rotation(x, y, z):
+    """Rotate first around the fixed x axis, then y, then z."""
+    rx, ry, rz = [cv2.Rodrigues(np.radians(a) * e)[0] for a, e in zip((x, y, z), np.eye(3))]
+    return rz @ ry @ rx
+
+
+@pytest.mark.parametrize(
+    "angles", [(0, 0, 0), (10, 0, 0), (0, -20, 0), (0, 0, 30), (12, -34, 56), (-170, 80, 179)]
+)
+def test_rotation_to_euler(angles):
+    assert np.allclose(rotation_to_euler(rotation(*angles)), angles)
+
+
+@pytest.mark.parametrize("y", [90, -90])
+def test_rotation_to_euler_gimbal_lock(y):
+    R = rotation(20, y, 35)
+    angles = rotation_to_euler(R)
+    # other angles for the same rotation
+    assert angles[2] == 0
+    assert np.allclose(rotation(*angles), R)
+
+
+def test_euler_angles(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    assert [v.get() for v in app.gui.euler_text] == ["-"] * 3
+    app.calibrate()
+    angles = [float(v.get()) for v in app.gui.euler_text]
+    assert np.allclose(rotation(*angles), app.gui.R_stereo, atol=1e-4)
+    # parallel cameras have valid angles and elements which are zero
+    app.gui.R_stereo = np.eye(3)
+    app.gui.updateCameraParametersGUI()
+    assert [v.get() for v in app.gui.euler_text] == ["0.000"] * 3
+    assert app.gui.R_text[0][1].get() == "0.00000"
+    assert not app.errors
+
+
+# views and areas
+
+
+def test_select_view(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    for i, action in enumerate(app.gui.act_views):
+        action.trigger()
+        app.update()
+        # the same view for both cameras
+        for panels in app.gui.list_panel:
+            assert [p.isVisible() for p in panels] == [i == k for k in range(5)]
+    app.gui.tabs.setCurrentIndex(1)
+    assert [a.isChecked() for a in app.gui.act_views] == [False, True, False, False, False]
+    # not available with one camera
+    app.gui.tabs.setCurrentIndex(4)
+    app.gui.del_all()
+    app.gui.act_new.trigger()
+    app.start(MONO)
+    assert not app.gui.act_views[4].isEnabled() and not app.gui.tabs.isTabEnabled(4)
+    assert app.gui.act_views[app.gui.tabs.currentIndex()].isChecked()
+    assert app.gui.tabs.currentIndex() != 4
+    assert not app.errors
+
+
+def test_hide_areas(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    app.resize(1300, 900)
+    gui = app.gui
+    for action, area in (
+        (gui.act_show_browser, gui.frm_browser),
+        (gui.act_show_results, gui.frm_results),
+        (gui.act_show_charts, gui.frm_charts),
+    ):
+        size = gui.panel_size[0]
+        action.trigger()
+        assert not area.isVisible()
+        # the image uses the space
+        app.wait_until(lambda: sum(gui.panel_size[0]) > sum(size))
+        action.trigger()
+        assert area.isVisible()
+        app.wait_until(lambda: gui.panel_size[0] == size)
     assert not app.errors
 
 
@@ -870,8 +970,8 @@ def show_hint(widget, x=2, y=2):
 
 def test_hints_of_frames(app):
     app.close_popup()
-    frame = app.gui.frm_intrinsics[0]
-    assert "first cameras intrinsics" in show_hint(frame)
+    frame = app.gui.frm_intrinsics
+    assert "of the intrinsics" in show_hint(frame)
     # the widgets inside of the frame show the same hint
     for label in frame.findChildren(QLabel):
         QToolTip.hideText()
@@ -1047,7 +1147,7 @@ def test_click_in_scaled_image(make_app, examples):
     app.add_files(*files(examples(name)[0], 0))
     # the window can be limited by a small screen
     app.resize(app.root.sizeHint().width(), app.root.sizeHint().height())
-    app.gui.tabControl[0].setCurrentIndex(1)
+    app.gui.tabs.setCurrentIndex(1)
     app.gui.act_move_feature.trigger()
     app.update()
     assert app.gui.img[0][1].width() > 600
@@ -1236,6 +1336,7 @@ def test_new_session_replaces_active_one(app, examples):
 def test_enabled_actions(app, examples):
     gui = app.gui
     always = {gui.act_new, gui.act_settings, gui.act_quit, gui.act_manual, gui.act_about}
+    always |= {gui.act_show_browser, gui.act_show_results, gui.act_show_charts, *gui.act_views}
 
     def enabled():
         return {a for a in all_actions(app) if a.isEnabled()} - always

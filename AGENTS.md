@@ -237,6 +237,7 @@ QLabel(self._("Settings calibration"))
 ### GUI Patterns
 - Create functions of the menus and the toolbar with `create_action()` in `_Actions.py`, each one
   needs a hint. `update_actions()` enables them depending on the session, do not do it elsewhere
+- Show results with `ParameterTable`, its numbers are linked to variables
 - Create popups with `layout = self.create_popup(title)` and show them with `self.show_popup()`
 - Close popups with `self.popup.close()`, their widgets exist until the next popup is created
 - Create buttons with `push_button()`, otherwise the enter key clicks the first one of a popup
@@ -280,6 +281,7 @@ VariableEntry(variable, INTEGER)
 - **Clustering calibration**: Run multiple calibrations on random subsets, average results
 - **Stereo calibration**: Uses `cv2.stereoCalibrate()` with resolution adjustment
 - **Mono calibration**: Uses `cv2.calibrateCamera()`
+- **Euler angles**: `rotation_to_euler()` in `miscTools/misc_tools.py`, R = Rz Ry Rx
 - **Quaternion averaging**: See `miscTools/quaternions.py`
 
 ## Contributing

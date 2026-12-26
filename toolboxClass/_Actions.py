@@ -2,7 +2,7 @@ import logging
 import os
 
 from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QAction, QDesktopServices, QIcon, QKeySequence, QPixmap
+from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolBar, QWidget
 
 from toolboxClass.miscTools.widgets import VariableComboBox, push_button
@@ -192,6 +192,7 @@ class Mixin:
             self._("Show the configured target."),
             icon="target",
         )
+        self.create_view_actions()
         # calibration
         self.act_run = self.create_action(
             self._("Run..."),
@@ -228,6 +229,69 @@ class Mixin:
             self.act_locate,
         ]
 
+    def create_view_actions(self):
+        """Function to create the actions to select a tab and to show or hide an area."""
+        self.views = [
+            (self._("Original"), self._("The original image is shown here.")),
+            (self._("Features"), self._("The detected calibration target is shown here.")),
+            (
+                self._("Cloud Map"),
+                self._(
+                    "The distribution of the features over all images are shown here. Dark "
+                    "blue areas mean that the target was never in this image region."
+                ),
+            ),
+            (
+                self._("Intrinsic"),
+                self._(
+                    "The detected calibration target is shown here. After the calibration, "
+                    "the target reprojection is drawn in additionally."
+                ),
+            ),
+            (
+                self._("Extrinsic"),
+                self._(
+                    "The detected calibration target is shown here. After the calibration, "
+                    "the target reprojection from the view of the other camera is drawn in "
+                    "additionally."
+                ),
+            ),
+        ]
+        group = QActionGroup(self.master)
+        self.act_views = []
+        for i, (name, hint) in enumerate(self.views):
+            action = self.create_action(
+                name,
+                lambda i=i: self.tabs.setCurrentIndex(i),
+                hint,
+                shortcuts=["Ctrl+%d" % (i + 1)],
+                checkable=True,
+            )
+            group.addAction(action)
+            self.act_views.append(action)
+        self.act_views[0].setChecked(True)
+
+        self.act_show_browser = self.create_action(
+            self._("Show Data Browser"),
+            lambda: self.frm_browser.setVisible(self.act_show_browser.isChecked()),
+            self._("Show or hide the list of the images."),
+            checkable=True,
+        )
+        self.act_show_results = self.create_action(
+            self._("Show Results"),
+            lambda: self.frm_results.setVisible(self.act_show_results.isChecked()),
+            self._("Show or hide the calculated parameters."),
+            checkable=True,
+        )
+        self.act_show_charts = self.create_action(
+            self._("Show Error Charts"),
+            lambda: self.frm_charts.setVisible(self.act_show_charts.isChecked()),
+            self._("Show or hide the charts of the reprojection errors."),
+            checkable=True,
+        )
+        for action in (self.act_show_browser, self.act_show_results, self.act_show_charts):
+            action.setChecked(True)
+
     def create_menus(self):
         """Function to create the menu bar, None is a separator."""
         self.menus = []
@@ -258,12 +322,18 @@ class Mixin:
             (
                 self._("&View"),
                 [
+                    *self.act_views,
+                    None,
                     self.act_zoom_more,
                     self.act_zoom_less,
                     self.act_zoom_reset,
                     None,
                     self.act_locate,
                     self.act_target,
+                    None,
+                    self.act_show_browser,
+                    self.act_show_results,
+                    self.act_show_charts,
                 ],
             ),
             (self._("&Calibration"), [self.act_run, self.act_options]),
@@ -346,6 +416,14 @@ class Mixin:
             action.setEnabled(session)
         for action in (*self.tools, self.act_remove, self.act_zoom_reset, self.act_run):
             action.setEnabled(images)
+        # sessions with text files have no images, one camera has no extrinsics
+        views = [True] * len(self.act_views)
+        if session:
+            views[0] = self._("Images") in self.pattern_load.get()
+            views[-1] = self.m_stereo
+        for i, (action, enabled) in enumerate(zip(self.act_views, views)):
+            action.setEnabled(enabled)
+            self.tabs.setTabEnabled(i, enabled)
         self.act_change_feature.setEnabled(self.act_move_feature.isChecked())
         self.act_export.setEnabled(self.can_export)
         self.act_export_all.setEnabled(self.can_export_all)

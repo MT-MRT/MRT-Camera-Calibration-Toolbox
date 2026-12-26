@@ -206,9 +206,6 @@ msgstr '/translation.txt'
 msgid '/samples'
 msgstr '/beispiele'
 
-msgid 'Mean RMS Reprojection Error is: %.5f'
-msgstr 'Mittlerer RMS Reprojektions Fehler: %.5f'
-
 msgid ' (Not Updated)'
 msgstr ' (Nicht aktualisiert)'
 
@@ -448,15 +445,6 @@ msgstr 'Export der Parameter jeder Einzelkalibrierung.'
 
 msgid 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
 msgstr 'Der Datei-Browser zeigt alle Bilddateien fuer die Kalibrierung. Das ausgewaehlte Bild wird rechts angezeigt.'
-
-msgid 'Mean results and the standard deviation of the first cameras intrinsics.'
-msgstr 'Gemittelte Ergebnisse sowie Standardabweichung der intrinischen Parameter der ersten Kamera.'
-
-msgid 'Mean results and the standard deviation of the stereo extrinsics.'
-msgstr 'Gemittelte Ergebnisse sowie Standardabweichung der extrinsischen Parameter.'
-
-msgid 'Mean results and the standard deviation of the second cameras intrinsics.'
-msgstr 'Gemittelte Ergebnisse sowie Standardabweichung der intrinischen Parameter der zweiten Kamera.'
 
 msgid 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
 msgstr 'RMS Diagramm ueber alle Bilder der ersten Kamera. Um ein Bild anzuzeigen, kann der Fehlerblock ausgewaehlt werden.'
@@ -760,3 +748,33 @@ msgstr '%d Bilder'
 
 msgid 'The manual can not be opened:\n%s'
 msgstr 'Das Handbuch kann nicht geoeffnet werden:\n%s'
+
+msgid 'Mean results and the standard deviation (SD) of the intrinsics.'
+msgstr 'Gemittelte Ergebnisse sowie Standardabweichung (SD) der intrinsischen Parameter.'
+
+msgid 'Euler angles (°)'
+msgstr 'Eulerwinkel (°)'
+
+msgid 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
+msgstr 'Gemittelte extrinsische Parameter, sie transformieren Punkte von Kamera 1 zu Kamera 2: X2 = R X1 + T.\nDie Eulerwinkel beschreiben dieselbe Rotation: zuerst um die feste x-Achse, dann y, dann z (R = Rz Ry Rx).'
+
+msgid 'Show Data Browser'
+msgstr 'Datei-Browser anzeigen'
+
+msgid 'Show or hide the list of the images.'
+msgstr 'Liste der Bilder ein- oder ausblenden.'
+
+msgid 'Show Results'
+msgstr 'Ergebnisse anzeigen'
+
+msgid 'Show or hide the calculated parameters.'
+msgstr 'Berechnete Parameter ein- oder ausblenden.'
+
+msgid 'Show Error Charts'
+msgstr 'Fehlerdiagramme anzeigen'
+
+msgid 'Show or hide the charts of the reprojection errors.'
+msgstr 'Diagramme der Reprojektionsfehler ein- oder ausblenden.'
+
+msgid ', mean %.3f'
+msgstr ', Mittel %.3f'

@@ -68,7 +68,7 @@ class Mixin:
         elif (
             self.paths[camera]
             and self.act_move_feature.isChecked()
-            and self.tabControl[camera].currentIndex() == 1
+            and self.tabs.currentIndex() == 1
         ):
             width = self.size[camera][1]
             height = self.size[camera][0]
@@ -135,10 +135,11 @@ class Mixin:
     def redraw_resized(self):
         """Function to draw the images in the new size of the panels, keeps the zoom."""
         new_size = list(self.panel_size)
-        for j, tabs in enumerate(self.tabControl):
+        for j in range(2):
             # the panels of the other tabs are not resized before they are shown
-            if tabs.isVisible():
-                size = tabs.currentWidget().size()
+            panel = self.list_panel[j][self.tabs.currentIndex()]
+            if panel.isVisible():
+                size = panel.size()
                 new_size[j] = (size.width(), size.height())
         if new_size == self.panel_size:
             return
@@ -409,19 +410,15 @@ class Mixin:
                     # create dashed line for RMS reprojection mean
                     if k == 0:
                         self.ax[k][j].axhline(y=m_error, color="k", linestyle="--", label="z")
-                        handles, _ = self.ax[k][j].get_legend_handles_labels()
-                        self.ax[k][j].legend(
-                            handles[0:1],
-                            [self._("Mean RMS Reprojection Error is: %.5f") % m_error],
-                            loc="lower center",
-                            prop={"size": self.ax[k][j].patches[0].get_width() * 11},
-                        )
+                    title = title_names[k]
+                    if k == 0:
+                        title += self._(", mean %.3f") % m_error
                     # inform about the not updated of the chart when applies
                     if self.update:
-                        self.ax[k][j].set_title(title_names[k], fontsize=10)
+                        self.ax[k][j].set_title(title, fontsize=10)
                     else:
                         self.ax[k][j].set_title(
-                            title_names[k] + self._(" (Not Updated)"), color="#9a1046", fontsize=10
+                            title + self._(" (Not Updated)"), color="#9a1046", fontsize=10
                         )
                 # for empty error data, only set the chart titles
                 else:

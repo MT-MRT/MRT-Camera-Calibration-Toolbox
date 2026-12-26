@@ -79,9 +79,19 @@ All functions are in the menus, the toolbar only contains the most frequent ones
 | --- | --- |
 | File | start and close a session, add images, export the results and features, settings |
 | Edit | move a feature, remove images |
-| View | zoom, find an image, show the target |
+| View | select the shown images, zoom, find an image, show the target, hide areas of the window |
 | Calibration | run the calibration and set its options |
 | Help | user manual and versions |
+
+The images of both cameras are shown side by side. The borders between the images, the charts and the results can be moved with the mouse.
+
+### Results
+
+The table on the right shows the mean and the standard deviation (SD) of the parameters. The standard deviation is only available when several groups of images are used.
+
+For two cameras, the rotation matrix `R` and the translation vector `T` transform a point from the coordinate system of camera 1 to camera 2: `X2 = R X1 + T`. The Euler angles are another description of the same rotation, in degrees. The rotations are done around the fixed axes, first `x`, then `y`, then `z`: `R = Rz(z) Ry(y) Rx(x)`. They are only shown as a reference, the exported files contain the rotation matrix.
+
+### Target
 
 The target of the active session can be checked at any time with `View > Show Target`. It shows the pattern type, the size and a drawing of the target.
 

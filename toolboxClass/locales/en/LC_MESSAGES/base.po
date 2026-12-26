@@ -209,9 +209,6 @@ msgstr '/translation.txt'
 msgid '/samples'
 msgstr '/samples'
 
-msgid 'Mean RMS Reprojection Error is: %.5f'
-msgstr 'Mean RMS Reprojection Error is: %.5f'
-
 msgid ' (Not Updated)'
 msgstr ' (Not Updated)'
 
@@ -442,15 +439,6 @@ msgstr 'Export the parameters of every subsample.'
 
 msgid 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
 msgstr 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
-
-msgid 'Mean results and the standard deviation of the first cameras intrinsics.'
-msgstr 'Mean results and the standard deviation of the first cameras intrinsics.'
-
-msgid 'Mean results and the standard deviation of the stereo extrinsics.'
-msgstr 'Mean results and the standard deviation of the stereo extrinsics.'
-
-msgid 'Mean results and the standard deviation of the second cameras intrinsics.'
-msgstr 'Mean results and the standard deviation of the second cameras intrinsics.'
 
 msgid 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
 msgstr 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
@@ -760,3 +748,33 @@ msgstr '%d images'
 
 msgid 'The manual can not be opened:\n%s'
 msgstr 'The manual can not be opened:\n%s'
+
+msgid 'Mean results and the standard deviation (SD) of the intrinsics.'
+msgstr 'Mean results and the standard deviation (SD) of the intrinsics.'
+
+msgid 'Euler angles (°)'
+msgstr 'Euler angles (°)'
+
+msgid 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
+msgstr 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
+
+msgid 'Show Data Browser'
+msgstr 'Show Data Browser'
+
+msgid 'Show or hide the list of the images.'
+msgstr 'Show or hide the list of the images.'
+
+msgid 'Show Results'
+msgstr 'Show Results'
+
+msgid 'Show or hide the calculated parameters.'
+msgstr 'Show or hide the calculated parameters.'
+
+msgid 'Show Error Charts'
+msgstr 'Show Error Charts'
+
+msgid 'Show or hide the charts of the reprojection errors.'
+msgstr 'Show or hide the charts of the reprojection errors.'
+
+msgid ', mean %.3f'
+msgstr ', mean %.3f'

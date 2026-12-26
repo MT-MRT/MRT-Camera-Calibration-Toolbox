@@ -66,7 +66,7 @@ chmod +x MRT-Camera-Calibration-Toolbox-*-linux-x64
 
 ### Source code
 
-You can download the source code and execute the toolbox [main.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/main.py) directly on your computer through the Linux or Windows terminal:
+You can download the source code and execute the toolbox [main.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/main/main.py) directly on your computer through the Linux or Windows terminal:
 
 ```bash
 cd path/to/your/toolbox
@@ -85,7 +85,7 @@ The size of the program is adapted to the screen, e.g. twice as large on a 4K sc
 
 Check this animation of a running example of the MRT Camera Calibration Toolbox. 
 
-![example](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/example_single_chessboard.gif)
+![example](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/main/docs/example_single_chessboard.gif)
 
 The dialog for a new session has four steps:
 
@@ -152,7 +152,7 @@ Images can also be used when they only show a part of the target, e.g. to get fe
 
 ## Documentation
 
-The [user manual](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf) describes the use of the toolbox, the underlying calculations and the file formats. It can also be opened with `Help > User Manual`.
+The [user manual](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/main/docs/UserManual.pdf) describes the use of the toolbox, the underlying calculations and the file formats. It can also be opened with `Help > User Manual`.
 
 The text of the manual is in `docs/UserManual.md`. After changing it or the interface run `make docs`. This creates the screenshots, the animation and the PDF, needs `uv` and the libraries of [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html), e.g. Pango.
 
@@ -287,7 +287,7 @@ Contributions are very welcome. Open a fresh issue to start a discussion around 
 
 ## Acknowledgments
 
-For [quaternions.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/toolboxClass/miscTools/quaternions.py) code based on: Christoph Hagen. "averaging quaternions". Available here: [https://github.com/christophhagen/averaging-quaternions](https://github.com/christophhagen/averaging-quaternions)
+For [quaternions.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/main/toolboxClass/miscTools/quaternions.py) code based on: Christoph Hagen. "averaging quaternions". Available here: [https://github.com/christophhagen/averaging-quaternions](https://github.com/christophhagen/averaging-quaternions)
 
 Toolbar icons obtain from: [https://www.iconfinder.com](https://www.iconfinder.com)
 
@@ -315,5 +315,5 @@ If you have any questions, please email Daniela Aguirre Salazar at daguirres@una
 [Visit us](https://www.uni-kassel.de/maschinenbau/institute/analyse-und-regelung-technischer-systeme/mess-und-regelungstechnik/startseite)
 
 <p align="center">
-  <a href="https://www.uni-kassel.de/maschinenbau/institute/analyse-und-regelung-technischer-systeme/mess-und-regelungstechnik/startseite"><img src="https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/MRT-Logo.png" alt="MRT" width="250"/>
+  <a href="https://www.uni-kassel.de/maschinenbau/institute/analyse-und-regelung-technischer-systeme/mess-und-regelungstechnik/startseite"><img src="https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/main/docs/MRT-Logo.png" alt="MRT" width="250"/>
 </p>

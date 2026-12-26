@@ -44,13 +44,21 @@ returns features as `(n, 2)`, see `to_opencv4_shape()` in `load_functions.py`.
 The tests use pytest. The GUI tests use the Qt platform `offscreen` and need no display,
 set e.g. `QT_QPA_PLATFORM=xcb` to see the windows. Use `QTest` for input by the user.
 
+- A change is ready to commit when `make test` passes, it only uses the default environment `.venv`.
+  Do not run other environments for it.
+- Run the full set with `make test_all_py_versions` only before a new version is pushed to GitHub,
+  that is after changing `toolboxClass/version.py`, or when the user asks for it.
+- `make test_versions` is a faster check of the oldest and newest versions, only when asked for:
+  Python 3.10 and 3.15, Ubuntu 22.04 and Debian 12.
+
 ```bash
-make test                           # all tests, several at the same time
+make test                           # default, all tests with .venv, several at the same time
 make test ARGS="-k stereo"          # some tests, ARGS is passed to pytest
 make test_py3.12                    # one Python version
 make test_distro_debian-13          # library versions of one Linux distribution
 make test_all_distros               # all versions in tests/distros/
-make test_all_py_versions           # all Python versions and all distributions
+make test_versions                  # the four most important versions in parallel
+make test_all_py_versions           # all Python versions and distributions, before a release
 
 # without make
 uv run --with-requirements requirements.txt --with pytest python -m pytest tests
@@ -331,4 +339,4 @@ VariableEntry(variable, INTEGER)
 - Document new features in `README.md` and `docs/UserManual.md`, then run `make docs`. It creates
   the screenshots, the animation and the PDF with `docs/create_docs.py`, do not edit them by hand
 - Ensure i18n strings are added to translation files and compiled
-- Run `ruff format`, `ruff check`, `ty check` and `make test` before finishing a change
+- Run `ruff format`, `ruff check`, `ty check` and `make test` before committing a change

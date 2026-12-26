@@ -147,6 +147,7 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | --- | --- |
 | `make test` | run all tests |
 | `make test ARGS="-k stereo"` | run some tests, `ARGS` is passed to `pytest` |
+| `make test_versions` | run all tests in parallel with the most important versions: Python 3.10 and 3.15, Ubuntu 22.04 and Debian 12 |
 | `make test_all_py_versions` | run all tests with Python 3.10 to 3.15 and with the versions of the Linux distributions |
 | `make test_all_distros` | run all tests only with the versions of the Linux distributions |
 | `make test_distro_debian-13` | run all tests with the versions of one distribution |
@@ -156,6 +157,8 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | `make create_venv` | create or repair the virtual environment `.venv` |
 
 `make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results are saved as `.venvs/<version>/test.log` or `.venvs/<distribution>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
+
+`make test` is the usual check of a change, `make test_all_py_versions` the one before publishing a new version. `make test_versions` is a faster check of the oldest and newest versions. It runs the four versions and several tests of each at the same time, use e.g. `MAIN_WORKERS=2` to change the number of tests or `MAIN_VERSIONS="test_py3.10 test_distro_debian-12"` to select other versions.
 
 `make test` runs several tests at the same time. Use e.g. `WORKERS=4` to change the number or `WORKERS=0` to run them one after another.
 

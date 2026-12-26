@@ -7,6 +7,13 @@ PY_VERSIONS ?= 3.10 3.11 3.12 3.13 3.14 3.15
 # Linux distributions for test_all_distros, the versions of Python and the
 # libraries are defined in tests/distros/<name>.txt
 DISTROS ?= $(sort $(patsubst tests/distros/%.txt,%,$(wildcard tests/distros/*.txt)))
+# environments for test_versions: oldest and newest Python, oldest libraries
+MAIN_VERSIONS ?= test_py3.10 test_py3.15 test_distro_ubuntu-22.04 test_distro_debian-12
+# number of tests running at the same time in each of these environments, 2 to 6
+# take the same time with 8 cores
+MAIN_WORKERS ?= 4
+# the same for all other targets with several environments
+ENV_WORKERS ?= 0
 # number of environments tested at the same time, two cores for each
 JOBS ?= $(shell echo $$((($$(getconf _NPROCESSORS_ONLN) + 1) / 2)))
 # number of tests running at the same time for make test, more were slower with
@@ -24,13 +31,15 @@ EXAMPLES = examples/.created
 # the tests run in parallel, more threads for each only make them slower
 THREADS = OPENCV_FOR_THREADS_NUM=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
-.PHONY: help run create_venv test create_examples docs test_all_py_versions test_all_distros
+.PHONY: help run create_venv test test_versions create_examples docs test_all_py_versions test_all_distros
 .DEFAULT_GOAL := help
 
 help:
 	@echo "make run                   start the toolbox"
 	@echo "make create_venv           create or repair the virtual environment ($(VENV))"
 	@echo "make test                  run the tests, e.g. make test ARGS=\"-k stereo\""
+	@echo "make test_versions         run the tests with the most important versions in parallel:"
+	@echo "                           $(patsubst test_%,%,$(MAIN_VERSIONS:test_distro_%=%))"
 	@echo "make create_examples       create the example images"
 	@echo "make docs                  create the images and the PDF of the user manual"
 	@echo "make test_all_py_versions  run the tests with Python $(PY_VERSIONS)"
@@ -74,13 +83,17 @@ $(EXAMPLES): tests/generate_examples.py | $(VENV)/.installed
 define run_tests
 	@echo "$(1): testing ..."
 	@$(THREADS) $(PY_VENVS)/$(1)/bin/python -m pytest tests \
+		-n $(ENV_WORKERS) --dist worksteal \
 		-o cache_dir=$(PY_VENVS)/$(1)/pytest_cache --basetemp=$(PY_VENVS)/$(1)/tmp $(ARGS) \
 		> $(PY_VENVS)/$(1)/test.log 2>&1 \
 		&& echo "$(1): $$(tail -n 1 $(PY_VENVS)/$(1)/test.log)" \
 		|| { cat $(PY_VENVS)/$(1)/test.log; echo "$(1): FAILED"; exit 1; }
 endef
 
-# -k: also test the other versions when one fails
+# All of them at the same time, -k: also test the other versions when one fails
+test_versions: $(EXAMPLES)
+	@$(MAKE) --no-print-directory -k -j $(words $(MAIN_VERSIONS)) ENV_WORKERS=$(MAIN_WORKERS) $(MAIN_VERSIONS)
+
 test_all_py_versions: $(EXAMPLES)
 	@$(MAKE) --no-print-directory -k -j $(JOBS) $(addprefix test_py,$(PY_VERSIONS)) $(addprefix test_distro_,$(DISTROS))
 
@@ -91,7 +104,7 @@ test_all_distros: $(EXAMPLES)
 test_py%: $(EXAMPLES)
 	@mkdir -p $(PY_VENVS)
 	@uv venv --quiet --allow-existing --python $* $(PY_VENVS)/$*
-	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r requirements.txt pytest
+	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r requirements.txt pytest pytest-xdist
 	$(call run_tests,$*)
 
 # e.g. make test_distro_debian-13
@@ -99,5 +112,5 @@ test_py%: $(EXAMPLES)
 test_distro_%: tests/distros/%.txt $(EXAMPLES)
 	@mkdir -p $(PY_VENVS)
 	@uv venv --quiet --allow-existing --python $$(sed -n 's/^# python //p' $<) $(PY_VENVS)/$*
-	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r $< pytest
+	@uv pip install --quiet --python $(PY_VENVS)/$*/bin/python -r $< pytest pytest-xdist
 	$(call run_tests,$*)

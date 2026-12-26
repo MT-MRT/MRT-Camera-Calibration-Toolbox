@@ -577,3 +577,15 @@ msgstr 'Nummer des Merkmals, das verschoben wird. Die neue Position im Bild ankl
 
 msgid 'Apply the new position of the feature.'
 msgstr 'Uebernimmt die neue Position des Merkmals.'
+
+msgid 'Detect from images'
+msgstr 'Aus Bildern erkennen'
+
+msgid 'Please select some images of the target'
+msgstr 'Waehle bitte einige Bilder des Targets'
+
+msgid 'No target detected'
+msgstr 'Kein Target erkannt'
+
+msgid 'Detected in {0} of {1} images, please check'
+msgstr 'In {0} von {1} Bildern erkannt, bitte pruefen'

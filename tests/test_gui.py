@@ -107,6 +107,68 @@ def test_preview_of_large_pattern(app, pattern, width, height):
     assert app.gui.c_pattern.find_withtag("grid_oval")
 
 
+def detect_pattern(app, *paths):
+    app.monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: tuple(map(str, paths)))
+    app.gui.add_session_popup()
+    app.root.update()
+    app.gui.feature_distance.set(12.5)
+    app.gui.btn_detect.invoke()
+    app.root.update()
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize(
+    "name", [MONO, "radon_1280x720", "asymmetric_640x480", "symmetric_800x600"]
+)
+def test_detect_pattern(make_app, examples, language, name):
+    app = make_app(language)
+    d = ge.DATASETS[name]
+    images = files(examples(name)[0], *range(ge.N_IMAGES))
+    detect_pattern(app, *images)
+    assert app.gui.pattern_type.get() == app.gui._(d.pattern)
+    assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (d.width, d.height)
+    # can not be detected, keep the entered value
+    assert app.gui.feature_distance.get() == 12.5
+    assert app.gui.btn_detect.cget("state") == "normal"
+    # the detected values can be used for the import
+    app.gui.add_session()
+    app.add_files(*images)
+    assert app.gui.n_total.get() == ge.N_IMAGES
+    assert not app.errors
+
+
+def test_detect_pattern_without_target(app, tmp_path):
+    cv2.imwrite(str(tmp_path / "gray.png"), np.full((480, 640), 128, np.uint8))
+    (tmp_path / "broken.png").write_bytes(b"no image")
+    detect_pattern(app, tmp_path / "gray.png", tmp_path / "broken.png")
+    assert app.gui.label_detect.cget("text") == "No target detected"
+    assert app.gui.pattern_type.get() == "Chessboard"
+    assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (9, 6)
+    assert not app.errors
+
+
+def test_detect_pattern_cancelled(app):
+    detect_pattern(app)
+    assert app.gui.label_detect.cget("text") == ""
+    assert app.gui.btn_detect.cget("state") == "normal"
+    assert not app.errors
+
+
+def test_popup_closed_during_detection(app, examples, monkeypatch):
+    monkeypatch.setattr(toolboxClass._Load, "detect_target", lambda im: ("Symmetric Grid", 7, 6))
+    images = files(examples(MONO)[0], 0, 1)
+    app.monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: tuple(images))
+    app.gui.add_session_popup()
+    app.root.update()
+    # is executed as soon as the detection updates the GUI
+    app.root.after(0, app.gui.popup.destroy)
+    app.gui.btn_detect.invoke()
+    app.root.update()
+    assert not app.gui.popup.winfo_exists()
+    assert app.gui.pattern_type.get() == "Chessboard"
+    assert not app.errors
+
+
 def popup_texts(app):
     return [str(w["text"]) for w in app.gui.popup.winfo_children() if w.winfo_class() == "Label"]
 

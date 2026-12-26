@@ -13,8 +13,12 @@ from toolboxClass.load_functions import (
     parse_extrinsics,
     parse_intrinsics,
 )
+from toolboxClass.target_functions import detect_target, most_common_target
 
 logging.basicConfig(level=logging.ERROR)
+
+# number of images used to detect the target, more only take longer
+MAX_DETECTION_IMAGES = 20
 
 
 class Mixin:
@@ -36,6 +40,57 @@ class Mixin:
                     text=self.load_files[0][0].rsplit("/", 1)[1], fg="black"
                 )
                 self.check_errors_and_plot(None)
+
+    def detect_pattern(self):
+        """Function to set pattern type, width and height from some images."""
+        file_names = filedialog.askopenfilenames(
+            parent=self.popup,
+            title=self._("Please select some images of the target"),
+            filetypes=[(self._("All image files"), ("*.jpg", "*.png"))],
+        )
+        if not file_names:
+            return
+        # use images from the whole selection
+        n = min(len(file_names), MAX_DETECTION_IMAGES)
+        file_names = [file_names[i * len(file_names) // n] for i in range(n)]
+
+        # the popup can be closed or opened again during the detection
+        button, label = self.btn_detect, self.label_detect
+        button.config(state="disabled")
+        targets = []
+        for i, file_name in enumerate(file_names):
+            label.config(
+                text=self._("Processing {0} of {1} images\n").format(i + 1, n).strip(), fg="black"
+            )
+            self.master.update()
+            if not button.winfo_exists():
+                return
+            im = cv2.imread(file_name, 0)
+            targets.append(None if im is None else detect_target(im))
+        button.config(state="normal")
+
+        target, n_found = most_common_target(targets)
+        if target is None:
+            label.config(text=self._("No target detected"), fg="red")
+            return
+        pattern_type, width, height = target
+        names = {
+            "Chessboard": self._("Chessboard"),
+            "Chessboard SB": self._("Chessboard SB"),
+            "Asymmetric Grid": self._("Asymmetric Grid"),
+            "Symmetric Grid": self._("Symmetric Grid"),
+        }
+        # The distance can not be detected. Keep the entered text, as changing
+        # the pattern type sets a default value.
+        distance = self.master.getvar(str(self.feature_distance))
+        self.pattern_type.set(names[pattern_type])
+        self.pattern_width.set(width)
+        self.pattern_height.set(height)
+        self.master.setvar(str(self.feature_distance), distance)
+        label.config(
+            text=self._("Detected in {0} of {1} images, please check").format(n_found, n),
+            fg="black",
+        )
 
     def get_file_names(self, typeof, title_dialog):
         """Function for getting new files, returns a list for each camera."""

@@ -67,6 +67,8 @@ Check this animation of a running example of the MRT Camera Calibration Toolbox.
 
 ![example](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/example_single_chessboard.gif)
 
+When adding a session, the button `Detect from images` sets the pattern type, width and height from some images of the target. Select several images, up to 20 of them are used and the most frequent result is taken. Check the result, as the target has to be completely visible in most of the images. The feature distance can not be detected and has to be entered. A few asymmetric grids can be described by two sizes, e.g. 14x5 and 10x7, in this case the wider one is set.
+
 The target of the active session can be checked at any time with the button ![target](icons/target.png) in the toolbar. It shows the pattern type, the size and a drawing of the target.
 
 ## Documentation
@@ -138,6 +140,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | --- | --- |
 | `tests/test_calibration.py` | calibration with calculated feature positions and order of the files, no images needed |
 | `tests/test_examples.py` | detection and calibration with the example images, compared with the true camera parameters |
+| `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | helpers to control the GUI in the tests |

@@ -56,6 +56,7 @@ xvfb-run -a uv run --with-requirements requirements.txt --with pytest python -m 
 | --- | --- |
 | `tests/test_calibration.py` | calibration with calculated feature positions, no images |
 | `tests/test_examples.py` | detection and calibration of the example images, compared with the true parameters |
+| `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | fixtures `examples`, `app` and `make_app`, class `App` controls the GUI |
@@ -111,6 +112,7 @@ toolboxClass/
   _Language.py      # Mixin for i18n with gettext
   calibration_functions.py  # Core calibration algorithms
   load_functions.py         # File loading utilities
+  target_functions.py       # Detection of the type and size of the target
   pattern_functions.py      # Pattern generation
   plot_functions.py         # Plotting utilities
   export_functions.py       # Export utilities

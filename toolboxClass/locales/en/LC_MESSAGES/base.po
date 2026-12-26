@@ -577,3 +577,15 @@ msgstr 'Number of the feature to move. Click on its new position in the image.'
 
 msgid 'Apply the new position of the feature.'
 msgstr 'Apply the new position of the feature.'
+
+msgid 'Detect from images'
+msgstr 'Detect from images'
+
+msgid 'Please select some images of the target'
+msgstr 'Please select some images of the target'
+
+msgid 'No target detected'
+msgstr 'No target detected'
+
+msgid 'Detected in {0} of {1} images, please check'
+msgstr 'Detected in {0} of {1} images, please check'

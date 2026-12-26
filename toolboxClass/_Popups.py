@@ -325,6 +325,10 @@ class Mixin:
         # ---------------------------------                           |
         # | Option Menu pattern type  |*| |                           |
         # ---------------------------------                           |
+        # ||     Detect from images      ||                           |
+        # ---------------------------------                           |
+        # | Label result of detection     |                           |
+        # ---------------------------------                           |
         # | Pattern width                 |                           |
         # ---------------------------------                           |
         # | *Text width*                  |                           |
@@ -353,36 +357,42 @@ class Mixin:
             self._("Asymmetric Grid"),
             self._("Symmetric Grid"),
         ).grid(row=1, column=0, sticky=tk.W + tk.E)
+        self.btn_detect = tk.Button(
+            self.m_frm[1], text=self._("Detect from images"), command=self.detect_pattern
+        )
+        self.btn_detect.grid(row=2, column=0, sticky=tk.W + tk.E)
+        self.label_detect = tk.Label(self.m_frm[1], font="TkDefaultFont 6")
+        self.label_detect.grid(row=3, column=0, sticky=tk.W)
         self.labelP = tk.Label(self.m_frm[1], text=self._("Pattern width ")).grid(
-            row=2, column=0, sticky=tk.W
+            row=4, column=0, sticky=tk.W
         )
         tk.Entry(
             self.m_frm[1], textvariable=self.pattern_width, validate="key", validatecommand=vcmd_int
-        ).grid(row=3, column=0, sticky=tk.W + tk.E)
+        ).grid(row=5, column=0, sticky=tk.W + tk.E)
 
         self.label_msg[0] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[0].grid(row=4, column=0, sticky=tk.W)
+        self.label_msg[0].grid(row=6, column=0, sticky=tk.W)
 
-        tk.Label(self.m_frm[1], text=self._("Pattern height ")).grid(row=5, column=0, sticky=tk.W)
+        tk.Label(self.m_frm[1], text=self._("Pattern height ")).grid(row=7, column=0, sticky=tk.W)
         tk.Entry(
             self.m_frm[1],
             textvariable=self.pattern_height,
             validate="key",
             validatecommand=vcmd_int,
-        ).grid(row=6, column=0, sticky=tk.W + tk.E)
+        ).grid(row=8, column=0, sticky=tk.W + tk.E)
 
         self.label_msg[1] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[1].grid(row=7, column=0, sticky=tk.W)
+        self.label_msg[1].grid(row=9, column=0, sticky=tk.W)
 
         tk.Label(self.m_frm[1], text=self._("Feature distance (mm) ")).grid(
-            row=8, column=0, sticky=tk.W
+            row=10, column=0, sticky=tk.W
         )
         tk.Entry(
             self.m_frm[1],
             textvariable=self.feature_distance,
             validate="key",
             validatecommand=vcmd_float,
-        ).grid(row=9, column=0, sticky=tk.W + tk.E)
+        ).grid(row=11, column=0, sticky=tk.W + tk.E)
 
         # struct Frame add session text (m_frm[2]) #
         # ---------------------------------
@@ -405,7 +415,7 @@ class Mixin:
 
         self.m_frm[2].grid_forget()
         self.label_msg[2] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[2].grid(row=10, column=0, sticky=tk.W)
+        self.label_msg[2].grid(row=12, column=0, sticky=tk.W)
 
         self.c_pattern = tk.Canvas(
             self.m_frm[1],
@@ -413,7 +423,7 @@ class Mixin:
             width=round(100 * self.scaling),
             bg="white",
         )
-        self.c_pattern.grid(row=0, column=1, rowspan=11)
+        self.c_pattern.grid(row=0, column=1, rowspan=13)
         tk.Label(self.m_frm[1], width=15).grid(row=1, column=1, sticky=tk.W)
         # self.c_pattern.bind('<Configure>', self.check_errors_and_plot)
 

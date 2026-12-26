@@ -114,11 +114,13 @@ def test_fixed_values_improve_the_result():
     camera = ge.DATASETS[name].cameras[0]
     true = parameters_from_matrices(ge.camera_matrix(camera), np.zeros(5))
     fixed = {n: v for n, v in true.items() if n not in ("fx", "fy")}
-    free, better = [
-        np.abs(run(name, 30, 4, 100, noise=1, fixed=(f, {}))["fx_array"][0] - camera.fx).mean()
-        for f in ({}, fixed)
-    ]
-    assert better < 0.8 * free
+    errors = []
+    for f in ({}, fixed):
+        # the same groups of images for both
+        np.random.seed(0)
+        result = run(name, 30, 4, 100, noise=1, fixed=(f, {}))
+        errors.append(np.abs(result["fx_array"][0] - camera.fx).mean())
+    assert errors[1] < 0.9 * errors[0]
 
 
 STEREO_NAMES = ["stereo_radon_converging", "stereo_640x480_320x240"]

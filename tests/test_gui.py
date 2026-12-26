@@ -15,6 +15,7 @@ from PySide6.QtGui import QDesktopServices, QHelpEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
+    QCheckBox,
     QComboBox,
     QFileDialog,
     QGraphicsEllipseItem,
@@ -936,6 +937,26 @@ def test_select_view(app, examples):
     assert not app.errors
 
 
+def test_height_of_images_and_charts(app):
+    app.close_popup()
+    splitter = app.gui.areas.widget(1)
+
+    def proportion():
+        upper, lower = splitter.sizes()
+        return upper / (upper + lower)
+
+    # also after the window was small
+    app.resize(200, 200)
+    app.resize(1200, 1400)
+    assert proportion() == pytest.approx(0.6, abs=0.02)
+    # the user moves the border
+    splitter.moveSplitter(round(splitter.height() * 0.4), 1)
+    assert proportion() == pytest.approx(0.4, abs=0.02)
+    app.resize(1200, 1600)
+    assert proportion() == pytest.approx(0.4, abs=0.02)
+    assert not app.errors
+
+
 def test_hide_areas(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], 0))
@@ -1196,6 +1217,7 @@ def test_select_file_type(app):
     for key, text in ((Qt.Key.Key_Down, True), (Qt.Key.Key_Up, False)):
         QTest.keyClick(combobox, key)
         assert app.gui.frm_text.isVisible() == text
+        assert app.gui.frm_image_size.isVisible() == text
         assert app.gui.frm_images.isVisible() != text
     assert not app.errors
 
@@ -1216,6 +1238,24 @@ def test_popup_closed_during_import(app, examples, monkeypatch):
     # the same as cancelling the import, the loaded images can be used
     assert app.gui.n_total.get() == app.gui.listbox.count() == 3
     assert app.gui.act_run.isEnabled()
+    assert not app.errors
+
+
+def test_options_in_both_dialogs(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(6)))
+    app.gui.act_options.trigger()
+    # the last ones fix k1, k2 and k3
+    app.popup.findChildren(QCheckBox)[-1].click()
+    app.close_popup()
+    button = app.open_calibration()
+    boxes = app.popup.findChildren(QCheckBox)
+    assert [b.isChecked() for b in boxes] == [False] * 6 + [True]
+    boxes[3].click()
+    assert app.gui.p_zero_tangent_distance.get()
+    button.click()
+    # p1, p2 and k3 are not calculated
+    assert [app.gui.dist_coefs[0][i][0] == 0 for i in range(5)] == [False, False, True, True, True]
     assert not app.errors
 
 

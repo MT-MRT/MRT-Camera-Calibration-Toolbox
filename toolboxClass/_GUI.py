@@ -19,6 +19,7 @@ from toolboxClass.miscTools.widgets import (
     ImageList,
     ImagePanel,
     ParameterTable,
+    ProportionalSplitter,
     VerticalScrollArea,
 )
 from toolboxClass.pattern_functions import (
@@ -34,6 +35,8 @@ DEFAULT_WIDTH = 320
 DEFAULT_HEIGHT = 240
 # smallest size of a chart without scaling
 MIN_CHART_SIZE = (270, 110)
+# part of the height used by the images, the other one is used by the charts
+IMAGE_PROPORTION = 0.6
 # width of the list of images without scaling
 BROWSER_WIDTH = 160
 # font size of the calculated parameters compared to other texts
@@ -499,17 +502,12 @@ class Mixin:
 
         # the user can move the borders between the areas,
         # only images and charts use the space of a larger window
-        center = QSplitter(Qt.Orientation.Vertical)
-        center.addWidget(self.tabs)
-        center.addWidget(self.frm_charts)
-        center.setStretchFactor(0, 2)
-        center.setStretchFactor(1, 1)
+        center = ProportionalSplitter(self.tabs, self.frm_charts, IMAGE_PROPORTION)
         self.areas = QSplitter(Qt.Orientation.Horizontal)
         for i, widget in enumerate((self.frm_browser, center, self.frm_results)):
             self.areas.addWidget(widget)
             self.areas.setStretchFactor(i, int(widget is center))
-        for splitter in (center, self.areas):
-            splitter.setChildrenCollapsible(False)
+        self.areas.setChildrenCollapsible(False)
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(4, 4, 4, 4)

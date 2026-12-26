@@ -27,6 +27,7 @@ from PySide6.QtWidgets import (
     QPushButton,
     QScrollArea,
     QSizePolicy,
+    QSplitter,
     QStyle,
     QWidget,
 )
@@ -273,6 +274,30 @@ class VerticalScrollArea(QScrollArea):
 
     def sizeHint(self):
         return QSize(self.minimumWidth(), self.content.sizeHint().height())
+
+
+class ProportionalSplitter(QSplitter):
+    """Two widgets above each other, they keep their proportion in a larger window."""
+
+    def __init__(self, upper, lower, proportion):
+        """Create the splitter, proportion is the part of the height for the upper widget."""
+        super().__init__(Qt.Orientation.Vertical)
+        self.proportion = proportion
+        self.addWidget(upper)
+        self.addWidget(lower)
+        self.setChildrenCollapsible(False)
+        self.splitterMoved.connect(self.save_proportion)
+
+    def save_proportion(self):
+        """Keep the proportion selected by the user."""
+        upper, lower = self.sizes()
+        self.proportion = upper / (upper + lower)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        # QSplitter would keep a widget small after the window was small
+        upper = round(self.height() * self.proportion)
+        self.setSizes([upper, self.height() - upper])
 
 
 class ImageList(QListWidget):

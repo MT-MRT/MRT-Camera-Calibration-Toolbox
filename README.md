@@ -80,7 +80,7 @@ All functions are in the menus, the toolbar only contains the most frequent ones
 | File | start and close a session, add images, export the results and features, settings |
 | Edit | move a feature, remove images |
 | View | select the shown images, zoom, find an image, show the target, hide areas of the window |
-| Calibration | run the calibration and set its options |
+| Calibration | run the calibration and set its options, they are also shown before each run |
 | Help | user manual and versions |
 
 The images of both cameras are shown side by side. The borders between the images, the charts and the results can be moved with the mouse.

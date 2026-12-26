@@ -56,6 +56,8 @@ class App:
         if self.gui.popup is not None:
             self.gui.popup.close()
         self.root.close()
+        # matplotlib draws charts later, this fails or crashes for deleted ones
+        self.update()
         self.root.deleteLater()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 

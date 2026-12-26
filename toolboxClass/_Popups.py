@@ -11,6 +11,7 @@ from PySide6.QtWidgets import (
     QApplication,
     QDialog,
     QGridLayout,
+    QGroupBox,
     QHBoxLayout,
     QLabel,
     QLayout,
@@ -136,9 +137,14 @@ class Mixin:
                 label.setText(text)
         return labels
 
-    def popup_configuration(self):
-        """Function to create popup for calibration settings button."""
-        layout = self.create_popup(self._("Settings calibration"))
+    def add_group(self, layout, title):
+        """Function to add a frame with a title, returns its vertical layout."""
+        group = QGroupBox(title)
+        layout.addWidget(group)
+        return QVBoxLayout(group)
+
+    def add_options(self, layout):
+        """Function to add the options of the calibration, both dialogs change the same ones."""
         grid = QGridLayout()
         layout.addLayout(grid)
         rows = [
@@ -155,6 +161,11 @@ class Mixin:
             grid.addWidget(QLabel(text), i, 0)
             if variable is not None:
                 grid.addWidget(VariableCheckBox(variable), i, 1)
+
+    def popup_configuration(self):
+        """Function to create popup for the options of the calibration."""
+        layout = self.create_popup(self._("Settings calibration"))
+        self.add_options(layout)
         layout.addWidget(push_button(self._("Exit"), self.popup.close))
         self.show_popup()
 
@@ -332,9 +343,10 @@ class Mixin:
         file_type.textActivated.connect(self.modify_add_session_popup)
         frm_layout.addWidget(file_type)
 
+        target = self.add_group(layout, self._("Target"))
         # parameters on the left and preview of the pattern on the right, only for images
         self.frm_images = QWidget()
-        layout.addWidget(self.frm_images)
+        target.addWidget(self.frm_images)
         columns = QHBoxLayout(self.frm_images)
         columns.setContentsMargins(0, 0, 0, 0)
         parameters = QVBoxLayout()
@@ -366,20 +378,25 @@ class Mixin:
         columns.addWidget(self.c_pattern)
 
         # only for text files
-        self.frm_text, frm_layout = self.add_frame(layout)
-        self.label_msg[3] = self.add_entry(frm_layout, self._("Image width "), self.image_width)
-        self.label_msg[4] = self.add_entry(frm_layout, self._("Image height "), self.image_height)
+        self.frm_text, frm_layout = self.add_frame(target)
         frm_layout.addWidget(push_button(self._("3D points of pattern (mm)"), self.load_3D_points))
         self.l_load_files[0] = self.add_message(frm_layout)
         self.frm_text.hide()
 
-        # always visible
-        frm_start, frm_layout = self.add_frame(layout)
+        cameras = self.add_group(layout, self._("Cameras"))
         row = QHBoxLayout()
-        frm_layout.addLayout(row)
+        cameras.addLayout(row)
         row.addWidget(QLabel(self._("Stereo mode?")))
         row.addWidget(VariableCheckBox(self.mode_stereo))
         row.addStretch(1)
+        # images have a known size, text files do not
+        self.frm_image_size, frm_layout = self.add_frame(cameras)
+        self.label_msg[3] = self.add_entry(frm_layout, self._("Image width "), self.image_width)
+        self.label_msg[4] = self.add_entry(frm_layout, self._("Image height "), self.image_height)
+        self.frm_image_size.hide()
+
+        # always visible
+        frm_start, frm_layout = self.add_frame(layout)
         self.l_error = IconLabel()
         frm_layout.addWidget(self.l_error)
         row = QHBoxLayout()
@@ -403,7 +420,9 @@ class Mixin:
                 "Examples for the parameterization are given in the documentation."
             ),
         )
-        self.add_hint(self.frm_text, self._("The width and height of the images must be entered."))
+        self.add_hint(
+            self.frm_image_size, self._("The width and height of the images must be entered.")
+        )
         self.add_hint(
             frm_start,
             self._("Setting whether stereo mode should be used. Starting a new session."),
@@ -425,6 +444,7 @@ class Mixin:
             self.image_height.set(320)
         self.frm_images.setVisible(not text)
         self.frm_text.setVisible(text)
+        self.frm_image_size.setVisible(text)
         self.check_errors_and_plot()
 
     def modify_play_popup(self, *args):
@@ -508,7 +528,14 @@ class Mixin:
 
     def play_popup(self):
         """Function to create popup for the calibration."""
-        layout = self.create_popup(self._("Camera Calibration"))
+        columns = QHBoxLayout()
+        self.create_popup(self._("Camera Calibration")).addLayout(columns)
+        layout = QVBoxLayout()
+        columns.addLayout(layout)
+        options = QVBoxLayout()
+        columns.addLayout(options)
+        self.add_options(self.add_group(options, self._("Options")))
+        options.addStretch(1)
 
         frm_method, frm_layout = self.add_frame(layout)
         frm_layout.addWidget(QLabel(self._("How to get camera parameters?")))

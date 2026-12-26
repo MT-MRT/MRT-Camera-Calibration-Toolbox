@@ -778,3 +778,12 @@ msgstr 'Diagramme der Reprojektionsfehler ein- oder ausblenden.'
 
 msgid ', mean %.3f'
 msgstr ', Mittel %.3f'
+
+msgid 'Target'
+msgstr 'Target'
+
+msgid 'Cameras'
+msgstr 'Kameras'
+
+msgid 'Options'
+msgstr 'Optionen'

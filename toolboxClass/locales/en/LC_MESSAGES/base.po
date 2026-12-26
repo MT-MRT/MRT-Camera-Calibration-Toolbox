@@ -778,3 +778,12 @@ msgstr 'Show or hide the charts of the reprojection errors.'
 
 msgid ', mean %.3f'
 msgstr ', mean %.3f'
+
+msgid 'Target'
+msgstr 'Target'
+
+msgid 'Cameras'
+msgstr 'Cameras'
+
+msgid 'Options'
+msgstr 'Options'

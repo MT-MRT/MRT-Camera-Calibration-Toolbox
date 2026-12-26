@@ -1787,7 +1787,8 @@ def test_shortcuts(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(4)))
     app.root.activateWindow()
-    app.update()
+    # shortcuts only work in the active window
+    app.wait_until(app.root.isActiveWindow)
     QTest.keyClick(app.gui.listbox, Qt.Key.Key_Down)
     assert app.gui.index.get() == 1
     QTest.keyClick(app.root, Qt.Key.Key_Delete)

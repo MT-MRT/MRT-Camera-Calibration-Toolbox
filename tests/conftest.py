@@ -57,7 +57,9 @@ class App:
             self.gui.popup.close()
         self.root.close()
         # matplotlib draws charts later, this fails or crashes for deleted ones
+        charts = [*sum(self.gui.bar, []), self.gui.scene.canvas]
         self.update()
+        self.wait_until(lambda: not any(c._draw_pending for c in charts))
         self.root.deleteLater()
         QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 

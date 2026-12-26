@@ -3,9 +3,10 @@ import os
 
 from matplotlib.figure import Figure
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QFont, QFontMetrics, QIcon, QKeySequence, QPixmap, QShortcut
 from PySide6.QtWidgets import (
     QApplication,
+    QFrame,
     QGridLayout,
     QHBoxLayout,
     QLabel,
@@ -42,6 +43,14 @@ MIN_CHART_HEIGHT = 110
 BROWSER_WIDTH = 160
 # font size of the calculated parameters compared to other texts
 PARAMETER_FONT = 0.85
+# font size of the titles above the parameters compared to the parameters
+TITLE_FONT = 1.2
+# space between sections of the parameters without scaling
+SECTION_SPACE = 6
+# reserves space for the parameters
+WIDEST_NUMBER = "-0000.000"
+# column of the standard deviations
+SD_COLUMN = 2
 # color of the standard deviations and the selected bars
 HIGHLIGHT = "#9a1046"
 # waiting time before the images are drawn in a new size, in ms
@@ -477,30 +486,66 @@ class Mixin:
             self.list_panel[j].append(panel)
             self.tabControl[j].addTab(panel, name)
 
-    def create_parameters(self, rows, hint):
+    def create_parameters(self, title, sections, hint):
         """Function to create a frame showing parameters.
 
         Args:
-            rows: Texts or variables of each row, a single one is a heading.
+            title: Cells of the first row, the title and the names of the columns.
+            sections: List of (heading, rows), separated by lines. The cells of
+                      the rows are names, variables or empty texts.
             hint: Text shown while the mouse is over the frame.
         """
-        frame = QWidget()
+        font = scaled_font(QApplication.font(), PARAMETER_FONT)
+        bold_font = QFont(font)
+        bold_font.setBold(True)
+        title_font = scaled_font(bold_font, TITLE_FONT)
+        right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        space = round(SECTION_SPACE * self.scaling)
+
+        frame = QFrame()
+        frame.setFrameShape(QFrame.Shape.StyledPanel)
         grid = QGridLayout()
-        for i, row in enumerate(rows):
-            for q, content in enumerate(row):
-                if isinstance(content, Variable):
-                    label = VariableLabel(content)
-                else:
-                    label = QLabel(content)
-                label.setFont(scaled_font(QApplication.font(), PARAMETER_FONT))
-                # standard deviations, but not their heading
-                if q == 2 and isinstance(content, Variable) and isinstance(row[0], str):
-                    label.setStyleSheet("color: %s;" % HIGHLIGHT)
-                span = 3 if len(row) == 1 else 1
-                grid.addWidget(label, i, q, 1, span, Qt.AlignmentFlag.AlignCenter)
+        grid.setHorizontalSpacing(space)
+        grid.setVerticalSpacing(2 * space // 3)
+
+        def add_text(text, row, column, font, *args):
+            label = QLabel(text)
+            label.setFont(font)
+            grid.addWidget(label, row, column, *args)
+            return label
+
+        n_columns = max(len(cells) for _, rows in sections for cells in rows)
+        add_text(title[0], 0, 0, title_font, 1, n_columns if len(title) == 1 else 1)
+        for q, name in enumerate(title[1:], 1):
+            label = add_text(name, 0, q, bold_font, right)
+            if q == SD_COLUMN:
+                label.setStyleSheet("color: %s;" % HIGHLIGHT)
+        i = 1
+        for heading, rows in sections:
+            line = QFrame()
+            line.setFrameShape(QFrame.Shape.HLine)
+            line.setFrameShadow(QFrame.Shadow.Sunken)
+            line.setFixedHeight(2 * space)
+            grid.addWidget(line, i, 0, 1, n_columns)
+            add_text(heading, i + 1, 0, bold_font, 1, n_columns)
+            i += 2
+            for cells in rows:
+                for q, content in enumerate(cells):
+                    if isinstance(content, Variable):
+                        label = VariableLabel(content)
+                        label.setFont(font)
+                        # same decimals and right aligned, to compare the numbers
+                        label.setAlignment(right)
+                        # keep the size of the frame when results are shown
+                        label.setMinimumWidth(QFontMetrics(font).horizontalAdvance(WIDEST_NUMBER))
+                        if q == SD_COLUMN and len(title) > SD_COLUMN:
+                            label.setStyleSheet("color: %s;" % HIGHLIGHT)
+                        grid.addWidget(label, i, q)
+                    elif content:
+                        add_text(content, i, q, font)
+                i += 1
         # keep the rows of the parameters together in a larger window
         layout = QVBoxLayout(frame)
-        layout.addStretch(1)
         layout.addLayout(grid)
         layout.addStretch(1)
         self.add_hint(frame, hint)
@@ -509,22 +554,43 @@ class Mixin:
     def create_intrinsics(self, j, hint):
         """Function to create the frame with the intrinsics of camera j."""
         return self.create_parameters(
+            [self._("Camera %d") % (j + 1), self._("Mean"), "SD"],
             [
-                [self._("CAMERA MATRIX")],
-                ["", "\u03bc", "SD"],
-                ["fx", self.fx[j], self.sd_fx[j]],
-                ["fy", self.fy[j], self.sd_fy[j]],
-                ["cx", self.cx[j], self.sd_cx[j]],
-                ["cy", self.cy[j], self.sd_cy[j]],
-                [self._("DISTORTION COEFFICIENTS")],
-                ["", "\u03bc", "SD"],
-                ["k1", self.k1[j], self.sd_k1[j]],
-                ["k2", self.k2[j], self.sd_k2[j]],
-                ["k3 (p1)", self.k3[j], self.sd_k3[j]],
-                ["k4 (p2)", self.k4[j], self.sd_k4[j]],
-                ["k5 (k3)", self.k5[j], self.sd_k5[j]],
-                [self._("REPROJECTION ERROR")],
-                ["RMS", self.rms_text[j]],
+                (
+                    self._("Camera matrix (px)"),
+                    [
+                        ["fx", self.fx[j], self.sd_fx[j]],
+                        ["fy", self.fy[j], self.sd_fy[j]],
+                        ["cx", self.cx[j], self.sd_cx[j]],
+                        ["cy", self.cy[j], self.sd_cy[j]],
+                    ],
+                ),
+                (
+                    self._("Distortion coefficients"),
+                    [
+                        ["k1", self.k1[j], self.sd_k1[j]],
+                        ["k2", self.k2[j], self.sd_k2[j]],
+                        ["k3 (p1)", self.k3[j], self.sd_k3[j]],
+                        ["k4 (p2)", self.k4[j], self.sd_k4[j]],
+                        ["k5 (k3)", self.k5[j], self.sd_k5[j]],
+                    ],
+                ),
+                (self._("Reprojection error (px)"), [["RMS", self.rms_text[j]]]),
+            ],
+            hint,
+        )
+
+    def create_extrinsics(self, hint):
+        """Function to create the frame with the pose between the cameras."""
+        return self.create_parameters(
+            [self._("Camera 1 \u2192 camera 2")],
+            [
+                (self._("Rotation matrix"), self.R_text),
+                (
+                    self._("Translation vector (mm)"),
+                    [[name, "", t] for name, t in zip("xyz", self.T_text)],
+                ),
+                (self._("Reprojection error (px)"), [["RMS", "", self.rms_text[2]]]),
             ],
             hint,
         )
@@ -607,16 +673,8 @@ class Mixin:
                 self._("Mean results and the standard deviation of the second cameras intrinsics."),
             ),
         ]
-        self.frm_extrinsics = self.create_parameters(
-            [
-                [self._("ROTATION MATRIX")],
-                *self.R_text,
-                [self._("TRANSLATIONAL VECTOR")],
-                *[[t] for t in self.T_text],
-                [self._("REPROJECTION ERROR")],
-                [self.rms_text[2]],
-            ],
-            self._("Mean results and the standard deviation of the stereo extrinsics."),
+        self.frm_extrinsics = self.create_extrinsics(
+            self._("Mean results and the standard deviation of the stereo extrinsics.")
         )
         self.create_charts()
 

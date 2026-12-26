@@ -27,7 +27,8 @@ def set_number(variable, value, decimals=5):
     if value == 0 or value is None:
         variable.set("-")
     else:
-        variable.set(str(round(value, decimals)))
+        # always the same number of decimals, never 9e-05
+        variable.set("%.*f" % (decimals, value))
 
 
 def get_indices_to_average(rms, percentile=75):

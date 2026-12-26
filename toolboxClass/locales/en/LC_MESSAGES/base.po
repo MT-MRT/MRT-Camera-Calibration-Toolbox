@@ -29,8 +29,8 @@ msgstr 'Intrinsic'
 msgid 'Extrinsic'
 msgstr 'Extrinsic'
 
-msgid 'DISTORTION COEFFICIENTS'
-msgstr 'DISTORTION COEFFICIENTS'
+msgid 'Distortion coefficients'
+msgstr 'Distortion coefficients'
 
 msgid 'R parameter must be greater than two'
 msgstr 'R parameter must be greater than two'
@@ -104,17 +104,17 @@ msgstr 'Adding image files of a folder.'
 msgid 'Data Browser'
 msgstr 'Data Browser'
 
-msgid 'CAMERA MATRIX'
-msgstr 'CAMERA MATRIX'
+msgid 'Camera matrix (px)'
+msgstr 'Camera matrix (px)'
 
-msgid 'REPROJECTION ERROR'
-msgstr 'REPROJECTION ERROR'
+msgid 'Reprojection error (px)'
+msgstr 'Reprojection error (px)'
 
-msgid 'ROTATION MATRIX'
-msgstr 'ROTATION MATRIX'
+msgid 'Rotation matrix'
+msgstr 'Rotation matrix'
 
-msgid 'TRANSLATIONAL VECTOR'
-msgstr 'TRANSLATIONAL VECTOR'
+msgid 'Translation vector (mm)'
+msgstr 'Translation vector (mm)'
 
 msgid 'Images'
 msgstr 'Images'
@@ -589,3 +589,12 @@ msgstr 'No target detected'
 
 msgid 'Detected in {0} of {1} images, please check'
 msgstr 'Detected in {0} of {1} images, please check'
+
+msgid 'Camera %d'
+msgstr 'Camera %d'
+
+msgid 'Mean'
+msgstr 'Mean'
+
+msgid 'Camera 1 → camera 2'
+msgstr 'Camera 1 → camera 2'

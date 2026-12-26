@@ -1,6 +1,7 @@
 """Tests of the complete application, the windows are not shown."""
 
 import os
+import re
 import shutil
 import warnings
 
@@ -26,8 +27,10 @@ from PySide6.QtWidgets import (
 import toolboxClass._Calibration
 import toolboxClass._Load
 from toolboxClass.export_functions import format_intrinsics
+from toolboxClass.miscTools.misc_tools import set_number
 from toolboxClass.miscTools.scaling import automatic_scaling
-from toolboxClass.miscTools.widgets import PatternCanvas
+from toolboxClass.miscTools.variables import Variable
+from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
 
 MONO = "chessboard_640x480"
 STEREO = "stereo_640x480_320x240"
@@ -817,6 +820,42 @@ def test_resize_without_images(app):
     app.gui.del_all()
     app.resize(1000, 700)
     assert not app.gui.tabControl[1].isVisible()
+    assert not app.errors
+
+
+# calculated parameters
+
+
+@pytest.mark.parametrize("value, text", [(9e-5, "0.00009"), (-0.0203, "-0.02030"), (0, "-")])
+def test_set_number(value, text):
+    variable = Variable()
+    set_number(variable, value)
+    assert variable.get() == text
+
+
+def test_layout_of_parameters(app, examples):
+    app.start(STEREO)
+    frames = [*app.gui.frm_intrinsics, app.gui.frm_extrinsics]
+    empty_widths = [f.sizeHint().width() for f in frames]
+    app.add_folders(*examples(STEREO))
+    assert app.gui.n_total.get() == ge.N_IMAGES
+    app.calibrate(k=3, r=5)
+    app.update()
+    # the frames do not change their size when the results are shown
+    assert [f.sizeHint().width() for f in frames] == empty_widths
+    for frame, title in zip(frames, ("Camera 1", "Camera 2", "Camera 1 \u2192 camera 2")):
+        labels = frame.findChildren(QLabel)
+        assert labels[0].text() == title and labels[0].font().bold()
+        numbers = [w for w in labels if isinstance(w, VariableLabel)]
+        assert all(w.font().bold() for w in labels if "(px)" in w.text())
+        assert not any(w.font().bold() for w in numbers)
+        # aligned decimal points
+        assert all(w.alignment() & Qt.AlignmentFlag.AlignRight for w in numbers)
+        assert all(w.width() >= w.sizeHint().width() for w in labels)
+        assert "-" not in [w.text() for w in numbers]
+    assert re.fullmatch(r"\d+\.\d{3}", app.gui.fx[0].get())
+    assert re.fullmatch(r"-?\d+\.\d{3}", app.gui.T_text[0].get())
+    assert re.fullmatch(r"-?\d\.\d{5}", app.gui.R_text[0][1].get())
     assert not app.errors
 
 

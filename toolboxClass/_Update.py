@@ -4,6 +4,10 @@ from toolboxClass.miscTools.misc_tools import set_number
 
 logging.basicConfig(level=logging.ERROR)
 
+# shown decimals of the camera matrix and the translation
+PIXEL_DECIMALS = 3
+LENGTH_DECIMALS = 3
+
 
 class Mixin:
     def updateSelection(self):
@@ -40,14 +44,14 @@ class Mixin:
             r_cameras1 = self.n_cameras
             r_cameras2 = int(self.m_stereo) * 3
         for j in range(r_cameras1):
-            set_number(self.fx[j], self.camera_matrix[j][0][0])
-            set_number(self.fy[j], self.camera_matrix[j][1][1])
-            set_number(self.cx[j], self.camera_matrix[j][0][2])
-            set_number(self.cy[j], self.camera_matrix[j][1][2])
-            set_number(self.sd_fx[j], self.dev_camera_matrix[j][0][0])
-            set_number(self.sd_fy[j], self.dev_camera_matrix[j][1][1])
-            set_number(self.sd_cx[j], self.dev_camera_matrix[j][0][2])
-            set_number(self.sd_cy[j], self.dev_camera_matrix[j][1][2])
+            set_number(self.fx[j], self.camera_matrix[j][0][0], PIXEL_DECIMALS)
+            set_number(self.fy[j], self.camera_matrix[j][1][1], PIXEL_DECIMALS)
+            set_number(self.cx[j], self.camera_matrix[j][0][2], PIXEL_DECIMALS)
+            set_number(self.cy[j], self.camera_matrix[j][1][2], PIXEL_DECIMALS)
+            set_number(self.sd_fx[j], self.dev_camera_matrix[j][0][0], PIXEL_DECIMALS)
+            set_number(self.sd_fy[j], self.dev_camera_matrix[j][1][1], PIXEL_DECIMALS)
+            set_number(self.sd_cx[j], self.dev_camera_matrix[j][0][2], PIXEL_DECIMALS)
+            set_number(self.sd_cy[j], self.dev_camera_matrix[j][1][2], PIXEL_DECIMALS)
             set_number(self.k1[j], self.dist_coefs[j][0][0])
             set_number(self.k2[j], self.dist_coefs[j][1][0])
             set_number(self.k3[j], self.dist_coefs[j][2][0])
@@ -62,6 +66,6 @@ class Mixin:
         for j in range(r_cameras2):
             if j == 2:
                 set_number(self.rms_text[j], self.rms[j])
-            set_number(self.T_text[j], self.T_stereo[j][0])
+            set_number(self.T_text[j], self.T_stereo[j][0], LENGTH_DECIMALS)
             for i in range(3):
                 set_number(self.R_text[i][j], self.R_stereo[i][j])

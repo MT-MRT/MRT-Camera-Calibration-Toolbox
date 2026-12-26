@@ -202,6 +202,22 @@ def draw_targets():
     save(combine(images, 4), "targets")
 
 
+def draw_report(gui):
+    """Draw the first pages of the calibration report."""
+    import numpy as np
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+    from PIL import Image, ImageOps
+
+    images = []
+    for page in gui.create_report().pages[:3]:
+        page.set_dpi(100)
+        canvas = FigureCanvasAgg(page)
+        canvas.draw()
+        image = Image.fromarray(np.asarray(canvas.buffer_rgba())).convert("RGB")
+        images.append(ImageOps.expand(image, 1, "#808080"))
+    save(combine(images, 3), "report")
+
+
 def create_images():
     """Create all screenshots of the manual."""
     os.makedirs(IMAGES, exist_ok=True)
@@ -227,6 +243,7 @@ def create_images():
         demo.show(tab)
         tabs.append(demo.grab(gui.tabs))
     save(combine(tabs, 2), "tabs")
+    draw_report(gui)
     # fixed parameters of the first camera and one of the second camera
     gui.act_run.trigger()
     for name, value in (("fx", "700"), ("fy", "700"), ("cx", "324.5"), ("cy", "236.5")):

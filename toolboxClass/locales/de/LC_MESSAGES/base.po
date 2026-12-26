@@ -898,3 +898,282 @@ msgstr 'Feste intrinsische Parameter'
 
 msgid 'fixed: not changed by the calibration'
 msgstr 'fest: nicht durch die Kalibrierung geaendert'
+
+msgid 'Fix k1'
+msgstr 'k1 festlegen'
+
+msgid 'Fix k2'
+msgstr 'k2 festlegen'
+
+msgid 'Fix k3'
+msgstr 'k3 festlegen'
+
+msgid 'Calibration Report...'
+msgstr 'Kalibrierbericht...'
+
+msgid 'Export a report with all results and charts as PDF.'
+msgstr 'Einen Bericht mit allen Ergebnissen und Diagrammen als PDF exportieren.'
+
+msgid 'Calibration Report'
+msgstr 'Kalibrierbericht'
+
+msgid 'Error: distance between a detected feature and its calculated position.'
+msgstr 'Fehler: Abstand zwischen einem erkannten Merkmal und seiner berechneten Position.'
+
+msgid 'Dotted: field of view of camera 1 at the distance of the marker. The numbers are the images.'
+msgstr 'Gepunktet: Sichtfeld von Kamera 1 im Abstand der Markierung. Die Zahlen sind die Bilder.'
+
+msgid 'Each point is the result of one averaged group, as difference to the mean except for the RMS error. A large variation means that the result depends on the selected images.'
+msgstr 'Jeder Punkt ist das Ergebnis einer gemittelten Gruppe, ausser beim RMS-Fehler als Differenz zum Mittelwert. Eine grosse Streuung bedeutet, dass das Ergebnis von den gewaehlten Bildern abhaengt.'
+
+msgid 'calibration_report'
+msgstr 'kalibrierbericht'
+
+msgid 'PDF files'
+msgstr 'PDF-Dateien'
+
+msgid 'Calibration report'
+msgstr 'Kalibrierbericht'
+
+msgid 'Summary'
+msgstr 'Zusammenfassung'
+
+msgid 'Image fields: the image is divided into 10 x 10 fields, those without features are not covered by the calibration.'
+msgstr 'Bildfelder: das Bild ist in 10 x 10 Felder geteilt, Felder ohne Merkmale sind nicht durch die Kalibrierung abgedeckt.'
+
+msgid 'Intrinsic parameters'
+msgstr 'Intrinsische Parameter'
+
+msgid 'SD: standard deviation of the groups, only available for several groups.'
+msgstr 'SD: Standardabweichung der Gruppen, nur bei mehreren Gruppen vorhanden.'
+
+msgid 'Principal point from the center (x / y)'
+msgstr 'Hauptpunkt ab der Bildmitte (x / y)'
+
+msgid 'Extrinsic parameters'
+msgstr 'Extrinsische Parameter'
+
+msgid 'Transformation from camera 1 to camera 2: X2 = R X1 + T'
+msgstr 'Transformation von Kamera 1 zu Kamera 2: X2 = R X1 + T'
+
+msgid 'Order of the Euler angles: R = Rz(z) Ry(y) Rx(x)'
+msgstr 'Reihenfolge der Eulerwinkel: R = Rz(z) Ry(y) Rx(x)'
+
+msgid 'Reprojection errors'
+msgstr 'Reprojektionsfehler'
+
+msgid 'Dashed: RMS error of all images. Red: more than twice the median.'
+msgstr 'Gestrichelt: RMS-Fehler aller Bilder. Rot: mehr als doppelt so gross wie der Median.'
+
+msgid 'The errors of a good calibration are random and around zero. Similar arrows in a part of the image are systematic errors, e.g. a distortion which is not described by the parameters.'
+msgstr 'Die Fehler einer guten Kalibrierung sind zufaellig und um null verteilt. Aehnliche Pfeile in einem Teil des Bildes sind systematische Fehler, z.B. eine Verzeichnung, die von den Parametern nicht beschrieben wird.'
+
+msgid 'Image coverage and lens distortion'
+msgstr 'Bildabdeckung und Verzeichnung'
+
+msgid 'Positions of the cameras and targets'
+msgstr 'Positionen der Kameras und Targets'
+
+msgid 'Results of the groups'
+msgstr 'Ergebnisse der Gruppen'
+
+msgid 'No.'
+msgstr 'Nr.'
+
+msgid 'File'
+msgstr 'Datei'
+
+msgid 'Distance (m)'
+msgstr 'Abstand (m)'
+
+msgid 'Tilt'
+msgstr 'Neigung'
+
+msgid 'Images with the smallest and largest error'
+msgstr 'Bilder mit dem kleinsten und groessten Fehler'
+
+msgid 'Circles: detected features, crosses: calculated positions.'
+msgstr 'Kreise: erkannte Merkmale, Kreuze: berechnete Positionen.'
+
+msgid 'Values for OpenCV'
+msgstr 'Werte fuer OpenCV'
+
+msgid 'Distortion coefficients in the order k1, k2, p1, p2, k3.'
+msgstr 'Verzeichnungskoeffizienten in der Reihenfolge k1, k2, p1, p2, k3.'
+
+msgid 'The report can not be saved:\n%s'
+msgstr 'Der Bericht kann nicht gespeichert werden:\n%s'
+
+msgid 'Open'
+msgstr 'Oeffnen'
+
+msgid 'Close'
+msgstr 'Schliessen'
+
+msgid 'The images or features were changed after this calibration. The parameters belong to the previous state, calibrate again to update them.'
+msgstr 'Die Bilder oder Merkmale wurden nach dieser Kalibrierung geaendert. Die Parameter gehoeren zum vorherigen Stand, fuer aktuelle Werte erneut kalibrieren.'
+
+msgid 'one group with %d images'
+msgstr 'eine Gruppe mit %d Bildern'
+
+msgid 'parameters loaded from file'
+msgstr 'Parameter aus Datei geladen'
+
+msgid 'Calibrated'
+msgstr 'Kalibriert'
+
+msgid 'Report created'
+msgstr 'Bericht erstellt'
+
+msgid 'Images per camera'
+msgstr 'Bilder pro Kamera'
+
+msgid 'Method'
+msgstr 'Methode'
+
+msgid 'Distance of the targets'
+msgstr 'Abstand der Targets'
+
+msgid 'Tilt of the targets'
+msgstr 'Neigung der Targets'
+
+msgid 'Image size'
+msgstr 'Bildgroesse'
+
+msgid 'RMS error'
+msgstr 'RMS-Fehler'
+
+msgid 'Median error'
+msgstr 'Median des Fehlers'
+
+msgid '95 % of the errors below'
+msgstr '95 % der Fehler unter'
+
+msgid 'Largest error'
+msgstr 'Groesster Fehler'
+
+msgid 'Number of features'
+msgstr 'Anzahl der Merkmale'
+
+msgid 'Image fields with features'
+msgstr 'Bildfelder mit Merkmalen'
+
+msgid 'Field of view'
+msgstr 'Sichtfeld'
+
+msgid 'Largest distortion'
+msgstr 'Groesste Verzeichnung'
+
+msgid 'It is calculated with the position of the target seen by the other camera.'
+msgstr 'Er wird mit der von der anderen Kamera gesehenen Position des Targets berechnet.'
+
+msgid 'SD'
+msgstr 'SD'
+
+msgid 'Fixed parameters were not changed by the calibration.'
+msgstr 'Feste Parameter wurden durch die Kalibrierung nicht geaendert.'
+
+msgid 'Camera distance |T| (mm)'
+msgstr 'Kameraabstand |T| (mm)'
+
+msgid 'Euler angle %s (degrees)'
+msgstr 'Eulerwinkel %s (Grad)'
+
+msgid 'RMS error of each image'
+msgstr 'RMS-Fehler jedes Bildes'
+
+msgid 'Image'
+msgstr 'Bild'
+
+msgid 'Errors in x and y'
+msgstr 'Fehler in x und y'
+
+msgid 'x (pixels)'
+msgstr 'x (Pixel)'
+
+msgid 'y (pixels)'
+msgstr 'y (Pixel)'
+
+msgid 'Distribution of the errors'
+msgstr 'Verteilung der Fehler'
+
+msgid 'Error (pixels)'
+msgstr 'Fehler (Pixel)'
+
+msgid 'Mean error by region'
+msgstr 'Mittlerer Fehler je Bereich'
+
+msgid 'Displacement by the distortion (pixels)'
+msgstr 'Verschiebung durch die Verzeichnung (Pixel)'
+
+msgid 'Filled targets are calculated with camera 1, outlines with camera 2. For a good calibration they are at the same place.'
+msgstr 'Gefuellte Targets sind mit Kamera 1 berechnet, Umrisse mit Kamera 2. Bei einer guten Kalibrierung sind sie an derselben Stelle.'
+
+msgid 'Blue: camera 1, orange: camera 2.'
+msgstr 'Blau: Kamera 1, orange: Kamera 2.'
+
+msgid 'Group'
+msgstr 'Gruppe'
+
+msgid 'File 2'
+msgstr 'Datei 2'
+
+msgid 'RMS 1'
+msgstr 'RMS 1'
+
+msgid 'RMS 2'
+msgstr 'RMS 2'
+
+msgid 'Own 1'
+msgstr 'Eigen 1'
+
+msgid 'Own 2'
+msgstr 'Eigen 2'
+
+msgid 'RMS (px)'
+msgstr 'RMS (px)'
+
+msgid 'RMS: error in pixels with the position of the target seen by the other camera. Own: error with the position seen by the same camera, without the transformation between the cameras.'
+msgstr 'RMS: Fehler in Pixeln mit der von der anderen Kamera gesehenen Position des Targets. Eigen: Fehler mit der von derselben Kamera gesehenen Position, ohne die Transformation zwischen den Kameras.'
+
+msgid 'Created with: %s'
+msgstr 'Erstellt mit: %s'
+
+msgid 'The report was saved:\n%s'
+msgstr 'Der Bericht wurde gespeichert:\n%s'
+
+msgid 'mean of %d groups with %d images each'
+msgstr 'Mittelwert von %d Gruppen mit je %d Bildern'
+
+msgid 'none'
+msgstr 'keine'
+
+msgid 'RMS error of both cameras'
+msgstr 'RMS-Fehler beider Kameras'
+
+msgid 'Camera distance'
+msgstr 'Kameraabstand'
+
+msgid 'Mean difference of the targets'
+msgstr 'Mittlere Abweichung der Targets'
+
+msgid 'Rotation matrix R'
+msgstr 'Rotationsmatrix R'
+
+msgid 'longest arrow: %.3f pixels'
+msgstr 'laengster Pfeil: %.3f Pixel'
+
+msgid 'Features of all images'
+msgstr 'Merkmale aller Bilder'
+
+msgid 'image %d, RMS %.3f px'
+msgstr 'Bild %d, RMS %.3f px'
+
+msgid 'The report can not be opened:\n%s'
+msgstr 'Der Bericht kann nicht geoeffnet werden:\n%s'
+
+msgid '%s: the error of these images is more than twice the median: %s'
+msgstr '%s: der Fehler dieser Bilder ist mehr als doppelt so gross wie der Median: %s'
+
+msgid '%.3f mm between both cameras'
+msgstr '%.3f mm zwischen beiden Kameras'

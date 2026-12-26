@@ -134,6 +134,8 @@ class Mixin:
         self.samples = None
         # paths of the images used for these calibrations
         self.samples_paths = [[], []]
+        # settings of the calibration with the current results
+        self.calibration_info = None
         # coordinates variable for moving features
         self.new_coord_feature = [[], []]
         # the fixed values belong to the cameras of a session

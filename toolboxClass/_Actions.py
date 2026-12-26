@@ -155,6 +155,12 @@ class Mixin:
             self._("Export the parameters of every subsample."),
             icon="exportall",
         )
+        self.act_export_report = self.create_action(
+            self._("Calibration Report..."),
+            self.export_report,
+            self._("Export a report with all results and charts as PDF."),
+            shortcuts=["Ctrl+R"],
+        )
         self.act_export_features = self.create_action(
             self._("Features..."),
             self.export_features,
@@ -372,7 +378,12 @@ class Mixin:
                     None,
                     (
                         self._("Export"),
-                        [self.act_export, self.act_export_all, self.act_export_features],
+                        [
+                            self.act_export_report,
+                            self.act_export,
+                            self.act_export_all,
+                            self.act_export_features,
+                        ],
                     ),
                     None,
                     self.act_close,
@@ -495,6 +506,8 @@ class Mixin:
         self.act_change_feature.setEnabled(self.act_move_feature.isChecked())
         self.act_export.setEnabled(self.can_export)
         self.act_export_all.setEnabled(self.can_export_all)
+        # needs an image with results, all of them can be removed or replaced
+        self.act_export_report.setEnabled(images and self.can_export and bool(self.r_error[0]))
         self.update_status()
 
     def enable_export(self, mean, all_subsamples):
@@ -503,20 +516,23 @@ class Mixin:
         self.can_export_all = all_subsamples
         self.update_actions()
 
-    def update_status(self):
-        """Function to describe the active session in the status bar."""
-        if self.n_cameras == 0:
-            self.label_session.setText(self._("No session"))
-            return
+    def describe_target(self):
+        """Function to return the type and size of the target as text."""
         if self._("Images") in self.pattern_load.get():
-            target = "%s %dx%d, %g mm" % (
+            return "%s %dx%d, %g mm" % (
                 self.pattern_type.get(),
                 self.p_width,
                 self.p_height,
                 self.f_distance,
             )
-        else:
-            target = self._("%d 3D points") % len(self.object_pattern)
+        return self._("%d 3D points") % len(self.object_pattern)
+
+    def update_status(self):
+        """Function to describe the active session in the status bar."""
+        if self.n_cameras == 0:
+            self.label_session.setText(self._("No session"))
+            return
+        target = self.describe_target()
         if self.m_stereo:
             texts = [self._("Stereo"), target, self._("%d image pairs") % self.n_total.get()]
             rms = self.rms[2]

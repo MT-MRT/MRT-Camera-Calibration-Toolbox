@@ -79,7 +79,7 @@ All functions are in the menus, the toolbar only contains the most frequent ones
 
 | Menu | Content |
 | --- | --- |
-| File | start and close a session, add images, export the results and features, settings |
+| File | start and close a session, add images, export the results, a report and the features, settings |
 | Edit | move a feature, remove images |
 | View | select the shown images, zoom, find an image, show the target, hide areas of the window |
 | Calibration | run the calibration and set its options, they are also shown before each run |
@@ -92,6 +92,10 @@ The images of both cameras are shown side by side. The borders between the image
 The table on the right shows the mean and the standard deviation (SD) of the parameters. The standard deviation is only available when several groups of images are used.
 
 For two cameras, the rotation matrix `R` and the translation vector `T` transform a point from the coordinate system of camera 1 to camera 2: `X2 = R X1 + T`. The camera distance `|T|` is the length of this vector, the shortest distance between the optical centers of both cameras. The Euler angles are another description of the same rotation, in degrees. The rotations are done around the fixed axes, first `x`, then `y`, then `z`: `R = Rz(z) Ry(y) Rx(x)`. They are only shown as a reference, the exported files contain the rotation matrix.
+
+### Calibration report
+
+`File > Export > Calibration Report` (`Ctrl+R`) saves a PDF file with all results: a summary, the parameters with their standard deviation, charts of the reprojection errors, the image coverage and the lens distortion, the 3D view, a table with the error of each image and the images with the smallest and largest error. Images with an error of more than twice the median are marked. A notice is shown when images or features were changed after the calibration.
 
 ### 3D view
 
@@ -198,6 +202,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets in the 3D view |
+| `tests/test_report.py` | calculations, pages and content of the calibration report |
 | `tests/test_docs.py` | menus and images mentioned in the user manual |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |

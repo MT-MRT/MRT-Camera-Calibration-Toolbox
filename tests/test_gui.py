@@ -1869,6 +1869,7 @@ def test_enabled_actions(app, examples):
         gui.act_change_feature,
         gui.act_export,
         gui.act_export_all,
+        gui.act_export_report,
     }
     app.calibrate()
     assert gui.act_export.isEnabled() and gui.act_export_all.isEnabled()

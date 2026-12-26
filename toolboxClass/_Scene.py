@@ -5,14 +5,8 @@ import numpy as np
 from PySide6.QtWidgets import QLabel
 
 from toolboxClass.miscTools.scaling import REFERENCE_DPI
-from toolboxClass.miscTools.scene_view import (
-    CAMERA,
-    CAMERA_COLORS,
-    PERSPECTIVE,
-    SIDE,
-    TOP,
-    SceneView,
-)
+from toolboxClass.miscTools.scene_plot import CAMERA, CAMERA_COLORS, PERSPECTIVE, SIDE, TOP
+from toolboxClass.miscTools.scene_view import SceneView
 from toolboxClass.miscTools.widgets import VariableCheckBox, VariableComboBox, push_button
 from toolboxClass.scene_functions import (
     calculate_target_poses,
@@ -84,7 +78,35 @@ class Mixin:
             return
         self.scene.clear()
 
-        # points of each target in m, in the coordinates of the first camera
+        targets = self.target_positions()
+        if not all(np.isfinite(t).all() for t in targets):
+            self.scene.clear(self._("The positions of the targets can not be calculated."))
+            return
+        distances = targets[0][:, :, 2].mean(axis=1)
+        selected = self.index.get()
+        shown_range = self.scene_ranges[self.scene_range.get()]
+        self.draw_scene(self.scene, targets, shown_range, self.scene_markers.get(), selected)
+
+        # numbers for the selected target
+        texts = []
+        if 0 <= selected < len(distances):
+            name = os.path.basename(self.paths[0][selected])
+            texts.append(self._("%s: distance %.3f m") % (name, distances[selected]))
+        if self.n_cameras == 2:
+            # distance between the same points calculated with both cameras
+            errors = np.linalg.norm(targets[0] - targets[1], axis=2).mean(axis=1) * MM_PER_M
+            if 0 <= selected < len(errors):
+                texts.append(self._("difference between the cameras %.2f mm") % errors[selected])
+            texts.append(self._("mean difference of all targets %.2f mm") % errors.mean())
+        self.scene.label.setText("  \u00b7  ".join(texts))
+
+    def target_positions(self):
+        """Function to calculate the points of each target in m for each camera.
+
+        Returns:
+            list: Array (images, points, 3) for each camera, both in the coordinates of the
+                first camera.
+        """
         targets = [
             np.array(
                 calculate_target_poses(
@@ -99,14 +121,20 @@ class Mixin:
         R, T = self.R_stereo, self.T_stereo
         if self.n_cameras == 2:
             targets[1] = np.array([second_to_first_camera(p, R, T) for p in targets[1]])
-        targets = [t / MM_PER_M for t in targets]
-        if not all(np.isfinite(t).all() for t in targets):
-            self.scene.clear(self._("The positions of the targets can not be calculated."))
-            return
-        distances = targets[0][:, :, 2].mean(axis=1)
-        markers = select_markers(
-            targets[0][:, :, 2].max(), self.scene_ranges[self.scene_range.get()]
-        )
+        return [t / MM_PER_M for t in targets]
+
+    def draw_scene(self, scene, targets, shown_range=None, show_targets=True, selected=-1):
+        """Function to draw the cameras, the markers and the targets.
+
+        Args:
+            scene: ScenePlot used for drawing.
+            targets: Result of target_positions().
+            shown_range: Distance of the last marker in m, None to include all targets.
+            show_targets: Whether the size of the target is shown at the markers.
+            selected: Index of the highlighted target.
+        """
+        R, T = self.R_stereo, self.T_stereo
+        markers = select_markers(targets[0][:, :, 2].max(), shown_range)
 
         # cameras with their fields of view
         for j in range(self.n_cameras):
@@ -115,7 +143,7 @@ class Mixin:
             if j == 1:
                 corners = second_to_first_camera(corners, R, T / MM_PER_M)
                 center = second_to_first_camera(np.zeros((1, 3)), R, T / MM_PER_M)[0]
-            self.scene.add_camera(
+            scene.add_camera(
                 center,
                 corners,
                 self._("Camera %d") % (j + 1),
@@ -133,27 +161,13 @@ class Mixin:
             corners = frustum_corners(self.camera_matrix[0], self.size[0], distance)
             # only when the camera would see the complete target
             fits = np.all(np.ptp(flat, axis=0) <= np.ptp(corners, axis=0) + 1e-9)
-            show_target = fits and self.scene_markers.get()
-            self.scene.add_marker(
+            show_target = fits and show_targets
+            scene.add_marker(
                 corners, flat + corners.mean(axis=0) if show_target else None, "%g m" % distance
             )
 
-        selected = self.index.get()
         for i, points in enumerate(targets[0]):
-            self.scene.add_target(points[outline], CAMERA_COLORS[0], i + 1, i == selected)
+            scene.add_target(points[outline], CAMERA_COLORS[0], i + 1, i == selected)
             if self.n_cameras == 2:
-                self.scene.add_target(targets[1][i][outline], CAMERA_COLORS[1])
-        self.scene.finish()
-
-        # numbers for the selected target
-        texts = []
-        if 0 <= selected < len(distances):
-            name = os.path.basename(self.paths[0][selected])
-            texts.append(self._("%s: distance %.3f m") % (name, distances[selected]))
-        if self.n_cameras == 2:
-            # distance between the same points calculated with both cameras
-            errors = np.linalg.norm(targets[0] - targets[1], axis=2).mean(axis=1) * MM_PER_M
-            if 0 <= selected < len(errors):
-                texts.append(self._("difference between the cameras %.2f mm") % errors[selected])
-            texts.append(self._("mean difference of all targets %.2f mm") % errors.mean())
-        self.scene.label.setText("  \u00b7  ".join(texts))
+                scene.add_target(targets[1][i][outline], CAMERA_COLORS[1])
+        scene.finish()

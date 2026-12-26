@@ -8,6 +8,7 @@ from toolboxClass import (
     _Load,
     _Plot,
     _Popups,
+    _Report,
     _Scene,
     _Update,
 )
@@ -29,6 +30,7 @@ class MRTCalibrationToolbox(
     _Plot.Mixin,
     _Scene.Mixin,
     _Export.Mixin,
+    _Report.Mixin,
     _Delete.Mixin,
     _Language.Mixin,
 ):

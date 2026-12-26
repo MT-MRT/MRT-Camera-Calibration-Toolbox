@@ -182,7 +182,32 @@ Images with a much larger error than the other ones are often blurred or have wr
 
 `File > Export > Mean Parameters` (`Ctrl+E`) saves the intrinsic parameters of each camera and the extrinsic parameters. `File > Export > Parameters of Every Subsample` saves the parameters of each group for a statistical analysis. The formats are described in section 6.
 
+`File > Export > Calibration Report` (`Ctrl+R`) saves all results as a PDF file, see section 4.7.
+
 `File > Close Session` (`Ctrl+W`) removes all images and results from the toolbox, e.g. to calibrate another camera.
+
+### 4.7 Calibration report
+
+`File > Export > Calibration Report` (`Ctrl+R`) creates a PDF file to document and check a calibration. It uses the language of the program.
+
+![First pages of a calibration report](images/report.png)
+
+| Section | Content |
+| --- | --- |
+| Summary | date, target, method and options of the calibration, errors, field of view and noticeable images |
+| Intrinsic and extrinsic parameters | mean and standard deviation (SD), fixed values are marked |
+| Reprojection errors | RMS error of each image, distribution of the errors and mean error in each region of the image |
+| Image coverage and lens distortion | positions of all features and displacement of the image points by the distortion |
+| Positions of the cameras and targets | 3D view from two directions |
+| Results of the groups | variation of the parameters, only for several groups |
+| Images | error, number of features, distance and tilt of the target for each image |
+| Images with the smallest and largest error | detected features and calculated positions |
+| Values for OpenCV | all parameters with more decimals and the versions of the software |
+
+- A notice is shown on the first page when images or features were changed after the calibration. Images added afterwards are not included.
+- Images with an error of more than twice the median are listed on the first page and red in the charts and the table.
+- The tilt is the angle between the target and the image plane. Different tilts are needed to determine the focal length reliably.
+- The report contains the file names of the images, but not their folders.
 
 ## 5 Further functions
 

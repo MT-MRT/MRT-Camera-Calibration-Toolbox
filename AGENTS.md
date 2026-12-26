@@ -63,6 +63,7 @@ uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 | `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets for the 3D view |
+| `tests/test_report.py` | calculations, pages and content of the calibration report |
 | `tests/test_docs.py` | menus and images mentioned in the user manual |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
@@ -116,6 +117,7 @@ toolboxClass/
   _Calibration.py   # Mixin for calibration logic
   _Plot.py          # Mixin for visualization
   _Export.py        # Mixin for exporting results
+  _Report.py        # Mixin for the calibration report
   _Delete.py        # Mixin for deleting images
   _Popups.py        # Mixin for popup dialogs
   _Scene.py         # Mixin for the 3D view
@@ -129,6 +131,7 @@ toolboxClass/
   pattern_functions.py      # Pattern generation
   scene_functions.py        # Positions of cameras and targets in space
   plot_functions.py         # Plotting utilities
+  report_functions.py       # Calculations for the calibration report
   export_functions.py       # Export utilities
   delete_functions.py       # Delete utilities
   miscTools/
@@ -139,7 +142,9 @@ toolboxClass/
     time_tools.py           # Timing utilities
     variables.py            # Values which inform widgets about changes
     widgets.py              # Widgets of the main window and the popups
+    scene_plot.py           # Drawing of the 3D view, also used by the report
     scene_view.py           # Widget of the 3D view
+    report_page.py          # Pages with texts, tables and charts for the report
     settings.py             # Settings saved for the next start
     theme.py                # Light and dark theme
     qt_plugins.py           # Use OpenCV and Qt in the same program
@@ -154,7 +159,7 @@ toolboxClass/
 ```python
 class MRTCalibrationToolbox(_GUI.Mixin, _Actions.Mixin, _Load.Mixin, _Popups.Mixin,
                             _Update.Mixin, _Calibration.Mixin, _Plot.Mixin,
-                            _Export.Mixin, _Delete.Mixin, _Language.Mixin):
+                            _Export.Mixin, _Report.Mixin, _Delete.Mixin, _Language.Mixin):
 ```
 
 Each Mixin class provides methods that become available on the main class. The main class is
@@ -310,6 +315,14 @@ VariableEntry(variable, INTEGER)
 - The names are `p1`, `p2` and `k3`, the results and exports call them `k3`, `k4` and `k5`
 - `self.fixed_names` are the parameters of the shown results which were not optimized, set it
   together with new results
+
+## Calibration report
+
+- `create_report()` in `_Report.py` returns a `Document`, each `report_...()` method adds one section
+- All lengths of a `Document` are in points. Call `reserve()` before adding something of a new type
+- It is independent of the theme and only uses matplotlib, do not use colors of `miscTools/theme.py`
+- `self.calibration_info` are the settings of the shown results, the user can change the current ones.
+  Call `remember_calibration()` together with new results
 
 ## Contributing
 

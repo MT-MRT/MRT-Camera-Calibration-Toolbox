@@ -201,11 +201,16 @@ class Mixin:
         """Function to change feature position."""
         for camera in range(self.n_cameras):
             if self.new_coord_feature[camera]:
+                # the results do not belong to the new position
+                self.update = False
                 self.detected_features[camera][self.index.get()][self.index_corner.get()] = (
                     self.new_coord_feature[camera]
                 )
         self.popup.close()
         self.updatePicture()
+        if self.r_error[0]:
+            self.loadBarError([0, 1])
+        self.update_status()
 
     def update_index_corner(self, *args):
         self.new_coord_feature = [[], []]

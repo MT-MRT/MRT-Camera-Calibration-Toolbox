@@ -38,13 +38,19 @@ class Mixin:
                 ip_folders,
             )
 
-    def ask_new_text_file(self, name):
-        """Function to select a file for saving, returns None when cancelled."""
+    def ask_new_file(self, name, file_type, suffix):
+        """Function to select a file for saving, returns None when cancelled.
+
+        Args:
+            name: Suggested name without extension.
+            file_type: Description of the type of the file.
+            suffix: Extension of the file without dot.
+        """
         dialog = QFileDialog(self.master)
         dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
-        dialog.setNameFilter(self._("Text files") + " (*.txt)")
+        dialog.setNameFilter("%s (*.%s)" % (file_type, suffix))
         # the static functions do not add the extension
-        dialog.setDefaultSuffix("txt")
+        dialog.setDefaultSuffix(suffix)
         dialog.selectFile(name)
         accepted = dialog.exec()
         dialog.deleteLater()
@@ -58,7 +64,7 @@ class Mixin:
             self._("extrinsics"),
         ]
         for j in range(2 * int(self.m_stereo) + 1):
-            filename = self.ask_new_text_file(default_filenames[j])
+            filename = self.ask_new_file(default_filenames[j], self._("Text files"), "txt")
             if filename:
                 f = open(filename, "w")
                 if j < 2:

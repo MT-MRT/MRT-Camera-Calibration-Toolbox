@@ -1,3 +1,4 @@
+import datetime
 import logging
 import math
 
@@ -206,6 +207,7 @@ class Mixin:
                 self.label_status[4][1].setText("\u2714")
                 self.label_status[4][2].setText("%0.5f" % (elapsed_time_4 - elapsed_time_3))
                 self.label_status[5][2].setText("%0.5f" % (elapsed_time_1 + elapsed_time_4))
+                self.remember_calibration(len(self.samples), c_r)
                 # enable export parameters buttons
                 self.enable_export(True, True)
                 for e in self.rms:
@@ -291,6 +293,7 @@ class Mixin:
                     self.calculate_projection()
                     # Calculate RMS error
                     self.calculate_error()
+                    self.remember_calibration()
                     # enable export parameters button, there are no
                     # results per calibration for loaded parameters
                     self.enable_export(True, False)
@@ -311,6 +314,30 @@ class Mixin:
 
         self.updateCameraParametersGUI()
         self.loadBarError([0, 1])
+
+    def remember_calibration(self, n_groups=0, group_size=0):
+        """Function to keep the settings of the results, they can be changed afterwards.
+
+        Args:
+            n_groups: Number of the averaged groups, 0 for loaded parameters.
+            group_size: Number of images in each group.
+        """
+        options = [
+            (self.p_intrinsics_guess, self._("Use intrinsics guess")),
+            (self.p_fix_point, self._("Fix principal point")),
+            (self.p_fix_ratio, self._("Fix aspect ratio")),
+            (self.p_zero_tangent_distance, self._("Set zero tangent distance (p1 = p2 = 0)")),
+            (self.p_fix_k1, self._("Fix k1")),
+            (self.p_fix_k2, self._("Fix k2")),
+            (self.p_fix_k3, self._("Fix k3")),
+        ]
+        self.calibration_info = {
+            "date": datetime.datetime.now(),
+            "n_images": self.n_total.get(),
+            "n_groups": n_groups,
+            "group_size": group_size,
+            "options": [text for variable, text in options if variable.get()],
+        }
 
     def get_fixed_values(self):
         """Function to get the fixed intrinsic parameters of each camera.

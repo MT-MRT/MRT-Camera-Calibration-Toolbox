@@ -305,7 +305,7 @@ VariableEntry(variable, INTEGER)
 
 ## Key Algorithms
 
-- **Clustering calibration**: Run multiple calibrations on random subsets, average results
+- **Clustering calibration**: Run multiple calibrations on random groups, average results
 - **Stereo calibration**: Uses `cv2.stereoCalibrate()` with resolution adjustment
 - **Mono calibration**: Uses `cv2.calibrateCamera()`
 - **Euler angles**: `rotation_to_euler()` in `miscTools/misc_tools.py`, R = Rz Ry Rx
@@ -327,7 +327,7 @@ VariableEntry(variable, INTEGER)
 ## Fixed intrinsic parameters
 
 - `GROUPS` in `fixed_functions.py` are the parameters which OpenCV can only fix together
-- The names are `p1`, `p2` and `k3`, the results and exports call them `k3`, `k4` and `k5`
+- The names are `p1`, `p2` and `k3`, the names of the exported files are `k3`, `k4` and `k5`
 - `self.fixed_names` are the parameters of the shown results which were not optimized, set it
   together with new results
 

@@ -547,13 +547,13 @@ def test_show_target(make_app, language, name, n_ovals):
     app.start(name)
     app.gui.act_target.trigger()
     app.update()
-    yes, no = ("Yes", "No") if language == "en" else ("Ja", "Nein")
+    one = "One camera" if language == "en" else "Eine Kamera"
     assert popup_texts(app)[1::2] == [
         app.gui._(d.pattern),
         str(d.width),
         str(d.height),
         "%g" % d.distance,
-        yes if d.stereo else no,
+        "Stereo" if d.stereo else one,
     ]
     canvas = popup_canvas(app)
     assert len(ovals(canvas)) == n_ovals
@@ -586,7 +586,7 @@ def test_show_target_of_text_session(app, tmp_path):
     app.gui.add_session()
     app.gui.act_target.trigger()
     app.update()
-    assert popup_texts(app)[1::2] == ["4", "240", "320", "No"]
+    assert popup_texts(app)[1::2] == ["4", "240", "320", "One camera"]
     canvas = popup_canvas(app)
     boxes = np.array([[i.rect().x(), i.rect().y()] for i in ovals(canvas)])
     # same proportions as the target
@@ -821,7 +821,7 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path, monk
 
 # results when the calibration popup is opened again
 
-METHODS = ["Clustering calculation", "Load from file"]
+METHODS = ["Calculate from images", "Load from file"]
 
 
 @pytest.mark.parametrize("method", METHODS)
@@ -1463,7 +1463,7 @@ def test_hints_of_frames(app):
     for label in frame.findChildren(QLabel):
         QToolTip.hideText()
         assert show_hint(label) == frame.toolTip()
-    assert "data browser" in show_hint(app.gui.listbox.viewport())
+    assert "image list" in show_hint(app.gui.listbox.viewport())
     assert show_hint(app.gui.bar[0][0]) != show_hint(app.gui.bar[1][0]) != ""
     assert not app.errors
 
@@ -1566,7 +1566,7 @@ def test_locate_image_of_second_camera(app, examples):
     assert not app.errors
 
 
-# selection in the data browser
+# selection in the image list
 
 
 def test_click_and_shift_click(app, examples):
@@ -2212,3 +2212,77 @@ def test_opencv_qt_paths_are_removed():
     # they are set by importing cv2 and would prevent the start on Linux
     for name in ("QT_QPA_PLATFORM_PLUGIN_PATH", "QT_QPA_FONTDIR"):
         assert "cv2" not in os.environ.get(name, "")
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_dialog_titles(make_app, language):
+    """The dialogs are named like the entries of the menus."""
+    app = make_app(language)
+    gui = app.gui
+
+    def title():
+        app.update()
+        text = app.popup.windowTitle()
+        app.close_popup()
+        return text
+
+    def name(action):
+        return action.text().rstrip(".")
+
+    gui.act_new.trigger()
+    assert title() == name(gui.act_new)
+    app.start()
+    gui.act_target.trigger()
+    assert title() == gui._("Target")
+    gui.act_options.trigger()
+    assert title() == gui._("Calibration Options")
+    gui.play_popup()
+    assert title() == gui._("Run Calibration")
+    gui.popupmsg()
+    assert title() == gui._("Import Files")
+    gui.popupmsg_changes()
+    assert title() == name(gui.act_change_feature)
+    gui.popupmsg_closing(lambda: None)
+    assert title() == name(gui.act_close)
+    gui.report_popup("report.pdf")
+    assert title() == name(gui.act_export_report)
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+@pytest.mark.parametrize("text", [False, True])
+def test_titles_of_file_dialogs(make_app, monkeypatch, language, text):
+    """The dialogs ask for the type of files used by the session."""
+    app = make_app(language)
+    gui = app.gui
+    app.start()
+    titles = []
+
+    def ask(parent, title, *args):
+        titles.append(title)
+        return "", ""
+
+    monkeypatch.setattr(QFileDialog, "getOpenFileNames", ask)
+    monkeypatch.setattr(QFileDialog, "getExistingDirectory", lambda *args: ask(*args)[0])
+    gui.pattern_load.set(gui._("Text") if text else gui._("Images"))
+    gui.act_add_file.trigger()
+    gui.act_add_folder.trigger()
+    if text:
+        assert titles == [
+            gui._("Please select text files with 2D points"),
+            gui._("Please select the folder with the 2D points of camera %d") % 1,
+        ]
+    else:
+        assert titles == [
+            gui._("Please select images"),
+            gui._("Please select the folder with the images of camera %d") % 1,
+        ]
+    assert not app.errors
+
+
+def test_names_of_distortion_coefficients(app):
+    """The results use the names of OpenCV."""
+    app.close_popup()
+    texts = [label.text() for label in app.gui.frm_intrinsics.findChildren(QLabel)]
+    start = texts.index("k1")
+    names = [t for t in texts[start:] if t in ("k1", "k2", "p1", "p2", "k3", "k4", "k5")]
+    assert names == ["k1", "k2", "p1", "p2", "k3"]

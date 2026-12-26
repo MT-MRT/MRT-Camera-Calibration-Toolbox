@@ -308,8 +308,8 @@ def test_save_and_open_report(app, examples, tmp_path, monkeypatch):
     assert not app.errors
 
 
-def test_export_button_creates_report(app):
-    (button,) = [a for a in app.gui.toolbar.actions() if a.iconText() == "Export"]
+def test_report_button(app):
+    (button,) = [a for a in app.gui.toolbar.actions() if a.iconText() == "Report"]
     assert button is app.gui.act_export_report
     # the other exports are in the menu
     menu = next(a.menu() for a in app.gui.menus[0].actions() if a.text() == "Export")

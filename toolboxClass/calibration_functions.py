@@ -159,7 +159,7 @@ def run_clustering_calibration(
     progress_callback=None,
     fixed=({}, {}),
 ):
-    """Run clustering-based calibration with multiple subsamples.
+    """Run clustering-based calibration with multiple groups.
 
     Args:
         objpoints: Object points for all images.

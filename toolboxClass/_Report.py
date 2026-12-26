@@ -81,7 +81,7 @@ class Mixin:
             QApplication.restoreOverrideCursor()
         if error is not None:
             message = self._("The report can not be saved:\n%s") % (error.strerror or error)
-            self.popup_error(self._("Calibration report"), message)
+            self.popup_error(self._("Calibration Report"), message)
         else:
             self.report_popup(filename)
 
@@ -92,11 +92,11 @@ class Mixin:
             self.popup.close()
             if not QDesktopServices.openUrl(QUrl.fromLocalFile(filename)):
                 self.popup_error(
-                    self._("Calibration report"),
+                    self._("Calibration Report"),
                     self._("The report can not be opened:\n%s") % filename,
                 )
 
-        layout = self.create_popup(self._("Calibration report"))
+        layout = self.create_popup(self._("Calibration Report"))
         layout.addWidget(QLabel(self._("The report was saved:\n%s") % filename))
         row = QHBoxLayout()
         layout.addLayout(row)
@@ -280,12 +280,10 @@ class Mixin:
             values = parameters_from_matrices(self.camera_matrix[j], self.dist_coefs[j])
             deviations = parameters_from_matrices(self.dev_camera_matrix[j], self.dev_dist_coefs[j])
             columns.append((values, deviations))
-        # the results of the program use these names
-        shown = {"p1": "k3 (p1)", "p2": "k4 (p2)", "k3": "k5 (k3)"}
         rows, colors = [], {}
         for i, name in enumerate(PARAMETERS):
             pixels = name[0] in "fc"
-            rows.append([shown.get(name, name) + (" (px)" if pixels else "")])
+            rows.append([name + (" (px)" if pixels else "")])
             for j, (values, deviations) in enumerate(columns):
                 number = "%.4f" if pixels else "%.6f"
                 fixed = name in self.fixed_names[j]

@@ -15,7 +15,7 @@ ANGLE_DECIMALS = 3
 
 class Mixin:
     def updateSelection(self):
-        """Function to show the image selected in the data browser."""
+        """Function to show the image selected in the image list."""
         self.zoomhandler = 0
         selection = self.listbox.selected_rows()
         current = self.listbox.currentRow()
@@ -31,7 +31,7 @@ class Mixin:
             self.updateBarError(0)
 
     def loadImagesBrowser(self):
-        """Function to update items in data browser."""
+        """Function to update items in image list."""
         self.listbox.clear()
         if self.n_total.get() > 0:
             self.listbox.addItems([i.rsplit("/", 1)[1] for i in self.paths[0]])

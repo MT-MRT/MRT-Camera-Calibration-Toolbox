@@ -126,17 +126,17 @@ class Mixin:
             shortcuts=["Ctrl+N"],
         )
         self.act_add_file = self.create_action(
-            self._("Add Images..."),
+            self._("Add Files..."),
             lambda: self.add_file("p"),
-            self._("Adding single image files."),
+            self._("Adding single files."),
             icon="open",
-            short_text=self._("Images"),
+            short_text=self._("Files"),
             shortcuts=["Ctrl+O"],
         )
         self.act_add_folder = self.create_action(
             self._("Add Folder..."),
             lambda: self.add_file("f"),
-            self._("Adding image files of a folder."),
+            self._("Adding all files of a folder."),
             icon="folder",
             short_text=self._("Folder"),
             shortcuts=["Ctrl+Shift+O"],
@@ -148,9 +148,9 @@ class Mixin:
             shortcuts=["Ctrl+E"],
         )
         self.act_export_all = self.create_action(
-            self._("Parameters of Every Subsample..."),
+            self._("Parameters of Every Group..."),
             self.exportCalibrationParametersIteration,
-            self._("Export the parameters of every subsample."),
+            self._("Export the parameters of every group."),
             icon="exportall",
         )
         self.act_export_report = self.create_action(
@@ -158,7 +158,7 @@ class Mixin:
             self.export_report,
             self._("Export a report with all results and charts as PDF."),
             icon="export",
-            short_text=self._("Export"),
+            short_text=self._("Report"),
             shortcuts=["Ctrl+R"],
         )
         self.act_export_features = self.create_action(
@@ -217,7 +217,7 @@ class Mixin:
         self.act_remove = self.create_action(
             self._("Remove Selected Images"),
             self.del_single,
-            self._("Remove the images selected in the data browser from the session."),
+            self._("Remove the images selected in the image list from the session."),
             shortcuts=["Del"],
         )
         # view
@@ -345,7 +345,7 @@ class Mixin:
         self.act_views[0].setChecked(True)
 
         self.act_show_browser = self.create_action(
-            self._("Show Data Browser"),
+            self._("Show Image List"),
             lambda: self.frm_browser.setVisible(self.act_show_browser.isChecked()),
             self._("Show or hide the list of the images."),
             checkable=True,
@@ -510,10 +510,10 @@ class Mixin:
         self.act_export_report.setEnabled(images and self.can_export and bool(self.r_error[0]))
         self.update_status()
 
-    def enable_export(self, mean, all_subsamples):
+    def enable_export(self, mean, all_groups):
         """Function to enable the export of the available results."""
         self.can_export = mean
-        self.can_export_all = all_subsamples
+        self.can_export_all = all_groups
         self.update_actions()
 
     def describe_target(self):

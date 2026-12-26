@@ -86,8 +86,8 @@ msgstr 'Error is too high'
 msgid 'Updating RMS for camera %d'
 msgstr 'Updating RMS for camera %d'
 
-msgid 'Clustering calculation'
-msgstr 'Clustering calculation'
+msgid 'Calculate from images'
+msgstr 'Calculate from images'
 
 msgid 'All image files'
 msgstr 'All image files'
@@ -95,14 +95,14 @@ msgstr 'All image files'
 msgid 'Start a new session.'
 msgstr 'Start a new session.'
 
-msgid 'Adding single image files.'
-msgstr 'Adding single image files.'
+msgid 'Adding single files.'
+msgstr 'Adding single files.'
 
-msgid 'Adding image files of a folder.'
-msgstr 'Adding image files of a folder.'
+msgid 'Adding all files of a folder.'
+msgstr 'Adding all files of a folder.'
 
-msgid 'Data Browser'
-msgstr 'Data Browser'
+msgid 'Image List'
+msgstr 'Image List'
 
 msgid 'Camera matrix (px)'
 msgstr 'Camera matrix (px)'
@@ -140,23 +140,20 @@ msgstr 'File missing, please add'
 msgid 'No 3D points'
 msgstr 'No 3D points'
 
-msgid 'Please select a file for '
-msgstr 'Please select a file for '
+msgid 'Please select images'
+msgstr 'Please select images'
 
-msgid ' (first camera)'
-msgstr ' (first camera)'
+msgid 'Please select the folder with the images of camera %d'
+msgstr 'Please select the folder with the images of camera %d'
 
-msgid ' (second camera)'
-msgstr ' (second camera)'
-
-msgid 'Please select a folder for '
-msgstr 'Please select a folder for '
+msgid 'Please select the folder with the 2D points of camera %d'
+msgstr 'Please select the folder with the 2D points of camera %d'
 
 msgid 'non-indexable filenames'
 msgstr 'non-indexable filenames'
 
-msgid '2D points'
-msgstr '2D points'
+msgid 'Please select text files with 2D points'
+msgstr 'Please select text files with 2D points'
 
 msgid 'Cycle... %d'
 msgstr 'Cycle... %d'
@@ -212,8 +209,8 @@ msgstr '/samples'
 msgid ' (Not Updated)'
 msgstr ' (Not Updated)'
 
-msgid 'Settings calibration'
-msgstr 'Settings calibration'
+msgid 'Calibration Options'
+msgstr 'Calibration Options'
 
 msgid 'Use intrinsics guess'
 msgstr 'Use intrinsics guess'
@@ -226,9 +223,6 @@ msgstr 'Fix aspect ratio'
 
 msgid 'Set zero tangent distance (p1 = p2 = 0)'
 msgstr 'Set zero tangent distance (p1 = p2 = 0)'
-
-msgid 'Exit'
-msgstr 'Exit'
 
 msgid 'c_pattern does not exist'
 msgstr 'c_pattern does not exist'
@@ -263,8 +257,8 @@ msgstr 'width parameter must be greater than zero'
 msgid 'height parameter must be greater than zero'
 msgstr 'height parameter must be greater than zero'
 
-msgid 'Add Session'
-msgstr 'Add Session'
+msgid 'New Session'
+msgstr 'New Session'
 
 msgid 'Start'
 msgstr 'Start'
@@ -296,14 +290,14 @@ msgstr 'Image height '
 msgid '3D points of pattern (mm)'
 msgstr '3D points of pattern (mm)'
 
-msgid 'Information imported images'
-msgstr 'Information imported images'
+msgid 'Import Files'
+msgstr 'Import Files'
 
 msgid 'Okay'
 msgstr 'Okay'
 
-msgid 'Camera Calibration'
-msgstr 'Camera Calibration'
+msgid 'Run Calibration'
+msgstr 'Run Calibration'
 
 msgid 'How to get camera parameters?'
 msgstr 'Type of parameter calculation'
@@ -311,11 +305,11 @@ msgstr 'Type of parameter calculation'
 msgid 'Load from file'
 msgstr 'Load from file'
 
-msgid 'Intrinsics 1 camera'
-msgstr 'Intrinsics 1 camera'
+msgid 'Intrinsics camera 1'
+msgstr 'Intrinsics camera 1'
 
-msgid 'Intrinsics 2 camera'
-msgstr 'Intrinsics 2 camera'
+msgid 'Intrinsics camera 2'
+msgstr 'Intrinsics camera 2'
 
 msgid 'Extrinsics'
 msgstr 'Extrinsics'
@@ -326,14 +320,14 @@ msgstr 'Steps'
 msgid 'State'
 msgstr 'State'
 
-msgid '1. Loading Intrinsics 1'
-msgstr '1. Loading Intrinsics 1'
+msgid '1. Loading Intrinsics camera 1'
+msgstr '1. Loading Intrinsics camera 1'
 
 msgid '2. Calculating Error'
 msgstr '2. Calculating Error'
 
-msgid '2. Loading Intrinsics 2'
-msgstr '2. Loading Intrinsics 2'
+msgid '2. Loading Intrinsics camera 2'
+msgstr '2. Loading Intrinsics camera 2'
 
 msgid '3. Loading Extrinsics'
 msgstr '3. Loading Extrinsics'
@@ -344,14 +338,14 @@ msgstr 'Number of images (n) '
 msgid 'Number of groups (k) '
 msgstr 'Number of groups (k) '
 
-msgid 'Number of elements per group (r) '
-msgstr 'Number of elements per group (r) '
+msgid 'Number of images per group (r) '
+msgstr 'Number of images per group (r) '
 
 msgid 'Time (s)'
 msgstr 'Time (s)'
 
-msgid '1. Clustering'
-msgstr '1. Clustering'
+msgid '1. Calibrating groups'
+msgstr '1. Calibrating groups'
 
 msgid '2. Averaging'
 msgstr '2. Averaging'
@@ -377,17 +371,17 @@ msgstr 'Cancel'
 msgid 'Pattern type '
 msgstr 'Pattern type '
 
-msgid 'Clustering'
-msgstr 'Clustering'
+msgid 'Files'
+msgstr 'Files'
 
-msgid 'Load'
-msgstr 'Load'
+msgid 'Report'
+msgstr 'Report'
 
 msgid 'The textfiles with the saved intrinsic parameters are to be loaded.'
 msgstr 'The textfiles with the saved intrinsic parameters are to be loaded.'
 
-msgid 'The parameters for the number of calibrations and the number of images per calibration must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
-msgstr 'The parameters for the number of calibrations and the number of images per calibration must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
+msgid 'The number of groups and the number of images per group must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
+msgstr 'The number of groups and the number of images per group must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
 
 msgid 'Start of the calibration.'
 msgstr 'Start of the calibration.'
@@ -431,17 +425,17 @@ msgstr 'Set different calibration flags.'
 msgid 'Export the mean parameters.'
 msgstr 'Export the mean parameters.'
 
-msgid 'Export the parameters of every subsample.'
-msgstr 'Export the parameters of every subsample.'
+msgid 'Export the parameters of every group.'
+msgstr 'Export the parameters of every group.'
 
-msgid 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
-msgstr 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
+msgid 'The image list shows all images used for calibration. To see an image on the right, click on its name in the list.'
+msgstr 'The image list shows all images used for calibration. To see an image on the right, click on its name in the list.'
 
-msgid 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
-msgstr 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
+msgid 'RMS diagram over all images of camera 1. To view an image, select its error block.'
+msgstr 'RMS diagram over all images of camera 1. To view an image, select its error block.'
 
-msgid 'RMS Diagramm over all images of the second camera. To view an image, select its error block.'
-msgstr 'RMS Diagramm over all images of the second camera. To view an image, select its error block.'
+msgid 'RMS diagram over all images of camera 2. To view an image, select its error block.'
+msgstr 'RMS diagram over all images of camera 2. To view an image, select its error block.'
 
 msgid 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
 msgstr 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
@@ -518,8 +512,8 @@ msgstr 'Choose between .'
 msgid 'Importing error'
 msgstr 'Importing error'
 
-msgid 'Confirm changes'
-msgstr 'Confirm changes'
+msgid 'Apply New Position'
+msgstr 'Apply New Position'
 
 msgid 'Are you sure you want to change the feature position?'
 msgstr 'Are you sure you want to change the feature position?'
@@ -529,12 +523,6 @@ msgstr 'No'
 
 msgid '/rms'
 msgstr '/rms'
-
-msgid 'Stereo mode?'
-msgstr 'Stereo mode?'
-
-msgid 'Configured target'
-msgstr 'Configured target'
 
 msgid 'Show the configured target.'
 msgstr 'Show the configured target.'
@@ -569,9 +557,6 @@ msgstr 'Mean'
 msgid 'Camera 1 → camera 2'
 msgstr 'Camera 1 → camera 2'
 
-msgid 'Close session'
-msgstr 'Close session'
-
 msgid 'Settings'
 msgstr 'Settings'
 
@@ -602,8 +587,8 @@ msgstr 'License: GNU General Public License, version 3'
 msgid 'New Session...'
 msgstr 'New Session...'
 
-msgid 'Add Images...'
-msgstr 'Add Images...'
+msgid 'Add Files...'
+msgstr 'Add Files...'
 
 msgid 'Add Folder...'
 msgstr 'Add Folder...'
@@ -611,8 +596,8 @@ msgstr 'Add Folder...'
 msgid 'Mean Parameters...'
 msgstr 'Mean Parameters...'
 
-msgid 'Parameters of Every Subsample...'
-msgstr 'Parameters of Every Subsample...'
+msgid 'Parameters of Every Group...'
+msgstr 'Parameters of Every Group...'
 
 msgid 'Features...'
 msgstr 'Features...'
@@ -647,8 +632,8 @@ msgstr 'Apply New Position...'
 msgid 'Remove Selected Images'
 msgstr 'Remove Selected Images'
 
-msgid 'Remove the images selected in the data browser from the session.'
-msgstr 'Remove the images selected in the data browser from the session.'
+msgid 'Remove the images selected in the image list from the session.'
+msgstr 'Remove the images selected in the image list from the session.'
 
 msgid 'Zoom In by Click'
 msgstr 'Zoom In by Click'
@@ -749,8 +734,8 @@ msgstr 'Euler angles (°)'
 msgid 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
 msgstr 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
 
-msgid 'Show Data Browser'
-msgstr 'Show Data Browser'
+msgid 'Show Image List'
+msgstr 'Show Image List'
 
 msgid 'Show or hide the list of the images.'
 msgstr 'Show or hide the list of the images.'
@@ -913,9 +898,6 @@ msgstr 'calibration_report'
 
 msgid 'PDF files'
 msgstr 'PDF files'
-
-msgid 'Calibration report'
-msgstr 'Calibration report'
 
 msgid 'Summary'
 msgstr 'Summary'

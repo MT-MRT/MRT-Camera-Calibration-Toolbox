@@ -130,7 +130,7 @@ class App:
         self.close_popup()
 
     def click(self, index, modifier=Qt.KeyboardModifier.NoModifier):
-        """Click on an image in the data browser."""
+        """Click on an image in the image list."""
         listbox = self.gui.listbox
         item = listbox.item(index)
         listbox.scrollToItem(item)

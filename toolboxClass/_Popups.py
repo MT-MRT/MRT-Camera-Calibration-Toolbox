@@ -201,9 +201,8 @@ class Mixin:
         grid = QGridLayout()
         layout.addLayout(grid)
         n_cameras = self.n_cameras or 2
-        names = {"p1": "k3 (p1)", "p2": "k4 (p2)", "k3": "k5 (k3)"}
         for row, name in enumerate(PARAMETERS):
-            grid.addWidget(QLabel(names.get(name, name)), row + 1, 0)
+            grid.addWidget(QLabel(name), row + 1, 0)
         for j in range(n_cameras):
             grid.addWidget(QLabel(self._("Camera %d") % (j + 1)), 0, 2 * j + 1, 1, 2)
             row = 1
@@ -236,10 +235,10 @@ class Mixin:
 
     def popup_configuration(self):
         """Function to create popup for the options of the calibration."""
-        layout = self.create_popup(self._("Settings calibration"))
+        layout = self.create_popup(self._("Calibration Options"))
         self.add_options(self.add_group(layout, self._("Options")))
         self.add_fixed_group(layout)
-        layout.addWidget(push_button(self._("Exit"), self.popup.close))
+        layout.addWidget(push_button(self._("Close"), self.popup.close))
         self.show_popup()
 
     def pattern_default(self, *args):
@@ -329,7 +328,7 @@ class Mixin:
 
     def target_popup(self):
         """Function to create popup showing the target of the active session."""
-        layout = self.create_popup(self._("Configured target"))
+        layout = self.create_popup(self._("Target"))
 
         size = round(TARGET_SIZE * self.scaling)
         if self._("Images") in self.pattern_load.get():
@@ -362,7 +361,8 @@ class Mixin:
             ]
             canvas = PatternCanvas(size, size)
             plot_points(canvas, points[:, :2], size, size)
-        rows.append((self._("Stereo mode?"), self._("Yes") if self.m_stereo else self._("No")))
+        cameras = self._("Stereo") if self.m_stereo else self._("One camera")
+        rows.append((self._("Cameras"), cameras))
 
         grid = QGridLayout()
         layout.addLayout(grid)
@@ -370,7 +370,7 @@ class Mixin:
             grid.addWidget(QLabel(name), i, 0)
             grid.addWidget(QLabel(str(value)), i, 1)
         layout.addWidget(canvas, 0, Qt.AlignmentFlag.AlignCenter)
-        layout.addWidget(push_button(self._("Exit"), self.popup.close))
+        layout.addWidget(push_button(self._("Close"), self.popup.close))
         self.show_popup()
 
     def check_errors_and_plot(self, *args):
@@ -463,7 +463,7 @@ class Mixin:
 
     def add_session_popup(self):
         """Function to create popup for add session button."""
-        layout = self.create_popup(self._("Add Session"))
+        layout = self.create_popup(self._("New Session"))
         self.pattern_load.set(self._("Images"))
 
         frm_type = self.add_radio_group(
@@ -636,7 +636,7 @@ class Mixin:
             labels[1].setText("")
         self.label_status_l[3][0].setText(self._("3. Loading Extrinsics"))
 
-        clustering = self._("Clustering") in self.how_to_calibrate.get()
+        clustering = self.how_to_calibrate.get() == self._("Calculate from images")
         if clustering:
             self.set_progress(0)
             self.lb_time.setText("")
@@ -647,7 +647,7 @@ class Mixin:
 
     def popupmsg(self):
         """Function to show popup with information about the importing images process."""
-        layout = self.create_popup(self._("Information imported images"))
+        layout = self.create_popup(self._("Import Files"))
         l_msg = QLabel()
         l_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
         layout.addWidget(l_msg)
@@ -676,7 +676,7 @@ class Mixin:
         """Function to cancel the importing images process and when finished, close the popup."""
         if button.text() == self._("Cancel"):
             self.continue_importing = False
-            button.setText(self._("Exit"))
+            button.setText(self._("Close"))
         else:
             self.popup.close()
 
@@ -692,7 +692,7 @@ class Mixin:
     def play_popup(self):
         """Function to create popup for the calibration."""
         columns = QHBoxLayout()
-        self.create_popup(self._("Camera Calibration")).addLayout(columns)
+        self.create_popup(self._("Run Calibration")).addLayout(columns)
         layout = QVBoxLayout()
         columns.addLayout(layout)
         options = QVBoxLayout()
@@ -704,16 +704,16 @@ class Mixin:
         frm_method, frm_layout = self.add_frame(layout)
         frm_layout.addWidget(QLabel(self._("How to get camera parameters?")))
         method = VariableComboBox(
-            self.how_to_calibrate, [self._("Clustering calculation"), self._("Load from file")]
+            self.how_to_calibrate, [self._("Calculate from images"), self._("Load from file")]
         )
         method.textActivated.connect(self.modify_play_popup)
         frm_layout.addWidget(method)
 
         # load the parameters from files
         self.frm_load, frm_layout = self.add_frame(layout)
-        texts = [self._("Intrinsics 1 camera")]
+        texts = [self._("Intrinsics camera 1")]
         if self.m_stereo:
-            texts += [self._("Intrinsics 2 camera"), self._("Extrinsics")]
+            texts += [self._("Intrinsics camera 2"), self._("Extrinsics")]
         for j in range(3):
             if j < len(texts):
                 button = push_button(texts[j], lambda j=j: self.assign_filename(j))
@@ -725,8 +725,8 @@ class Mixin:
             frm_layout,
             [
                 (self._("Steps"), self._("State")),
-                (self._("1. Loading Intrinsics 1"),),
-                (self._("2. Loading Intrinsics 2"),),
+                (self._("1. Loading Intrinsics camera 1"),),
+                (self._("2. Loading Intrinsics camera 2"),),
                 (self._("3. Loading Extrinsics"),),
                 (self._("4. Calculating Error") if stereo else self._("2. Calculating Error"),),
             ],
@@ -744,7 +744,7 @@ class Mixin:
         self.c_k.set(1)
         self.label_msg[0] = self.add_entry(frm_layout, self._("Number of groups (k) "), self.c_k)
         self.label_msg[1] = self.add_entry(
-            frm_layout, self._("Number of elements per group (r) "), self.c_r
+            frm_layout, self._("Number of images per group (r) "), self.c_r
         )
         self.add_progress_bar(frm_layout)
         self.lb_time = self.add_message(frm_layout)
@@ -752,7 +752,7 @@ class Mixin:
             frm_layout,
             [
                 (self._("Steps"), self._("State"), self._("Time (s)")),
-                (self._("1. Clustering"),),
+                (self._("1. Calibrating groups"),),
                 (self._("2. Averaging"),),
                 (self._("3. Calculating Projections"),),
                 (self._("4. Calculating Error"),),
@@ -768,7 +768,7 @@ class Mixin:
         # disabled during the calibration
         self.btn_calibrate = push_button(self._("Calibrate"), self.play)
         row.addWidget(self.btn_calibrate)
-        row.addWidget(push_button(self._("Exit"), self.popup.close))
+        row.addWidget(push_button(self._("Close"), self.popup.close))
 
         self.add_hint(frm_method, self._("Choose between ."))
         self.add_hint(
@@ -778,8 +778,8 @@ class Mixin:
         self.add_hint(
             self.frm_clustering,
             self._(
-                "The parameters for the number of calibrations and the number of "
-                "images per calibration must be set here. For \na simple calibration, "
+                "The number of groups and the number of images per group must be set "
+                "here. For \na simple calibration, "
                 "enter k=1 and the maximum number of images (presettings). For a good "
                 "calibration, at \nleast r = 10 images should be selected usually."
             ),
@@ -809,7 +809,7 @@ class Mixin:
         Args:
             command: Function called when it is confirmed.
         """
-        layout = self.create_popup(self._("Close session"))
+        layout = self.create_popup(self._("Close Session"))
         layout.addWidget(
             QLabel(
                 self._(
@@ -881,7 +881,7 @@ class Mixin:
 
     def popupmsg_changes(self):
         """Function to create popup for changes confirmation."""
-        layout = self.create_popup(self._("Confirm changes"))
+        layout = self.create_popup(self._("Apply New Position"))
         label = IconLabel()
         label.show_warning(self._("Are you sure you want to change the feature position?"))
         layout.addWidget(label)

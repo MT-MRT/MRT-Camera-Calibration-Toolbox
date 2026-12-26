@@ -92,14 +92,14 @@ msgstr 'Alle Bild Dateien'
 msgid 'Start a new session.'
 msgstr 'Starte eine neue Sitzung.'
 
-msgid 'Adding single image files.'
+msgid 'Adding single files.'
 msgstr 'Hinzufuegen einzelner Dateien.'
 
-msgid 'Adding image files of a folder.'
-msgstr 'Hinzufuegen eines Ordners.'
+msgid 'Adding all files of a folder.'
+msgstr 'Hinzufuegen aller Dateien eines Ordners.'
 
-msgid 'Data Browser'
-msgstr 'Datei Explorer'
+msgid 'Image List'
+msgstr 'Bilderliste'
 
 msgid 'Camera matrix (px)'
 msgstr 'Kameramatrix (px)'
@@ -137,23 +137,20 @@ msgstr 'Datei fehlt, bitte hinzufuegen'
 msgid 'No 3D points'
 msgstr 'Keine 3D-Punkte'
 
-msgid 'Please select a file for '
-msgstr 'Waehle bitte eine Datei fuer '
+msgid 'Please select images'
+msgstr 'Bitte Bilder auswaehlen'
 
-msgid ' (first camera)'
-msgstr ' (1. Kamera)'
+msgid 'Please select the folder with the images of camera %d'
+msgstr 'Bitte den Ordner mit den Bildern von Kamera %d auswaehlen'
 
-msgid ' (second camera)'
-msgstr ' (2. Kamera)'
-
-msgid 'Please select a folder for '
-msgstr 'Waehle bitte einen Ordner fuer '
+msgid 'Please select the folder with the 2D points of camera %d'
+msgstr 'Bitte den Ordner mit den 2D-Punkten von Kamera %d auswaehlen'
 
 msgid 'non-indexable filenames'
 msgstr 'nicht-indizierbare Dateinamen'
 
-msgid '2D points'
-msgstr '2D-Punkte'
+msgid 'Please select text files with 2D points'
+msgstr 'Bitte Textdateien mit 2D-Punkten auswaehlen'
 
 msgid 'Cycle... %d'
 msgstr 'Durchgang... %d'
@@ -204,28 +201,25 @@ msgid '/translation.txt'
 msgstr '/translation.txt'
 
 msgid '/samples'
-msgstr '/beispiele'
+msgstr '/samples'
 
 msgid ' (Not Updated)'
 msgstr ' (Nicht aktualisiert)'
 
-msgid 'Settings calibration'
-msgstr 'Kalibriereinstellungen'
+msgid 'Calibration Options'
+msgstr 'Kalibrieroptionen'
 
 msgid 'Use intrinsics guess'
 msgstr 'Benutze intrisische Startwerte'
 
 msgid 'Fix principal point'
-msgstr 'Fixiere Bildhauptpunkt'
+msgstr 'Hauptpunkt festlegen'
 
 msgid 'Fix aspect ratio'
-msgstr 'Fixiere Seitenverhaeltnis'
+msgstr 'Seitenverhaeltnis festlegen'
 
 msgid 'Set zero tangent distance (p1 = p2 = 0)'
-msgstr 'Setze tangentiale Distorsion auf 0'
-
-msgid 'Exit'
-msgstr 'Beenden'
+msgstr 'Tangentiale Distorsion auf 0 festlegen'
 
 msgid 'c_pattern does not exist'
 msgstr 'c_pattern existiert nicht'
@@ -260,11 +254,8 @@ msgstr 'Breite muss groesser 0 sein'
 msgid 'height parameter must be greater than zero'
 msgstr 'Hoehe muss groesser 0 sein'
 
-msgid 'Add Session'
+msgid 'New Session'
 msgstr 'Neue Sitzung'
-
-msgid 'Stereo mode?'
-msgstr 'Stereomodus?'
 
 msgid 'Start'
 msgstr 'Start'
@@ -285,7 +276,7 @@ msgid 'Pattern height '
 msgstr 'Anzahl Merkmale in Hoehe '
 
 msgid 'Feature distance (mm) '
-msgstr 'Merkmalsentfernung (mm) '
+msgstr 'Merkmalsabstand (mm) '
 
 msgid 'Image width '
 msgstr 'Bildbreite '
@@ -296,28 +287,28 @@ msgstr 'Bildhoehe '
 msgid '3D points of pattern (mm)'
 msgstr '3D-Punkte des Targets (mm)'
 
-msgid 'Information imported images'
-msgstr 'Informationen der importierten Bilder'
+msgid 'Import Files'
+msgstr 'Dateien importieren'
 
 msgid 'Okay'
 msgstr 'Okay'
 
-msgid 'Camera Calibration'
-msgstr 'Kamerakalibrierung'
+msgid 'Run Calibration'
+msgstr 'Kalibrierung starten'
 
 msgid 'How to get camera parameters?'
 msgstr 'Typ der Parameterberechnung'
 
-msgid 'Clustering calculation'
-msgstr 'Clusterberechnung'
+msgid 'Calculate from images'
+msgstr 'Aus Bildern berechnen'
 
 msgid 'Load from file'
 msgstr 'Laden aus Datei'
 
-msgid 'Intrinsics 1 camera'
+msgid 'Intrinsics camera 1'
 msgstr 'Int. Parameter Kamera 1'
 
-msgid 'Intrinsics 2 camera'
+msgid 'Intrinsics camera 2'
 msgstr 'Int. Parameter Kamera 2'
 
 msgid 'Extrinsics'
@@ -329,14 +320,14 @@ msgstr 'Schritte'
 msgid 'State'
 msgstr 'Status'
 
-msgid '1. Loading Intrinsics 1'
-msgstr '1. Laden der Int. Parameter 1'
+msgid '1. Loading Intrinsics camera 1'
+msgstr '1. Laden der Int. Parameter Kamera 1'
 
 msgid '2. Calculating Error'
 msgstr '2. Fehlerberechnung'
 
-msgid '2. Loading Intrinsics 2'
-msgstr '2. Laden der Int. Parameter 2'
+msgid '2. Loading Intrinsics camera 2'
+msgstr '2. Laden der Int. Parameter Kamera 2'
 
 msgid '3. Loading Extrinsics'
 msgstr '3. Laden der Ext. Parameter'
@@ -345,16 +336,16 @@ msgid 'Number of images (n) '
 msgstr 'Bildanzahl (n) '
 
 msgid 'Number of groups (k) '
-msgstr 'Anzahl an Wiederholungen (k) '
+msgstr 'Anzahl der Gruppen (k) '
 
-msgid 'Number of elements per group (r) '
-msgstr 'Bilder pro Whd. (r) '
+msgid 'Number of images per group (r) '
+msgstr 'Bilder pro Gruppe (r) '
 
 msgid 'Time (s)'
 msgstr 'Dauer (s)'
 
-msgid '1. Clustering'
-msgstr '1. Clustern'
+msgid '1. Calibrating groups'
+msgstr '1. Kalibrierung der Gruppen'
 
 msgid '2. Averaging'
 msgstr '2. Mittelung'
@@ -380,17 +371,17 @@ msgstr 'Abbrechen'
 msgid 'Pattern type '
 msgstr 'Targettyp '
 
-msgid 'Clustering'
-msgstr 'Clusterberechnung'
+msgid 'Files'
+msgstr 'Dateien'
 
-msgid 'Load'
-msgstr 'Laden aus Datei'
+msgid 'Report'
+msgstr 'Bericht'
 
 msgid 'The textfiles with the saved intrinsic parameters are to be loaded.'
 msgstr 'Die Textdateien mit den bereits gespeicherten intrinischen Parametern muessen geladen werden.'
 
-msgid 'The parameters for the number of calibrations and the number of images per calibration must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
-msgstr 'Die Anzahl an Kalibrierungen und die Anzahl an Bildern pro Kalibrierung werden hier parametriert. Fuer eine \neinfache Kalibrierung sind k = 1 und die Gesamtbildanzahl einzutragen (Voreinstellung). Fuer eine gute \nKalibrierung sollten idR mindestens r = 10 Bilder verwendet werden.'
+msgid 'The number of groups and the number of images per group must be set here. For \na simple calibration, enter k=1 and the maximum number of images (presettings). For a good calibration, at \nleast r = 10 images should be selected usually.'
+msgstr 'Die Anzahl der Gruppen und die Anzahl der Bilder pro Gruppe werden hier eingestellt. Fuer eine \neinfache Kalibrierung sind k = 1 und die Gesamtbildanzahl einzutragen (Voreinstellung). Fuer eine gute \nKalibrierung sollten idR mindestens r = 10 Bilder verwendet werden.'
 
 msgid 'Start of the calibration.'
 msgstr 'Starten der Kalibrierung.'
@@ -434,17 +425,17 @@ msgstr 'Setze allgemeine Kalibriereinstellungen.'
 msgid 'Export the mean parameters.'
 msgstr 'Export der gemittelten Parameter.'
 
-msgid 'Export the parameters of every subsample.'
-msgstr 'Export der Parameter jeder Einzelkalibrierung.'
+msgid 'Export the parameters of every group.'
+msgstr 'Export der Parameter jeder Gruppe.'
 
-msgid 'The data browser shows all images used for calibration. To see an image on the right, click on its name in the list.'
-msgstr 'Der Datei-Browser zeigt alle Bilddateien fuer die Kalibrierung. Das ausgewaehlte Bild wird rechts angezeigt.'
+msgid 'The image list shows all images used for calibration. To see an image on the right, click on its name in the list.'
+msgstr 'Die Bilderliste zeigt alle Bilddateien fuer die Kalibrierung. Das ausgewaehlte Bild wird rechts angezeigt.'
 
-msgid 'RMS Diagramm over all images of the first camera. To view an image, select its error block.'
-msgstr 'RMS Diagramm ueber alle Bilder der ersten Kamera. Um ein Bild anzuzeigen, kann der Fehlerblock ausgewaehlt werden.'
+msgid 'RMS diagram over all images of camera 1. To view an image, select its error block.'
+msgstr 'RMS Diagramm ueber alle Bilder von Kamera 1. Um ein Bild anzuzeigen, kann der Fehlerblock ausgewaehlt werden.'
 
-msgid 'RMS Diagramm over all images of the second camera. To view an image, select its error block.'
-msgstr 'RMS Diagramm ueber alle Bilder der zweiten Kamera. Um ein Bild anzuzeigen, kann der Fehlerblock ausgewaehlt werden.'
+msgid 'RMS diagram over all images of camera 2. To view an image, select its error block.'
+msgstr 'RMS Diagramm ueber alle Bilder von Kamera 2. Um ein Bild anzuzeigen, kann der Fehlerblock ausgewaehlt werden.'
 
 msgid 'Pixel distance error of the above selected image over all of its features. By selecting an error block, the feature is higlighted in the intrinsic and extrinsic tab.'
 msgstr 'Pixelabstands Fehler des ausgewaehlten Bildes ueber alle Merkmale. Mit der Auswahl eines Fehlerblockes \nwird das entsprechende Merkmal in den intrinsischen und extrinsischen Abbildungen dargestellt.'
@@ -504,7 +495,7 @@ msgid 'Invalid sized images: \n{0}\n'
 msgstr 'Bilder mit falscher Groesse: \n{0}\n'
 
 msgid 'Fix distortion coefficients'
-msgstr 'Fixiere Distorsionskoeffizienten'
+msgstr 'Distorsionskoeffizienten festlegen'
 
 msgid 'Text'
 msgstr 'Text'
@@ -521,8 +512,8 @@ msgstr 'Auswahl, ob die Parameter berechnet oder aus Dateien geladen werden.'
 msgid 'Importing error'
 msgstr 'Fehler beim Importieren'
 
-msgid 'Confirm changes'
-msgstr 'Aenderungen bestaetigen'
+msgid 'Apply New Position'
+msgstr 'Neue Position uebernehmen'
 
 msgid 'Are you sure you want to change the feature position?'
 msgstr 'Position des Merkmals wirklich aendern?'
@@ -532,9 +523,6 @@ msgstr 'Nein'
 
 msgid '/rms'
 msgstr '/rms'
-
-msgid 'Configured target'
-msgstr 'Eingestelltes Target'
 
 msgid 'Show the configured target.'
 msgstr 'Zeigt das eingestellte Target.'
@@ -569,9 +557,6 @@ msgstr 'Mittel'
 msgid 'Camera 1 → camera 2'
 msgstr 'Kamera 1 → Kamera 2'
 
-msgid 'Close session'
-msgstr 'Sitzung schliessen'
-
 msgid 'Settings'
 msgstr 'Einstellungen'
 
@@ -602,8 +587,8 @@ msgstr 'Lizenz: GNU General Public License, Version 3'
 msgid 'New Session...'
 msgstr 'Neue Sitzung...'
 
-msgid 'Add Images...'
-msgstr 'Bilder hinzufuegen...'
+msgid 'Add Files...'
+msgstr 'Dateien hinzufuegen...'
 
 msgid 'Add Folder...'
 msgstr 'Ordner hinzufuegen...'
@@ -611,8 +596,8 @@ msgstr 'Ordner hinzufuegen...'
 msgid 'Mean Parameters...'
 msgstr 'Gemittelte Parameter...'
 
-msgid 'Parameters of Every Subsample...'
-msgstr 'Parameter jeder Einzelkalibrierung...'
+msgid 'Parameters of Every Group...'
+msgstr 'Parameter jeder Gruppe...'
 
 msgid 'Features...'
 msgstr 'Merkmale...'
@@ -647,8 +632,8 @@ msgstr 'Neue Position uebernehmen...'
 msgid 'Remove Selected Images'
 msgstr 'Ausgewaehlte Bilder entfernen'
 
-msgid 'Remove the images selected in the data browser from the session.'
-msgstr 'Entfernt die im Datei-Browser ausgewaehlten Bilder aus der Sitzung.'
+msgid 'Remove the images selected in the image list from the session.'
+msgstr 'Entfernt die in der Bilderliste ausgewaehlten Bilder aus der Sitzung.'
 
 msgid 'Zoom In by Click'
 msgstr 'Vergroessern per Klick'
@@ -749,8 +734,8 @@ msgstr 'Eulerwinkel (°)'
 msgid 'Mean results of the stereo extrinsics, they transform points of camera 1 to camera 2: X2 = R X1 + T.\nThe Euler angles describe the same rotation: first around the fixed x axis, then y, then z (R = Rz Ry Rx).'
 msgstr 'Gemittelte extrinsische Parameter, sie transformieren Punkte von Kamera 1 zu Kamera 2: X2 = R X1 + T.\nDie Eulerwinkel beschreiben dieselbe Rotation: zuerst um die feste x-Achse, dann y, dann z (R = Rz Ry Rx).'
 
-msgid 'Show Data Browser'
-msgstr 'Datei-Browser anzeigen'
+msgid 'Show Image List'
+msgstr 'Bilderliste anzeigen'
 
 msgid 'Show or hide the list of the images.'
 msgstr 'Liste der Bilder ein- oder ausblenden.'
@@ -807,7 +792,7 @@ msgid 'The cameras, their fields of view and the targets are shown in space. Rot
 msgstr 'Die Kameras, ihre Sichtfelder und die Targets werden im Raum gezeigt. Mit der Maus drehen, mit dem Mausrad zoomen.'
 
 msgid 'Filled targets: position calculated with camera 1. Orange outlines: the same target calculated with camera 2, for a good calibration they are at the same place.\nDotted: field of view of camera 1 at the distance of the marker. Dashed: size of the target at this distance, if it fits into the image.'
-msgstr 'Gefuellte Targets: Position berechnet mit Kamera 1. Orange Umrisse: dasselbe Target berechnet mit Kamera 2, bei einer guten Kalibrierung liegen sie an derselben Stelle.\nGepunktet: Sichtfeld von Kamera 1 in der Entfernung der Markierung. Gestrichelt: Groesse des Targets in dieser Entfernung, wenn es ins Bild passt.'
+msgstr 'Gefuellte Targets: Position berechnet mit Kamera 1. Orange Umrisse: dasselbe Target berechnet mit Kamera 2, bei einer guten Kalibrierung liegen sie an derselben Stelle.\nGepunktet: Sichtfeld von Kamera 1 im Abstand der Markierung. Gestrichelt: Groesse des Targets in diesem Abstand, wenn es ins Bild passt.'
 
 msgid 'Perspective'
 msgstr 'Perspektive'
@@ -822,7 +807,7 @@ msgid 'Camera'
 msgstr 'Kamera'
 
 msgid 'Distance'
-msgstr 'Entfernung'
+msgstr 'Abstand'
 
 msgid 'Target at markers'
 msgstr 'Target an Markierungen'
@@ -831,7 +816,7 @@ msgid 'Calibrate to see the cameras and targets.'
 msgstr 'Kalibrieren, um die Kameras und Targets zu sehen.'
 
 msgid '%s: distance %.3f m'
-msgstr '%s: Entfernung %.3f m'
+msgstr '%s: Abstand %.3f m'
 
 msgid 'mean difference of all targets %.2f mm'
 msgstr 'mittlere Abweichung aller Targets %.2f mm'
@@ -914,9 +899,6 @@ msgstr 'kalibrierbericht'
 msgid 'PDF files'
 msgstr 'PDF-Dateien'
 
-msgid 'Calibration report'
-msgstr 'Kalibrierbericht'
-
 msgid 'Summary'
 msgstr 'Zusammenfassung'
 
@@ -948,10 +930,10 @@ msgid 'Dashed: RMS error of all images. Red: more than twice the median.'
 msgstr 'Gestrichelt: RMS-Fehler aller Bilder. Rot: mehr als doppelt so gross wie der Median.'
 
 msgid 'The errors of a good calibration are random and around zero. Similar arrows in a part of the image are systematic errors, e.g. a distortion which is not described by the parameters.'
-msgstr 'Die Fehler einer guten Kalibrierung sind zufaellig und um null verteilt. Aehnliche Pfeile in einem Teil des Bildes sind systematische Fehler, z.B. eine Verzeichnung, die von den Parametern nicht beschrieben wird.'
+msgstr 'Die Fehler einer guten Kalibrierung sind zufaellig und um null verteilt. Aehnliche Pfeile in einem Teil des Bildes sind systematische Fehler, z.B. eine Distorsion, die von den Parametern nicht beschrieben wird.'
 
 msgid 'Image coverage and lens distortion'
-msgstr 'Bildabdeckung und Verzeichnung'
+msgstr 'Bildabdeckung und Distorsion'
 
 msgid 'Positions of the cameras and targets'
 msgstr 'Positionen der Kameras und Targets'
@@ -981,7 +963,7 @@ msgid 'Values for OpenCV'
 msgstr 'Werte fuer OpenCV'
 
 msgid 'Distortion coefficients in the order k1, k2, p1, p2, k3.'
-msgstr 'Verzeichnungskoeffizienten in der Reihenfolge k1, k2, p1, p2, k3.'
+msgstr 'Distorsionskoeffizienten in der Reihenfolge k1, k2, p1, p2, k3.'
 
 msgid 'The report can not be saved:\n%s'
 msgstr 'Der Bericht kann nicht gespeichert werden:\n%s'
@@ -1044,7 +1026,7 @@ msgid 'Field of view'
 msgstr 'Sichtfeld'
 
 msgid 'Largest distortion'
-msgstr 'Groesste Verzeichnung'
+msgstr 'Groesste Distorsion'
 
 msgid 'It is calculated with the position of the target seen by the other camera.'
 msgstr 'Er wird mit der von der anderen Kamera gesehenen Position des Targets berechnet.'
@@ -1086,7 +1068,7 @@ msgid 'Mean error by region'
 msgstr 'Mittlerer Fehler je Bereich'
 
 msgid 'Displacement by the distortion (pixels)'
-msgstr 'Verschiebung durch die Verzeichnung (Pixel)'
+msgstr 'Verschiebung durch die Distorsion (Pixel)'
 
 msgid 'Filled targets are calculated with camera 1, outlines with camera 2. For a good calibration they are at the same place.'
 msgstr 'Gefuellte Targets sind mit Kamera 1 berechnet, Umrisse mit Kamera 2. Bei einer guten Kalibrierung sind sie an derselben Stelle.'

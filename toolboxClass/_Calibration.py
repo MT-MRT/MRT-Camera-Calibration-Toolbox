@@ -76,7 +76,7 @@ class Mixin:
 
         fixed = self.get_fixed_values()
         logging.debug("%s", self.how_to_calibrate.get())
-        if self._("Clustering") in self.how_to_calibrate.get():
+        if self.how_to_calibrate.get() == self._("Calculate from images"):
             c_r = 0
             c_k = 0
 
@@ -222,7 +222,7 @@ class Mixin:
                         self.enable_export(False, False)
                         break
 
-        elif self._("Load") in self.how_to_calibrate.get():
+        elif self.how_to_calibrate.get() == self._("Load from file"):
             b_continue = True
             for j in range(2 * (self.n_cameras - 1) + 1):
                 if ".txt" not in self.l_load_files[j].text():

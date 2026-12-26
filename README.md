@@ -4,7 +4,7 @@
 
 The MRT Camera Calibration Toolbox is an application, developed in Python using OpenCV and Qt (PySide6), which determines the parameters of a camera's perspective projection by performing an intrinsic and extrinsic geometric calibration.
 
-The application provides intrinsics, extrinsics and lens distortion parameters for each camera (two for stereo mode). For the stereo mode, the transformations between the individual camera coordinate systems are given as well. The information for each camera pose can be loaded using images or text files with the 2D points of the pattern. The calibration can be also made by using random subgroups from the total set of images. The computed parameters are the averaged over all iterations, and both the final results and the results per calibration can be exported to text files. 
+The application provides intrinsics, extrinsics and lens distortion parameters for each camera (two for stereo mode). For the stereo mode, the transformations between the individual camera coordinate systems are given as well. The information for each camera pose can be loaded using images or text files with the 2D points of the pattern. The calibration can be also made by using random groups from the total set of images. The computed parameters are then averaged over all groups, and both the final results and the results per calibration can be exported to text files. 
 
 ## Reasons for using this Toolbox
 
@@ -14,7 +14,7 @@ The application provides intrinsics, extrinsics and lens distortion parameters f
 -   Calibration with partially visible targets
 -   Fixed intrinsic parameters, e.g. to calculate only the position of the cameras
 -   Image Cover Visibility
--   Statistical validation by means of calibration with subsets
+-   Statistical validation by means of calibration with groups of images
 -   Import and export of data
 -   It's free!
 
@@ -86,7 +86,7 @@ All functions are in the menus, the toolbar only contains the most frequent ones
 
 | Menu | Content |
 | --- | --- |
-| File | start and close a session, add images, export the results, a report and the features, settings |
+| File | start and close a session, add files, export the results, a report and the features, settings |
 | Edit | move a feature, remove images |
 | View | select the shown images, zoom, find an image, show the target, hide areas of the window |
 | Calibration | run the calibration and set its options, they are also shown before each run |
@@ -102,7 +102,7 @@ For two cameras, the rotation matrix `R` and the translation vector `T` transfor
 
 ### Calibration report
 
-`File > Export > Calibration Report` (`Ctrl+R`) or the button `Export` in the toolbar saves a PDF file with all results: a summary, the parameters with their standard deviation, charts of the reprojection errors, the image coverage and the lens distortion, the 3D view, a table with the error of each image and the images with the smallest and largest error. Images with an error of more than twice the median are marked. A notice is shown when images or features were changed after the calibration.
+`File > Export > Calibration Report` (`Ctrl+R`) or the button `Report` in the toolbar saves a PDF file with all results: a summary, the parameters with their standard deviation, charts of the reprojection errors, the image coverage and the lens distortion, the 3D view, a table with the error of each image and the images with the smallest and largest error. Images with an error of more than twice the median are marked. A notice is shown when images or features were changed after the calibration.
 
 ### 3D view
 
@@ -128,7 +128,7 @@ Known intrinsic parameters of a camera can be fixed in the calibration dialog or
 
 ### Partially visible targets
 
-Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Radon Chessboard` and `Partially visible target?` when adding a session.
+Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Radon Chessboard` and `Partially visible target?` in the dialog for a new session.
 
 - The three dots have to be visible in every image, as they define which part of the target is seen. Images without them or with less than 12 visible corners are rejected.
 - The position of the dots on the target has to be known before the session can be started. `Detect dots` searches up to 20 images of the selected folders for one which shows the complete target, `Detect from images` finds them as well. Without such an image click on the three squares in the drawing of the target. Rotating the target by 180 degrees makes no difference.

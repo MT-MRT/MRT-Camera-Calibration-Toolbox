@@ -307,7 +307,7 @@ class Mixin:
                     visible = features[visible_corners(features)].astype(np.float32)
                     points = cv2.convexHull(visible)[:, 0]
                 self.polygons[j].append(Path(points))
-        # update data browser
+        # update image list
         self.loadImagesBrowser()
 
     def density_cloud_heat_map(self, camera):

@@ -175,7 +175,7 @@ class Mixin:
         self.index_corner = IntVariable()
         # method for calibration variable
         self.how_to_calibrate = Variable()
-        self.how_to_calibrate.set(self._("Clustering calculation"))
+        self.how_to_calibrate.set(self._("Calculate from images"))
         # loading parameters from file variables
         self.load_files = [None, None, None]
         self.l_load_files = [None, None, None]
@@ -327,14 +327,14 @@ class Mixin:
         self.frm_browser = QWidget()
         layout = QVBoxLayout(self.frm_browser)
         layout.setContentsMargins(0, 0, 0, 0)
-        layout.addWidget(QLabel(self._("Data Browser")), 0, Qt.AlignmentFlag.AlignHCenter)
+        layout.addWidget(QLabel(self._("Image List")), 0, Qt.AlignmentFlag.AlignHCenter)
         self.listbox = ImageList(round(BROWSER_WIDTH * self.scaling))
         self.listbox.selected.connect(self.updateSelection)
         layout.addWidget(self.listbox)
         self.add_hint(
             self.frm_browser,
             self._(
-                "The data browser shows all images used for calibration. To see an "
+                "The image list shows all images used for calibration. To see an "
                 "image on the right, click on its name in the list."
             ),
         )
@@ -405,9 +405,9 @@ class Mixin:
             [
                 ("k1", self.k1, self.sd_k1),
                 ("k2", self.k2, self.sd_k2),
-                ("k3 (p1)", self.k3, self.sd_k3),
-                ("k4 (p2)", self.k4, self.sd_k4),
-                ("k5 (k3)", self.k5, self.sd_k5),
+                ("p1", self.k3, self.sd_k3),
+                ("p2", self.k4, self.sd_k4),
+                ("k3", self.k5, self.sd_k5),
             ],
         )
         table.add_heading(self._("Reprojection error (px)"))
@@ -482,15 +482,13 @@ class Mixin:
         self.add_hint(
             self.bar[0][0],
             self._(
-                "RMS Diagramm over all images of the first camera. To view an image, "
-                "select its error block."
+                "RMS diagram over all images of camera 1. To view an image, select its error block."
             ),
         )
         self.add_hint(
             self.bar[0][1],
             self._(
-                "RMS Diagramm over all images of the second camera. To view an image, "
-                "select its error block."
+                "RMS diagram over all images of camera 2. To view an image, select its error block."
             ),
         )
         for canvas in self.bar[1]:
@@ -516,7 +514,7 @@ class Mixin:
     def initUI(self):
         """Function to create the main window.
 
-        Creates menus and toolbar. The data browser is on the left, the images and
+        Creates menus and toolbar. The image list is on the left, the images and
         error charts are in the center and the calculated parameters on the right.
         """
         # the images are drawn once after the size of the window was changed

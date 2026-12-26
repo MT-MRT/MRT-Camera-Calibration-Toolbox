@@ -14,7 +14,7 @@ University of Kassel, Mechanical Engineering, Institute for System Analytics and
 
 The MRT Camera Calibration Toolbox is an application, developed in Python using OpenCV and Qt (PySide6), which determines the parameters of a camera's perspective projection by performing an intrinsic and extrinsic geometric calibration. It provides intrinsics, extrinsics and lens distortion parameters for each camera (two for the stereo mode). For the stereo mode, the transformation between the coordinate systems of the cameras is given as well.
 
-The information for each camera pose can be loaded using images or text files with the 2D points of the pattern. The calibration can also be made by using random subgroups from the total set of images. The computed parameters are then averaged over all subgroups, and both the final results and the results per calibration can be exported to text files.
+The information for each camera pose can be loaded using images or text files with the 2D points of the pattern. The calibration can also be made by using random groups from the total set of images. The computed parameters are then averaged over all groups, and both the final results and the results per calibration can be exported to text files.
 
 ![Main window after a calibration in stereo mode](images/overview.png)
 
@@ -126,7 +126,7 @@ For text files, the file with the 3D points of the target has to be selected and
 
 ### 4.2 Add images
 
-The images of the folders selected in the dialog are imported at the start. Add more of them at any time with `File > Add Folder` (`Ctrl+Shift+O`), in stereo mode one folder for each camera. For one camera, single images can be added with `File > Add Images` (`Ctrl+O`). JPG and PNG files are supported.
+The images of the folders selected in the dialog are imported at the start. Add more of them at any time with `File > Add Folder` (`Ctrl+Shift+O`), in stereo mode one folder for each camera. For one camera, single images can be added with `File > Add Files` (`Ctrl+O`). JPG and PNG files are supported.
 
 ![Import of the images](images/import.png)
 
@@ -134,7 +134,7 @@ Images are rejected when the target is not found, e.g. because of a low contrast
 
 ### 4.3 Check the images
 
-Select an image in the data browser on the left. The tabs show:
+Select an image in the image list on the left. The tabs show:
 
 | Tab | Content |
 | --- | --- |
@@ -177,11 +177,11 @@ In stereo mode, the rotation matrix $R$ and the translation vector $T$ transform
 
 The upper charts show the RMS error of each image, the dashed line is the mean. The lower charts show the error of each feature of the selected image. Click on a bar to select this image or feature. The selected feature has a circle in the tabs `Intrinsic` and `Extrinsic`.
 
-Images with a much larger error than the other ones are often blurred or have wrong features. Select them in the data browser and remove them with the `Del` key, the files are not deleted. The results are then marked as `Not Updated` until the next calibration.
+Images with a much larger error than the other ones are often blurred or have wrong features. Select them in the image list and remove them with the `Del` key, the files are not deleted. The results are then marked as `Not Updated` until the next calibration.
 
 ### 4.6 Export the results
 
-`File > Export > Mean Parameters` (`Ctrl+E`) saves the intrinsic parameters of each camera and the extrinsic parameters. `File > Export > Parameters of Every Subsample` saves the parameters of each group for a statistical analysis. The formats are described in section 6.
+`File > Export > Mean Parameters` (`Ctrl+E`) saves the intrinsic parameters of each camera and the extrinsic parameters. `File > Export > Parameters of Every Group` saves the parameters of each group for a statistical analysis. The formats are described in section 6.
 
 `File > Export > Calibration Report` (`Ctrl+R`) saves all results as a PDF file, see section 4.7.
 
@@ -189,7 +189,7 @@ Images with a much larger error than the other ones are often blurred or have wr
 
 ### 4.7 Calibration report
 
-`File > Export > Calibration Report` (`Ctrl+R`) or the button `Export` in the toolbar creates a PDF file to document and check a calibration. It uses the language of the program.
+`File > Export > Calibration Report` (`Ctrl+R`) or the button `Report` in the toolbar creates a PDF file to document and check a calibration. It uses the language of the program.
 
 ![First pages of a calibration report](images/report.png)
 
@@ -260,7 +260,7 @@ The calibration has to be repeated afterwards.
 
 `File > Settings` changes the language (English or German) and the size of the program. By default, the size is adapted to the screen. The changes are used after the next start. `File > Theme` selects light or dark colors and is applied immediately.
 
-`View` hides the data browser, the results or the charts, to get more space for the images. The borders between these areas can also be moved with the mouse. `View > Show Target` shows the target of the active session.
+`View` hides the image list, the results or the charts, to get more space for the images. The borders between these areas can also be moved with the mouse. `View > Show Target` shows the target of the active session.
 
 ## 6 File formats
 

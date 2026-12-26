@@ -110,22 +110,27 @@ class Mixin:
                 return dots
         return None
 
-    def get_file_names(self, typeof, title_dialog):
+    def get_file_names(self, typeof):
         """Function for getting new files, returns a list for each camera."""
         filenames = [[] for _ in range(self.n_cameras)]
+        images = self._("Images") in self.pattern_load.get()
         # this is adding per file
         if typeof == "p":
-            t_choose = self._("Please select a file for ") + title_dialog
+            if images:
+                t_choose = self._("Please select images")
+            else:
+                t_choose = self._("Please select text files with 2D points")
             filenames[0], _ = QFileDialog.getOpenFileNames(self.master, t_choose, "", self.ftypes)
         # this is adding per folder
         else:
             list_path = []
-            t_options = [self._(" (first camera)"), self._(" (second camera)")]
+            if images:
+                title = self._("Please select the folder with the images of camera %d")
+            else:
+                title = self._("Please select the folder with the 2D points of camera %d")
             while len(list_path) < self.n_cameras:
                 # create dialog for adding folders
-                t_choose = (
-                    self._("Please select a folder for ") + title_dialog + t_options[len(list_path)]
-                )
+                t_choose = title % (len(list_path) + 1)
                 path_folder = QFileDialog.getExistingDirectory(self.master, t_choose)
                 # checks that the selected folder exists
                 if path_folder:
@@ -242,7 +247,7 @@ class Mixin:
     def add_file(self, typeof):
         """Function to add files to the session."""
         # one list of files for each camera
-        file_names_2D_points = self.get_file_names(typeof, self._("2D points"))
+        file_names_2D_points = self.get_file_names(typeof)
         n_files = [len(f) for f in file_names_2D_points]
 
         if min(n_files) == 0:

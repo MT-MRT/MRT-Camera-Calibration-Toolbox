@@ -451,7 +451,7 @@ def create_animation():
     gui.btn_start.click()
     gui.update_popup = update
     record.add(1000)
-    record.move(button("Exit"))
+    record.move(button("Close"))
     demo.dialog.close()
     demo.wait()
     record.caption = "5. Check the detected features"
@@ -478,7 +478,7 @@ def create_animation():
     gui.btn_calibrate.click()
     demo.wait()
     record.add(1500)
-    record.move(button("Exit"))
+    record.move(button("Close"))
     demo.dialog.close()
     demo.wait()
     record.caption = "8. Compare the features with their projection and check the errors"

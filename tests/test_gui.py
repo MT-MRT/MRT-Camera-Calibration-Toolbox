@@ -16,12 +16,12 @@ from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
     QCheckBox,
-    QComboBox,
     QFileDialog,
     QGraphicsEllipseItem,
     QLabel,
     QLineEdit,
     QPushButton,
+    QRadioButton,
     QToolTip,
 )
 
@@ -81,11 +81,22 @@ def test_import_and_calibrate(app, examples, name, quality):
 
 @pytest.mark.parametrize("name", [PARTIAL, STEREO_PARTIAL])
 def test_partial_target(app, examples, tmp_path, name):
-    app.start(name)
+    d = ge.DATASETS[name]
     gui = app.gui
-    app.add_folders(*examples(name))
-    # learned from the only image with the complete target
-    assert len(gui.target_dots) == 3
+    app.select_session_folders(*examples(name))
+    gui.pattern_type.set("Chessboard SB")
+    gui.partial_target.set(True)
+    gui.pattern_width.set(d.width)
+    gui.pattern_height.set(d.height)
+    gui.feature_distance.set(d.distance)
+    # the position of the dots has to be known
+    assert not gui.btn_start.isEnabled()
+    gui.btn_dots.click()
+    # found in the only image with the complete target
+    assert len(gui.target_dots) == 3 and "is known" in gui.label_dots.text()
+    gui.btn_start.click()
+    assert gui.n_total.get() == ge.N_IMAGES
+    app.close_popup()
     app.calibrate()
     if name == STEREO_PARTIAL:
         true = ge.DATASETS[name].stereo
@@ -132,6 +143,8 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     gui.mode_stereo.set(len(d.cameras) == 2)
     app.update()
     assert gui.label_dots.isVisible() and "complete target" in gui.label_dots.text()
+    # there are no images to detect them
+    assert not gui.btn_dots.isEnabled() and not gui.btn_start.isEnabled()
 
     def click(column, row):
         size = gui.c_pattern.width()
@@ -157,6 +170,7 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     click(8, 4)
     assert gui.target_dots == set(ge.RADON_MARKERS)
     assert len(ovals(gui.c_pattern)) == 14 + 8 + 3
+    assert gui.btn_start.isEnabled()
     gui.add_session()
     app.add_folders(*folders)
     assert gui.n_total.get() == ge.N_IMAGES - 1
@@ -166,20 +180,22 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     assert not app.errors
 
 
-def test_partial_target_with_unknown_dots(app, examples):
-    app.start(PARTIAL)
-    app.choose_files(*files(examples(PARTIAL)[0], 0, 1))
-    app.gui.add_file("p")
-    texts = [label.text() for label in app.popup.findChildren(QLabel)]
-    assert any("three dots on the target is unknown" in t for t in texts)
-    assert app.gui.n_total.get() == 0
-    app.close_popup()
-    # with an image of the complete target, its position in the list does not matter
-    app.add_files(*files(examples(PARTIAL)[0], 0, 1, ge.COMPLETE_IMAGE))
-    assert app.gui.n_total.get() == 3
-    # the position of the dots is still known
-    app.add_files(*files(examples(PARTIAL)[0], 3))
-    assert app.gui.n_total.get() == 4
+def test_partial_target_with_unknown_dots(app, examples, tmp_path):
+    folder = copy(examples(PARTIAL)[0], tmp_path / "a", 0, 1)
+    gui = app.gui
+    app.select_session_folders(folder)
+    gui.pattern_type.set("Chessboard SB")
+    gui.partial_target.set(True)
+    gui.pattern_width.set(14)
+    gui.pattern_height.set(9)
+    gui.btn_dots.click()
+    assert "Click on the three squares" in gui.label_dots.text()
+    assert not gui.target_dots and not gui.btn_start.isEnabled() and gui.btn_dots.isEnabled()
+    gui.add_session()
+    assert gui.n_cameras == 0
+    # not needed for a complete target
+    gui.partial_target.set(False)
+    assert gui.btn_start.isEnabled() and not gui.btn_dots.isVisible()
     assert not app.errors
 
 
@@ -222,8 +238,7 @@ def test_partial_target_only_for_radon(app):
 
 
 def test_detect_from_images_finds_dots(app, examples):
-    app.gui.add_session_popup()
-    app.choose_files(*files(examples("radon_1280x720")[0], 0, 1))
+    app.select_session_folders(examples("radon_1280x720")[0])
     app.gui.detect_pattern()
     assert len(app.gui.target_dots) == 3
     app.gui.partial_target.set(True)
@@ -314,65 +329,155 @@ def test_preview_of_large_pattern(app, pattern, width, height):
     assert ovals(app.gui.c_pattern)
 
 
-def detect_pattern(app, *paths):
-    app.choose_files(*paths)
-    app.gui.add_session_popup()
-    app.update()
-    app.gui.feature_distance.set(12.5)
-    app.gui.btn_detect.click()
-    app.update()
-
-
-@pytest.mark.parametrize("language", ["en", "de"])
 @pytest.mark.parametrize(
-    "name", [MONO, "radon_1280x720", "asymmetric_640x480", "symmetric_800x600"]
+    "language, name",
+    [
+        ("en", MONO),
+        ("de", "radon_1280x720"),
+        ("en", "asymmetric_640x480"),
+        ("de", "symmetric_800x600"),
+        ("de", STEREO),
+    ],
 )
 def test_detect_pattern(make_app, examples, language, name):
     app = make_app(language)
     d = ge.DATASETS[name]
-    images = files(examples(name)[0], *range(ge.N_IMAGES))
-    detect_pattern(app, *images)
-    assert app.gui.pattern_type.get() == app.gui._(d.pattern)
-    assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (d.width, d.height)
+    gui = app.gui
+    assert not gui.btn_detect.isEnabled()
+    app.select_session_folders(*examples(name))
+    gui.feature_distance.set(12.5)
+    gui.btn_detect.click()
+    assert gui.pattern_type.get() == gui._(d.pattern)
+    assert (gui.pattern_width.get(), gui.pattern_height.get()) == (d.width, d.height)
     # can not be detected, keep the entered value
-    assert app.gui.feature_distance.get() == 12.5
-    assert app.gui.btn_detect.isEnabled()
-    # the detected values can be used for the import
-    app.gui.add_session()
-    app.add_files(*images)
-    assert app.gui.n_total.get() == ge.N_IMAGES
+    assert gui.feature_distance.get() == 12.5
+    assert gui.btn_detect.isEnabled()
+    # the images are imported with the detected values
+    gui.btn_start.click()
+    assert gui.n_total.get() == ge.N_IMAGES and gui.n_cameras == len(d.cameras)
     assert not app.errors
 
 
 def test_detect_pattern_without_target(app, tmp_path):
     cv2.imwrite(str(tmp_path / "gray.png"), np.full((480, 640), 128, np.uint8))
     (tmp_path / "broken.png").write_bytes(b"no image")
-    detect_pattern(app, tmp_path / "gray.png", tmp_path / "broken.png")
+    app.select_session_folders(tmp_path)
+    app.gui.btn_detect.click()
     assert app.gui.label_detect.text() == "No target detected"
     assert app.gui.pattern_type.get() == "Chessboard"
     assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (9, 6)
     assert not app.errors
 
 
-def test_detect_pattern_cancelled(app):
-    detect_pattern(app)
-    assert app.gui.label_detect.text() == ""
-    assert app.gui.btn_detect.isEnabled()
+@pytest.mark.parametrize("button", ["btn_detect", "btn_dots"])
+def test_popup_closed_during_detection(app, examples, monkeypatch, button):
+    monkeypatch.setattr(toolboxClass._Load, "detect_target", lambda im: ("Symmetric Grid", 7, 6))
+    monkeypatch.setattr(toolboxClass._Load, "find_dots", lambda im, w, h: None)
+    app.select_session_folders(examples(MONO)[0])
+    app.gui.pattern_type.set("Chessboard SB")
+    app.gui.partial_target.set(True)
+    # is executed as soon as the detection updates the GUI
+    QTimer.singleShot(0, app.popup.close)
+    getattr(app.gui, button).click()
+    app.update()
+    assert not app.popup.isVisible() and not app.gui.detecting
+    assert app.gui.pattern_type.get() == "Chessboard SB"
     assert not app.errors
 
 
-def test_popup_closed_during_detection(app, examples, monkeypatch):
-    monkeypatch.setattr(toolboxClass._Load, "detect_target", lambda im: ("Symmetric Grid", 7, 6))
-    images = files(examples(MONO)[0], 0, 1)
-    app.choose_files(*images)
-    app.gui.add_session_popup()
-    app.update()
-    # is executed as soon as the detection updates the GUI
-    QTimer.singleShot(0, app.popup.close)
+def test_no_start_during_detection(app, examples, monkeypatch):
+    states = []
+
+    def detect(im):
+        gui = app.gui
+        states.append((gui.btn_start.isEnabled(), gui.btn_detect.isEnabled()))
+        gui.add_session()
+        return "Chessboard", 9, 6
+
+    monkeypatch.setattr(toolboxClass._Load, "detect_target", detect)
+    app.select_session_folders(examples(MONO)[0])
     app.gui.btn_detect.click()
-    app.update()
-    assert not app.popup.isVisible()
-    assert app.gui.pattern_type.get() == "Chessboard"
+    assert states == [(False, False)] * ge.N_IMAGES
+    assert app.gui.n_cameras == 0 and app.gui.btn_start.isEnabled()
+    assert not app.errors
+
+
+# folders of a new session
+
+
+def test_folders_of_new_session(app, examples, tmp_path):
+    gui = app.gui
+    cam1, cam2 = examples(STEREO)
+    fewer = copy(cam2, tmp_path / "fewer", 0, 1)
+    empty = tmp_path / "empty"
+    empty.mkdir()
+
+    def message(*folders):
+        for j, folder in enumerate(folders):
+            gui.set_session_folder(j, str(folder))
+        valid = gui.btn_start.isEnabled()
+        assert valid == gui.is_session_valid() == (not gui.folder_error())
+        assert gui.btn_detect.isEnabled() == (valid and any(folders))
+        return gui.label_folders.text()
+
+    # without folders
+    assert "Optional" in gui.label_folders.text() and gui.btn_start.isEnabled()
+    button, name, remove = gui.folder_rows[1]
+    assert not button.isVisible() and not name.isVisible() and not remove.isVisible()
+    assert "camera 1 has no valid files" in message(empty)
+    assert "camera 1 has no valid files" in message(tmp_path / "missing")
+    assert message(cam1) == "" and "(8 files)" in gui.folder_rows[0][1].text()
+    # stereo needs another one
+    gui.mode_stereo.set(True)
+    assert button.isVisible() and name.isVisible() and not remove.isVisible()
+    assert "for both cameras" in message(cam1, "")
+    assert "different folders" in message(cam1, cam1)
+    assert "same number" in message(cam1, fewer)
+    assert "camera 2 has no valid files" in message(cam1, empty)
+    gui.add_session()
+    assert gui.n_cameras == 0
+    # removed by the user
+    assert remove.isVisible()
+    remove.click()
+    gui.folder_rows[0][2].click()
+    assert "Optional" in gui.label_folders.text() and gui.btn_start.isEnabled()
+    # the second folder is ignored for one camera
+    assert "same number" in message(cam1, fewer)
+    gui.mode_stereo.set(False)
+    assert gui.btn_start.isEnabled()
+    gui.btn_start.click()
+    assert gui.n_total.get() == ge.N_IMAGES and gui.n_cameras == 1
+    app.close_popup()
+    # nothing is selected for the next session
+    gui.del_all()
+    gui.act_new.trigger()
+    assert gui.session_folders == ["", ""] and "Optional" in gui.label_folders.text()
+    assert not app.errors
+
+
+def test_cancelled_folder_dialog_keeps_folder(app, examples):
+    folder = examples(MONO)[0]
+    app.select_session_folders(folder)
+    app.choose_folders("")
+    app.gui.folder_rows[0][0].click()
+    assert app.gui.session_folders[0] == str(folder)
+    assert len(app.gui.session_files[0]) == ge.N_IMAGES
+
+
+def test_radio_buttons_of_new_session(app, examples):
+    gui = app.gui
+    app.select_session_folders(examples(MONO)[0])
+    buttons = {b.text(): b for b in app.popup.findChildren(QRadioButton)}
+    assert [t for t, b in buttons.items() if b.isChecked()] == ["Images", "One camera"]
+    buttons["Stereo"].click()
+    assert gui.mode_stereo.get() and gui.folder_rows[1][0].isVisible()
+    buttons["Text"].click()
+    # there are no text files in the folder
+    assert gui.frm_text.isVisible() and not gui.frm_images.isVisible()
+    assert "no valid files" in gui.label_folders.text()
+    buttons["Images"].click()
+    buttons["One camera"].click()
+    assert gui.btn_start.isEnabled() and not gui.frm_text.isVisible()
     assert not app.errors
 
 
@@ -1536,9 +1641,9 @@ def test_warning_for_even_pattern(app):
 
 
 def test_select_file_type(app):
-    combobox = app.popup.findChildren(QComboBox)[0]
-    for key, text in ((Qt.Key.Key_Down, True), (Qt.Key.Key_Up, False)):
-        QTest.keyClick(combobox, key)
+    button = next(b for b in app.popup.findChildren(QRadioButton) if b.text() == "Images")
+    for key, text in ((Qt.Key.Key_Right, True), (Qt.Key.Key_Left, False)):
+        QTest.keyClick(app.popup.focusWidget() if not text else button, key)
         assert app.gui.frm_text.isVisible() == text
         assert app.gui.frm_image_size.isVisible() == text
         assert app.gui.frm_images.isVisible() != text

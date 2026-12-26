@@ -106,10 +106,14 @@ class Demo:
 
     def start(self, dataset):
         """Start a session with the images of an example, the import dialog stays open."""
+        import generate_examples as ge
+
         self.configure(dataset)
+        for j, folder in enumerate(example_folders(dataset)):
+            self.gui.set_session_folder(j, folder)
+        if ge.DATASETS[dataset].partial:
+            self.gui.target_dots = set(ge.RADON_MARKERS)
         self.gui.add_session()
-        self.choose(folders=example_folders(dataset))
-        self.gui.add_file("f")
         self.wait()
 
     def calibrate(self, k=6, r=6):
@@ -227,6 +231,8 @@ def create_images():
     demo = Demo((1200, 800))
     gui = demo.gui
     demo.configure("stereo_640x480_320x240")
+    for j, folder in enumerate(example_folders("stereo_640x480_320x240")):
+        gui.set_session_folder(j, folder)
     demo.wait()
     save(demo.picture_of_dialog(), "session")
     demo.start("stereo_640x480_320x240")
@@ -277,6 +283,7 @@ def create_images():
     import generate_examples as ge
 
     demo.configure("radon_partial_1280x720")
+    gui.set_session_folder(0, example_folders("radon_partial_1280x720")[0])
     gui.target_dots = set(ge.RADON_MARKERS)
     gui.check_errors_and_plot()
     demo.wait()
@@ -414,21 +421,21 @@ def create_animation():
     gui.act_new.trigger()
     demo.wait()
     record.add(1000)
-    record.caption = "2. Detect the target from some images"
-    record.move(button("Detect from images"))
-    demo.choose(files=[os.path.join(folder, "img_%02d.png" % i) for i in range(5)])
-    button("Detect from images").click()
+    record.caption = "2. Select the folder with the images"
+    record.move(gui.folder_rows[0][0])
+    demo.choose(folders=[folder])
+    gui.folder_rows[0][0].click()
+    demo.wait()
+    record.add(1200)
+    record.caption = "3. Detect the target from these images"
+    record.move(gui.btn_detect)
+    gui.btn_detect.click()
     demo.wait()
     record.add(1500)
-    record.caption = "3. Enter the distance of the features"
+    record.caption = "4. Enter the distance of the features and start"
     enter(gui.feature_distance, "50")
     record.add(700)
-    record.move(button("Start"))
-    button("Start").click()
-    demo.wait()
-    record.caption = "4. Add a folder with images"
-    tool(gui.act_add_folder)
-    demo.choose(folders=[folder])
+    record.move(gui.btn_start)
 
     # show some steps of the import
     update = gui.update_popup
@@ -441,7 +448,7 @@ def create_animation():
         return result
 
     gui.update_popup = update_and_record
-    gui.add_file("f")
+    gui.btn_start.click()
     gui.update_popup = update
     record.add(1000)
     record.move(button("Exit"))

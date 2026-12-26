@@ -10,6 +10,7 @@ from toolboxClass import (
     _Popups,
     _Report,
     _Scene,
+    _Session,
     _Update,
 )
 from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths
@@ -25,6 +26,7 @@ class MRTCalibrationToolbox(
     _Actions.Mixin,
     _Load.Mixin,
     _Popups.Mixin,
+    _Session.Mixin,
     _Update.Mixin,
     _Calibration.Mixin,
     _Plot.Mixin,

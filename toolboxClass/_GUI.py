@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from toolboxClass._Session import IMAGE_FILES, TEXT_FILES
 from toolboxClass.fixed_functions import DISTORTION, GROUPS, PARAMETERS
 from toolboxClass.miscTools.scaling import REFERENCE_DPI, scaled_font
 from toolboxClass.miscTools.theme import ThemeWatcher, style_axes
@@ -24,7 +25,6 @@ from toolboxClass.miscTools.widgets import (
     ProportionalSplitter,
     VerticalScrollArea,
 )
-from toolboxClass.partial_functions import are_valid_dots
 from toolboxClass.pattern_functions import (
     create_asymmetric_grid_pattern,
     create_chessboard_pattern,
@@ -102,6 +102,11 @@ class Mixin:
         self.p_length = None
         # only a part of the target has to be visible
         self.m_partial = False
+        # files of the new session, they are imported when it starts
+        self.session_folders = ["", ""]
+        self.session_files = [[], []]
+        # whether images are searched for the target
+        self.detecting = False
         # squares (column, row) of the target with a dot, empty when unknown
         self.target_dots = set()
         self.m_stereo = True
@@ -241,23 +246,9 @@ class Mixin:
         Enables and disables the corresponding buttons
         Adjust the GUI for a single/stereo mode.
         """
-        if self._("Images") in self.pattern_load.get():
-            for j in range(3):
-                if self.label_msg[j].text():
-                    return
-        else:
-            for j in range(3, 5):
-                if self.label_msg[j].text():
-                    return
-            # if 3d points aren't initialized
-            if self.object_pattern is None:
-                return
-            elif not self.object_pattern.any():
-                return
-
-        self.m_partial = self.is_partial_selected()
-        if self.m_partial and self.target_dots and not are_valid_dots(self.target_dots):
+        if self.detecting or not self.is_session_valid():
             return
+        self.m_partial = self.is_partial_selected()
 
         # checks
         if self._("Images") in self.pattern_load.get():
@@ -281,10 +272,10 @@ class Mixin:
                 )
 
             # set default image type
-            self.valid_files = [".jpg", ".png"]
+            self.valid_files = IMAGE_FILES
             self.ftypes = self._("All image files") + " (*.jpg *.png)"
         else:
-            self.valid_files = [".txt"]
+            self.valid_files = TEXT_FILES
             self.ftypes = self._("Text files") + " (*.txt)"
 
         self.m_stereo = self.mode_stereo.get()
@@ -300,6 +291,9 @@ class Mixin:
             # set GUI for one camera
             self.show_second_camera(False)
         self.update_actions()
+        files = self.selected_files()
+        if any(files):
+            self.import_files(files)
 
     def traces_GUI(self):
         """Function to trace all the changes of the variables."""
@@ -312,6 +306,7 @@ class Mixin:
         for variable in (self.pattern_type, self.pattern_width, self.pattern_height):
             variable.changed.connect(self.clear_dots)
         self.partial_target.changed.connect(self.check_errors_and_plot)
+        self.mode_stereo.changed.connect(self.update_session_folders)
         for variable in (
             self.image_width,
             self.image_height,

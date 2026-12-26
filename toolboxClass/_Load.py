@@ -23,9 +23,6 @@ from toolboxClass.target_functions import detect_target, most_common_target
 
 logging.basicConfig(level=logging.ERROR)
 
-# number of images used to detect the target, more only take longer
-MAX_DETECTION_IMAGES = 20
-
 
 class Mixin:
     def ask_text_file(self):
@@ -46,35 +43,29 @@ class Mixin:
             if set_3D_points is None:
                 set_text(self.l_load_files[0], self._("No 3D points"), "red")
                 self.object_pattern = None
+                self.load_files[0] = None
             else:
                 set_text(self.l_load_files[0], self.load_files[0][0].rsplit("/", 1)[1])
-                self.check_errors_and_plot()
+        self.check_errors_and_plot()
 
     def detect_pattern(self):
-        """Function to set pattern type, width and height from some images."""
-        file_names, _ = QFileDialog.getOpenFileNames(
-            self.popup,
-            self._("Please select some images of the target"),
-            "",
-            self._("All image files") + " (*.jpg *.png)",
-        )
-        if not file_names:
-            return
-        # use images from the whole selection
-        n = min(len(file_names), MAX_DETECTION_IMAGES)
-        file_names = [file_names[i * len(file_names) // n] for i in range(n)]
-
+        """Function to set pattern type, width and height from images of the folders."""
         # the popup can be closed or opened again during the detection
-        button, label = self.btn_detect, self.label_detect
-        button.setEnabled(False)
+        popup, label = self.popup, self.label_detect
+        file_names = self.detection_images()
+        n = len(file_names)
         targets = []
-        for i, file_name in enumerate(file_names):
-            set_text(label, self._("Processing {0} of {1} images\n").format(i + 1, n).strip())
-            if not self.update_popup():
-                return
-            im = cv2.imread(file_name, 0)
-            targets.append(None if im is None else detect_target(im))
-        button.setEnabled(True)
+        self.set_detecting(True)
+        try:
+            for i, file_name in enumerate(file_names):
+                if not self.show_detection_progress(label, i, n):
+                    return
+                im = cv2.imread(file_name, 0)
+                targets.append(None if im is None else detect_target(im))
+        finally:
+            self.detecting = False
+            if self.popup is popup and popup.isVisible():
+                self.update_session_buttons()
 
         target, n_found = most_common_target(targets)
         if target is None:
@@ -95,26 +86,29 @@ class Mixin:
         self.pattern_height.set(height)
         self.feature_distance.set(distance)
         if pattern_type == "Chessboard SB":
-            self.learn_dots(file_names, width, height)
+            self.target_dots = self.find_dots_in_files(file_names, width, height) or set()
             self.check_errors_and_plot()
         set_text(label, self._("Detected in {0} of {1} images, please check").format(n_found, n))
 
-    def learn_dots(self, file_names, width, height, update=None):
+    def find_dots_in_files(self, file_names, width, height, update=None):
         """Function to get the position of the dots from an image with the complete target.
 
         Args:
             file_names: Images of the target.
             width, height: Size of the target.
-            update: Function called before each image, stops when it returns False.
+            update: Function called with the index of each image, stops when it returns False.
+
+        Returns:
+            set or None: Squares (column, row) with a dot.
         """
-        for file_name in file_names:
-            if update is not None and not update():
-                return
+        for i, file_name in enumerate(file_names):
+            if update is not None and not update(i):
+                return None
             im = cv2.imread(file_name, 0)
             dots = None if im is None else find_dots(im, width, height)
             if dots:
-                self.target_dots = dots
-                return
+                return dots
+        return None
 
     def get_file_names(self, typeof, title_dialog):
         """Function for getting new files, returns a list for each camera."""
@@ -261,7 +255,15 @@ class Mixin:
                 self._("\nThe number of files per folder has to be the same for each camera.\n")
             )
             return
+        self.import_files(file_names_2D_points)
 
+    def import_files(self, file_names_2D_points):
+        """Function to import files and show the progress.
+
+        Args:
+            file_names_2D_points: List of files for each camera, all with the same length.
+        """
+        n_files = [len(f) for f in file_names_2D_points]
         l_msg, text_detail, b_cancel = self.popupmsg()
 
         n_imported = 0
@@ -277,26 +279,6 @@ class Mixin:
             return text
 
         self.continue_importing = True
-        if self.m_partial and not self.target_dots:
-            l_msg.setText(self._("Searching an image with the complete target"))
-            names = [f for pose in zip(*file_names_2D_points) for f in pose]
-            self.learn_dots(
-                names,
-                self.p_width,
-                self.p_height,
-                lambda: self.update_popup() and self.continue_importing,
-            )
-            if not self.target_dots:
-                if self.continue_importing:
-                    l_msg.setText(
-                        self._(
-                            "The position of the three dots on the target is unknown.\n"
-                            "Add an image showing the complete target as well, or start a new\n"
-                            "session and click on the squares with a dot in the drawing."
-                        )
-                    )
-                    self.cancel_importing(b_cancel)
-                return
 
         # a pose is one image or, for stereo mode, one image of each camera
         for i, pose in enumerate(zip(*file_names_2D_points)):

@@ -112,20 +112,21 @@ The dialog is shown after the start and with `File > New Session` (`Ctrl+N`).
 
 ![Dialog for a new session](images/session.png)
 
-1. Select the pattern type, or click on `Detect from images` and select some images of the target. This sets the type, width and height. Check the result, as the target has to be completely visible in most of these images. The drawing shows the target.
-2. Enter the feature distance in mm. It can not be detected.
-3. Select `Stereo mode?` for two cameras.
-4. Click on `Start`.
+1. Select the file type. `Images` is the usual one, `Text` is for files with the points, see section 6.1.
+2. Select `One camera` or `Stereo`.
+3. Select the folder with the images, in stereo mode one for each camera. The number of files is shown. This step is optional, but the target can only be detected with a folder.
+4. Describe the target. `Detect from images` sets the pattern type, width and height. It uses up to 20 images, evenly distributed over the folders. Check the result, as the target has to be completely visible in most of these images. The drawing shows the target. The feature distance in mm can not be detected and has to be entered.
+5. Click on `Start`. All images of the selected folders are imported.
 
-Invalid values are explained below the entries. The session can only be started when they are corrected. A warning is shown when width and height are not an odd and an even number.
+`Start` is only available when all settings are valid. Problems are explained below the settings. A warning is shown when width and height are not an odd and an even number.
 
-Instead of images, text files with the points can be loaded by selecting `Text` as file type, see section 6.1. In this case the size of the images has to be entered.
+In stereo mode both folders need the same number of images. They are sorted by name, including numbers in the name, and the first image of camera 1 belongs to the first image of camera 2.
+
+For text files, the file with the 3D points of the target has to be selected and the size of the images has to be entered instead.
 
 ### 4.2 Add images
 
-Select a folder with `File > Add Folder` (`Ctrl+Shift+O`), in stereo mode one for each camera. For one camera, single images can be added with `File > Add Images` (`Ctrl+O`). JPG and PNG files are supported.
-
-In stereo mode both folders need the same number of images. They are sorted by name, including numbers in the name, and the first image of camera 1 belongs to the first image of camera 2.
+The images of the folders selected in the dialog are imported at the start. Add more of them at any time with `File > Add Folder` (`Ctrl+Shift+O`), in stereo mode one folder for each camera. For one camera, single images can be added with `File > Add Images` (`Ctrl+O`). JPG and PNG files are supported.
 
 ![Import of the images](images/import.png)
 
@@ -240,7 +241,7 @@ To get features close to the border of the image, the target often has to be cut
 ![Selected dots and detected features of a partially visible target](images/partial.png)
 
 - The three dots have to be visible in every image, as they define which part of the target is seen. At least 12 corners are needed.
-- The position of the dots on the target is taken from an image which shows the complete target. Without such an image, click on the three squares in the drawing. Rotating the target by 180 degrees makes no difference.
+- The position of the dots on the target has to be known before the session can be started. `Detect dots` searches up to 20 images of the selected folders for one which shows the complete target. Without such an image, click on the three squares in the drawing. Rotating the target by 180 degrees makes no difference.
 - In stereo mode, the calibration uses the corners which are visible in both images of a pair. Pairs with less than 12 common corners are rejected.
 
 ### 5.4 Use existing parameters

@@ -401,9 +401,6 @@ msgstr 'The parameters of the target must be entered: The number of features in 
 msgid 'The width and height of the images must be entered.'
 msgstr 'The width and height of the images must be entered.'
 
-msgid 'Setting whether stereo mode should be used. Starting a new session.'
-msgstr 'Setting whether stereo mode should be used. Starting a new session.'
-
 msgid 'The original image is shown here.'
 msgstr 'The original image is shown here.'
 
@@ -533,9 +530,6 @@ msgstr 'No'
 msgid '/rms'
 msgstr '/rms'
 
-msgid 'Select file type to load'
-msgstr 'Select file type to load'
-
 msgid 'Stereo mode?'
 msgstr 'Stereo mode?'
 
@@ -559,9 +553,6 @@ msgstr 'Apply the new position of the feature.'
 
 msgid 'Detect from images'
 msgstr 'Detect from images'
-
-msgid 'Please select some images of the target'
-msgstr 'Please select some images of the target'
 
 msgid 'No target detected'
 msgstr 'No target detected'
@@ -853,15 +844,6 @@ msgstr 'The positions of the targets can not be calculated.'
 
 msgid 'Camera distance |T|'
 msgstr 'Camera distance |T|'
-
-msgid 'Searching an image with the complete target'
-msgstr 'Searching an image with the complete target'
-
-msgid 'The position of the three dots on the target is unknown.\nAdd an image showing the complete target as well, or start a new\nsession and click on the squares with a dot in the drawing.'
-msgstr 'The position of the three dots on the target is unknown.\nAdd an image showing the complete target as well, or start a new\nsession and click on the squares with a dot in the drawing.'
-
-msgid 'The position of the three dots is taken from\nan image showing the complete target. Without such\nan image click on their squares in the drawing.'
-msgstr 'The position of the three dots is taken from\nan image showing the complete target. Without such\nan image click on their squares in the drawing.'
 
 msgid 'For radon targets with three dots. The images can show only a part of the target,\nbut the dots have to be visible.'
 msgstr 'For radon targets with three dots. The images can show only a part of the target,\nbut the dots have to be visible.'
@@ -1177,3 +1159,66 @@ msgstr '%s: the error of these images is more than twice the median: %s'
 
 msgid '%.3f mm between both cameras'
 msgstr '%.3f mm between both cameras'
+
+msgid 'Click on the three squares with a dot in the\ndrawing, or detect them from an image showing\nthe complete target.'
+msgstr 'Click on the three squares with a dot in the\ndrawing, or detect them from an image showing\nthe complete target.'
+
+msgid '1. File type'
+msgstr '1. File type'
+
+msgid '2. Cameras'
+msgstr '2. Cameras'
+
+msgid '3. Folders'
+msgstr '3. Folders'
+
+msgid '4. Target'
+msgstr '4. Target'
+
+msgid 'Detect dots'
+msgstr 'Detect dots'
+
+msgid 'Setting whether stereo mode should be used.'
+msgstr 'Setting whether stereo mode should be used.'
+
+msgid 'Starts the session and imports all files of the selected folders.'
+msgstr 'Starts the session and imports all files of the selected folders.'
+
+msgid 'Select the file with the 3D points'
+msgstr 'Select the file with the 3D points'
+
+msgid 'Please select the folder of camera %d'
+msgstr 'Please select the folder of camera %d'
+
+msgid 'not selected'
+msgstr 'not selected'
+
+msgid 'Select a folder for both cameras or for none'
+msgstr 'Select a folder for both cameras or for none'
+
+msgid 'Folder camera 1...'
+msgstr 'Folder camera 1...'
+
+msgid 'Folder camera 2...'
+msgstr 'Folder camera 2...'
+
+msgid 'Remove'
+msgstr 'Remove'
+
+msgid 'Both cameras need different folders'
+msgstr 'Both cameras need different folders'
+
+msgid 'Both folders need the same number of files'
+msgstr 'Both folders need the same number of files'
+
+msgid 'No image shows the complete target.\nClick on the three squares with a dot in the drawing.'
+msgstr 'No image shows the complete target.\nClick on the three squares with a dot in the drawing.'
+
+msgid 'The folder of camera %d has no valid files'
+msgstr 'The folder of camera %d has no valid files'
+
+msgid 'Optional, the files can also be added to the session later.'
+msgstr 'Optional, the files can also be added to the session later.'
+
+msgid '%s (%d files)'
+msgstr '%s (%d files)'

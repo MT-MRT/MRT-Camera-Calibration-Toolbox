@@ -39,6 +39,7 @@ from toolboxClass.miscTools.widgets import (
     VariableCheckBox,
     VariableComboBox,
     VariableEntry,
+    VariableRadioButton,
     push_button,
     set_text,
     small_label,
@@ -151,6 +152,30 @@ class Mixin:
         group = QGroupBox(title)
         layout.addWidget(group)
         return QVBoxLayout(group)
+
+    def add_radio_group(self, layout, title, variable, choices, command=None):
+        """Function to add a selection with all choices visible.
+
+        Args:
+            layout: Layout of the popup.
+            title: Title of the frame.
+            variable: Variable to change.
+            choices: Text and value of each choice.
+            command: Function called after the user selected another value.
+
+        Returns:
+            QGroupBox: Frame with the choices.
+        """
+        group = QGroupBox(title)
+        layout.addWidget(group)
+        row = QHBoxLayout(group)
+        for text, value in choices:
+            button = VariableRadioButton(text, variable, value)
+            if command is not None:
+                button.clicked.connect(command)
+            row.addWidget(button)
+        row.addStretch(1)
+        return group
 
     def add_options(self, layout):
         """Function to add the options of the calibration, both dialogs change the same ones."""
@@ -265,12 +290,13 @@ class Mixin:
         if self.c_pattern is None:
             return
         self.frm_partial.setVisible(self._("Chessboard SB") in self.pattern_type.get())
-        self.label_dots.setVisible(self.is_partial_selected())
+        for widget in (self.btn_dots, self.label_dots):
+            widget.setVisible(self.is_partial_selected())
         n = len(self.target_dots)
         if n == 0:
             text = self._(
-                "The position of the three dots is taken from\nan image showing the complete "
-                "target. Without such\nan image click on their squares in the drawing."
+                "Click on the three squares with a dot in the\ndrawing, or detect them from an "
+                "image showing\nthe complete target."
             )
         elif n < N_DOTS:
             text = self._("%d of 3 dots selected") % n
@@ -281,6 +307,7 @@ class Mixin:
         set_text(
             self.label_dots, text, None if are_valid_dots(self.target_dots) or n == 0 else "red"
         )
+        self.update_session_buttons()
 
     def plot_pattern(self, canvas, width, height):
         """Function to draw the selected pattern type on a canvas of the given size."""
@@ -324,7 +351,7 @@ class Mixin:
             canvas = PatternCanvas(width, height)
             self.plot_pattern(canvas, width, height)
         else:
-            points = self.object_pattern.reshape(-1, 3)
+            points = np.reshape(self.object_pattern, (-1, 3))
             rows = [
                 (self._("Number of 3D points "), len(points)),
                 (self._("Image width "), self.image_width.get()),
@@ -429,20 +456,29 @@ class Mixin:
                 set_3D_points = np.fromfile(self.load_files[0][0], dtype=np.float32, sep=",")
                 n_points = int(len(set_3D_points) / 3)
                 self.object_pattern = set_3D_points.reshape((n_points, 1, 3))
+        self.update_session_buttons()
 
     def add_session_popup(self):
         """Function to create popup for add session button."""
         layout = self.create_popup(self._("Add Session"))
         self.pattern_load.set(self._("Images"))
 
-        # selection of the file type, always visible
-        frm_type, frm_layout = self.add_frame(layout)
-        frm_layout.addWidget(QLabel(self._("Select file type to load")))
-        file_type = VariableComboBox(self.pattern_load, [self._("Images"), self._("Text")])
-        file_type.textActivated.connect(self.modify_add_session_popup)
-        frm_layout.addWidget(file_type)
-
-        target = self.add_group(layout, self._("Target"))
+        frm_type = self.add_radio_group(
+            layout,
+            self._("1. File type"),
+            self.pattern_load,
+            [(self._("Images"), self._("Images")), (self._("Text"), self._("Text"))],
+            self.modify_add_session_popup,
+        )
+        frm_cameras = self.add_radio_group(
+            layout,
+            self._("2. Cameras"),
+            self.mode_stereo,
+            [(self._("One camera"), False), (self._("Stereo"), True)],
+        )
+        folders = self.add_group(layout, self._("3. Folders"))
+        self.add_folder_rows(folders)
+        target = self.add_group(layout, self._("4. Target"))
         # parameters on the left and preview of the pattern on the right, only for images
         self.frm_images = QWidget()
         target.addWidget(self.frm_images)
@@ -478,6 +514,8 @@ class Mixin:
         row.addWidget(QLabel(self._("Partially visible target?")))
         row.addWidget(VariableCheckBox(self.partial_target))
         row.addStretch(1)
+        self.btn_dots = push_button(self._("Detect dots"), self.detect_dots)
+        frm_layout.addWidget(self.btn_dots)
         self.label_dots = self.add_message(frm_layout)
         self.add_hint(
             self.frm_partial,
@@ -497,14 +535,8 @@ class Mixin:
         self.l_load_files[0] = self.add_message(frm_layout)
         self.frm_text.hide()
 
-        cameras = self.add_group(layout, self._("Cameras"))
-        row = QHBoxLayout()
-        cameras.addLayout(row)
-        row.addWidget(QLabel(self._("Stereo mode?")))
-        row.addWidget(VariableCheckBox(self.mode_stereo))
-        row.addStretch(1)
         # images have a known size, text files do not
-        self.frm_image_size, frm_layout = self.add_frame(cameras)
+        self.frm_image_size, frm_layout = self.add_frame(target)
         self.label_msg[3] = self.add_entry(frm_layout, self._("Image width "), self.image_width)
         self.label_msg[4] = self.add_entry(frm_layout, self._("Image height "), self.image_height)
         self.frm_image_size.hide()
@@ -515,7 +547,8 @@ class Mixin:
         frm_layout.addWidget(self.l_error)
         row = QHBoxLayout()
         frm_layout.addLayout(row)
-        row.addWidget(push_button(self._("Start"), self.add_session))
+        self.btn_start = push_button(self._("Start"), self.add_session)
+        row.addWidget(self.btn_start)
         row.addWidget(push_button(self._("Cancel"), self.popup.close))
 
         self.add_hint(
@@ -537,9 +570,9 @@ class Mixin:
         self.add_hint(
             self.frm_image_size, self._("The width and height of the images must be entered.")
         )
+        self.add_hint(frm_cameras, self._("Setting whether stereo mode should be used."))
         self.add_hint(
-            frm_start,
-            self._("Setting whether stereo mode should be used. Starting a new session."),
+            frm_start, self._("Starts the session and imports all files of the selected folders.")
         )
 
         # Setting pattern feature variables
@@ -552,8 +585,6 @@ class Mixin:
 
     def modify_add_session_popup(self, *args):
         """Function to modify add_session popup by changing pattern load selection box."""
-        self.l_load_files[0].setText("")
-        self.load_files[0] = None
         text = self._("Text") in self.pattern_load.get()
         if text:
             self.image_width.set(240)
@@ -561,7 +592,12 @@ class Mixin:
         self.frm_images.setVisible(not text)
         self.frm_text.setVisible(text)
         self.frm_image_size.setVisible(text)
+        set_text(self.l_load_files[0], self._("Select the file with the 3D points"))
+        self.load_files[0] = None
+        self.object_pattern = None
         self.check_errors_and_plot()
+        # other files are used
+        self.update_session_folders()
 
     def modify_play_popup(self, *args):
         """Function to delete the results when another calibration method is selected."""

@@ -71,6 +71,9 @@ class App:
         self.gui.feature_distance.set(d.distance)
         self.gui.mode_stereo.set(len(d.cameras) == 2)
         self.gui.partial_target.set(d.partial)
+        if d.partial:
+            # a session can not be started when they are unknown
+            self.gui.target_dots = set(ge.RADON_MARKERS)
         self.gui.add_session()
         # the images are adapted to the new size of the window
         self.wait(0.1)
@@ -94,6 +97,14 @@ class App:
         self.monkeypatch.setattr(
             QFileDialog, "getOpenFileNames", lambda *args, **kw: ([str(f) for f in files], "")
         )
+
+    def select_session_folders(self, *folders):
+        """Select the folders of the cameras in the dialog for a new session."""
+        self.choose_folders(*folders)
+        self.gui.mode_stereo.set(len(folders) == 2)
+        for j in range(len(folders)):
+            self.gui.folder_rows[j][0].click()
+        self.update()
 
     def add_folders(self, *folders):
         self.choose_folders(*folders)

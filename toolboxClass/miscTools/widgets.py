@@ -25,6 +25,7 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QListWidget,
     QPushButton,
+    QRadioButton,
     QScrollArea,
     QSizePolicy,
     QSplitter,
@@ -91,6 +92,22 @@ class VariableCheckBox(QCheckBox):
 
     def refresh(self):
         self.setChecked(self.variable.get())
+
+
+class VariableRadioButton(QRadioButton):
+    """One of several values for a variable."""
+
+    def __init__(self, text, variable, value):
+        super().__init__(text)
+        self.variable = variable
+        self.value = value
+        self.refresh()
+        self.clicked.connect(lambda: variable.set(value))
+        variable.changed.connect(self.refresh)
+
+    def refresh(self):
+        if self.variable.get() == self.value:
+            self.setChecked(True)
 
 
 class VariableComboBox(QComboBox):

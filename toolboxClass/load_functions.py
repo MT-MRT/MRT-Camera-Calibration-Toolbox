@@ -205,6 +205,21 @@ def get_file_list(path, valid_extensions):
     return [os.path.join(path, f) for f in file_no_path]
 
 
+def select_poses(file_names, n_max):
+    """Select poses which are evenly distributed over all files.
+
+    Args:
+        file_names: List of files for each camera.
+        n_max: Largest number of poses.
+
+    Returns:
+        list: Tuples with the file of each camera.
+    """
+    poses = list(zip(*file_names))
+    n = min(len(poses), n_max)
+    return [poses[i * len(poses) // n] for i in range(n)]
+
+
 def process_image_file(
     filepath,
     size,

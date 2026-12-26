@@ -128,6 +128,7 @@ toolboxClass/
   _Report.py        # Mixin for the calibration report
   _Delete.py        # Mixin for deleting images
   _Popups.py        # Mixin for popup dialogs
+  _Session.py       # Mixin for the folders and checks of the dialog for a new session
   _Scene.py         # Mixin for the 3D view
   _Update.py        # Mixin for updating GUI
   _Language.py      # Mixin for i18n with gettext
@@ -316,6 +317,12 @@ VariableEntry(variable, INTEGER)
   ones are NaN. Use `visible_points()` before calling OpenCV with them and `np.nanmean()` for errors
 - OpenCV only finds the first corners, `extend_grid()` adds the other visible ones
 - `self.target_dots` are the squares `(column, row)` with a dot, they define the visible part
+
+## New session
+
+- `is_session_valid()` in `_Session.py` checks all settings, it enables `Start`. Add new conditions there
+- `detection_images()` returns some images of the folders, do not read all of them for a detection
+- `add_session()` imports the selected folders with `import_files()`, like files added later
 
 ## Fixed intrinsic parameters
 

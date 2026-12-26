@@ -5,7 +5,7 @@ import generate_examples as ge
 import numpy as np
 import pytest
 
-from toolboxClass.load_functions import detect_features, get_file_list
+from toolboxClass.load_functions import detect_features, get_file_list, select_poses
 from toolboxClass.pattern_functions import (
     create_asymmetric_grid_pattern,
     create_symmetric_grid_pattern,
@@ -170,3 +170,10 @@ def test_symmetric_grid_is_not_found():
     # a second attempt with OpenCV 5 raised an error
     image = draw("Symmetric Grid", 5, 4)
     assert detect_features(image, "", 9, 8, is_symmetric=True) == (False, None)
+
+
+@pytest.mark.parametrize("n, n_max, expected", [(3, 5, [0, 1, 2]), (100, 4, [0, 25, 50, 75])])
+def test_select_poses(n, n_max, expected):
+    files = [["%s%d" % (camera, i) for i in range(n)] for camera in "ab"]
+    assert select_poses(files, n_max) == [("a%d" % i, "b%d" % i) for i in expected]
+    assert select_poses([[], []], n_max) == []

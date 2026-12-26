@@ -73,7 +73,14 @@ Check this animation of a running example of the MRT Camera Calibration Toolbox.
 
 ![example](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/example_single_chessboard.gif)
 
-When adding a session, the button `Detect from images` sets the pattern type, width and height from some images of the target. Select several images, up to 20 of them are used and the most frequent result is taken. Check the result, as the target has to be completely visible in most of the images. The feature distance can not be detected and has to be entered. A few asymmetric grids can be described by two sizes, e.g. 14x5 and 10x7, in this case the wider one is set.
+The dialog for a new session has four steps:
+
+1. Select images or text files.
+2. Select one camera or stereo.
+3. Select the folder of each camera. This is optional, files can also be added to the session later.
+4. Describe the target. The button `Detect from images` sets the pattern type, width and height. Up to 20 images of the selected folders are used, evenly distributed over all files, and the most frequent result is taken. Check the result, as the target has to be completely visible in most of the images. The feature distance can not be detected and has to be entered. A few asymmetric grids can be described by two sizes, e.g. 14x5 and 10x7, in this case the wider one is set.
+
+`Start` imports all images of the selected folders.
 
 All functions are in the menus, the toolbar only contains the most frequent ones. The status bar describes the active session and explains the entries of the menus.
 
@@ -124,7 +131,7 @@ Known intrinsic parameters of a camera can be fixed in the calibration dialog or
 Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Chessboard SB` and `Partially visible target?` when adding a session.
 
 - The three dots have to be visible in every image, as they define which part of the target is seen. Images without them or with less than 12 visible corners are rejected.
-- The position of the dots on the target is taken from an image which shows the complete target. `Detect from images` finds it as well. Without such an image click on the three squares in the drawing of the target. Rotating the target by 180 degrees makes no difference.
+- The position of the dots on the target has to be known before the session can be started. `Detect dots` searches up to 20 images of the selected folders for one which shows the complete target, `Detect from images` finds them as well. Without such an image click on the three squares in the drawing of the target. Rotating the target by 180 degrees makes no difference.
 - The width and height are always those of the complete target.
 - For two cameras, the calibration uses the corners which are visible in both images of a pair. Pairs with less than 12 common corners are rejected.
 - Hidden corners are `nan` in the exported features.

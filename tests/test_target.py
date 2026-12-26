@@ -5,7 +5,8 @@ import generate_examples as ge
 import numpy as np
 import pytest
 
-from toolboxClass.load_functions import get_file_list
+from toolboxClass.load_functions import detect_features, get_file_list
+from toolboxClass.pattern_functions import create_asymmetric_grid_pattern
 from toolboxClass.target_functions import detect_target, most_common_target
 
 
@@ -76,3 +77,64 @@ def test_most_common_target():
     assert most_common_target([small, large]) == (large, 1)
     assert most_common_target([None]) == (None, 0)
     assert most_common_target([]) == (None, 0)
+
+
+# positions of the circles
+
+
+def check_order(features, width, height, tolerance):
+    """Check that each feature belongs to its object point."""
+    points = create_asymmetric_grid_pattern(width, height, 50.0)[:, :2]
+    features = features.reshape(-1, 2)
+    homography, _ = cv2.findHomography(points, features)
+    projected = cv2.perspectiveTransform(points[:, None], homography)[:, 0]
+    assert np.abs(projected - features).max() < tolerance
+
+
+@pytest.mark.parametrize("width, height", [(9, 4), (11, 4), (7, 5), (14, 5), (10, 7), (8, 4)])
+@pytest.mark.parametrize("rotation", [None, 0, 1, 2])
+def test_order_of_asymmetric_grid(width, height, rotation):
+    image = draw("Asymmetric Grid", width, height)
+    if rotation is not None:
+        image = cv2.rotate(image, rotation)
+    found, features = detect_features(image, "", height, width, is_asymmetric=True)
+    assert found
+    check_order(features, width, height, 0.5)
+
+
+def test_same_order_as_opencv(examples):
+    for path in get_file_list(examples("asymmetric_640x480")[0], [".png"]):
+        image = ge.read_image(path)
+        found, expected = cv2.findCirclesGrid(image, (4, 9), flags=cv2.CALIB_CB_ASYMMETRIC_GRID)
+        assert found
+        features = detect_features(image, "", 4, 9, is_asymmetric=True)[1]
+        assert np.allclose(features.reshape(-1, 2), expected.reshape(-1, 2), atol=0.5)
+
+
+def test_large_oblique_asymmetric_grid_with_text():
+    """Similar to the photos of a phone, OpenCV does not find this target."""
+    image = draw("Asymmetric Grid", 14, 5)
+    h, w = image.shape
+    # small dots above the target, like a printed text
+    image = cv2.copyMakeBorder(image, 100, 0, 0, 0, cv2.BORDER_CONSTANT, value=255)
+    for x in range(w // 2 - 100, w // 2 + 100, 40):
+        cv2.circle(image, (x, 90), 6, 0, -1)
+    corners = np.array([[0, 0], [w, 0], [w, h + 100], [0, h + 100]], np.float32)
+    view = np.array([[900, 700], [3000, 400], [3700, 2700], [400, 2300]], np.float32)
+    homography = cv2.getPerspectiveTransform(corners, view)
+    image = cv2.warpPerspective(image, homography, (4080, 3060), borderValue=128)
+    found, features = detect_features(image, "", 5, 14, is_asymmetric=True)
+    assert found
+    check_order(features, 14, 5, 3)
+
+
+def test_wrong_size_of_asymmetric_grid():
+    image = draw("Asymmetric Grid", 14, 5)
+    for width, height in ((12, 5), (14, 4), (9, 4)):
+        assert not detect_features(image, "", height, width, is_asymmetric=True)[0]
+
+
+def test_symmetric_grid_is_not_found():
+    # a second attempt with OpenCV 5 raised an error
+    image = draw("Symmetric Grid", 5, 4)
+    assert detect_features(image, "", 9, 8, is_symmetric=True) == (False, None)

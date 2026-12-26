@@ -6,6 +6,7 @@ import cv2
 import numpy as np
 
 import toolboxClass.miscTools.datastring as datastring
+from toolboxClass.target_functions import find_asymmetric_grid
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -55,6 +56,14 @@ def detect_features(
     Returns:
         tuple: (success, features) where success is bool.
     """
+    if is_asymmetric:
+        features = find_asymmetric_grid(image, pattern_width, pattern_height)
+        if features is not None:
+            return True, to_opencv4_shape(features.astype(np.float32))
+        # OpenCV returns a wrong order for an even width
+        if pattern_width % 2 == 0:
+            return False, None
+
     pre_processing = 4
     if is_symmetric:
         pre_processing = 8
@@ -112,26 +121,24 @@ def detect_features(
                 cv2.cornerSubPix(im2, features, (3, 3), (-1, -1), criteria)
                 return True, to_opencv4_shape(features)
         elif is_asymmetric:
-            features = np.array([], np.float32)
             ret, features = cv2.findCirclesGrid(
-                im2, (pattern_height, pattern_width), features, cv2.CALIB_CB_ASYMMETRIC_GRID
+                im2, (pattern_height, pattern_width), flags=cv2.CALIB_CB_ASYMMETRIC_GRID
             )
             if ret:
                 return True, to_opencv4_shape(features)
         elif is_symmetric:
-            features = np.array([], np.float32)
             for inner_cycle in range(2):
                 if inner_cycle == 0:
                     logging.debug("height - width")
                     ret, features = cv2.findCirclesGrid(
-                        im2, (pattern_height, pattern_width), features, cv2.CALIB_CB_SYMMETRIC_GRID
+                        im2, (pattern_height, pattern_width), flags=cv2.CALIB_CB_SYMMETRIC_GRID
                     )
                     if ret:
                         return True, to_opencv4_shape(features)
                 else:
                     logging.debug("width - height")
                     ret, features = cv2.findCirclesGrid(
-                        im2, (pattern_width, pattern_height), features, cv2.CALIB_CB_SYMMETRIC_GRID
+                        im2, (pattern_width, pattern_height), flags=cv2.CALIB_CB_SYMMETRIC_GRID
                     )
                     if ret:
                         features = features.reshape(pattern_height, pattern_width, 1, 2)

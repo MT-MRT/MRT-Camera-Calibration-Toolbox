@@ -107,6 +107,86 @@ def count_markers(image, corners):
 def detect_circle_grid(image):
     """Detect a circle grid of unknown size, see detect_target()."""
     best, n_best = None, 0
+    for _, grid in find_circle_grids(image):
+        target = circle_grid_size(grid)
+        if target and target[1] * target[2] > n_best:
+            best, n_best = target, target[1] * target[2]
+    return best
+
+
+def find_asymmetric_grid(image, width, height):
+    """Find the circles of an asymmetric grid.
+
+    cv2.findCirclesGrid() is not sufficient: it fails when there are other dots
+    next to the target, and returns a wrong order for an even width.
+
+    Args:
+        image: Grayscale image.
+        width: Number of rows with circles, alternately shifted.
+        height: Number of circles in each of these rows.
+
+    Returns:
+        numpy.ndarray or None: Centers with shape (width * height, 2) in the order
+            of create_asymmetric_grid_pattern(), None if the grid is not found.
+    """
+    for points, grid in find_circle_grids(image):
+        # positions along the rows and columns, see circle_grid_size()
+        grid = np.column_stack([grid[:, 0] + grid[:, 1], grid[:, 0] - grid[:, 1]])
+        keep = without_sparse_borders(grid)
+        if np.count_nonzero(keep) != width * height:
+            continue
+        features = order_asymmetric_grid(points[keep], grid[keep], width, height)
+        if features is not None:
+            return features
+    return None
+
+
+def order_asymmetric_grid(points, grid, width, height):
+    """Sort the circles of a complete asymmetric grid.
+
+    Args:
+        points: Centers of the circles with shape (width * height, 2).
+        grid: Integer positions of the circles along the rows and columns.
+        width, height: Size of the grid, see find_asymmetric_grid().
+
+    Returns:
+        numpy.ndarray or None: Sorted centers, None if the size is different.
+    """
+    grid = grid - grid.min(axis=0)
+    best, best_score = None, None
+    for swapped in (False, True):
+        u, v = grid.T[::-1] if swapped else grid.T
+        if (u.max() + 1, v.max() + 1) != (width, 2 * height):
+            continue
+        for u_flipped in (u, width - 1 - u):
+            for v_flipped in (v, 2 * height - 1 - v):
+                # the first row is not shifted, the second one is
+                if np.any((u_flipped + v_flipped) % 2):
+                    continue
+                features = points[np.lexsort((v_flipped, u_flipped))]
+                rows = features.reshape(width, height, 2)
+                x, y = (rows[-1] - rows[0]).mean(axis=0)
+                x2, y2 = (rows[:, -1] - rows[:, 0]).mean(axis=0)
+                # Several orders are correct. Use the one of OpenCV for an odd
+                # width. For an even width the target looks the same after half
+                # a turn, start at the left or top for the same order in both
+                # cameras.
+                score = (x * y2 - y * x2 < 0, x + y)
+                if best_score is None or score > best_score:
+                    best, best_score = features, score
+    return best
+
+
+def find_circle_grids(image):
+    """Find grids of circles, which can be incomplete or have additional dots.
+
+    Args:
+        image: Grayscale image.
+
+    Yields:
+        tuple: Centers of the circles with shape (n, 2) and their integer grid
+            positions with shape (n, 2).
+    """
     for im in (image, 255 - image):
         points = find_dark_blobs(im)
         if len(points) < MIN_FEATURES:
@@ -114,22 +194,21 @@ def detect_circle_grid(image):
         # start in the middle, some of the blobs may not belong to the target
         distance = np.linalg.norm(points - np.median(points, axis=0), axis=1)
         for start in np.argsort(distance)[:6]:
-            grid = connect_grid(points, int(start))
-            target = circle_grid_size(grid)
-            if target and target[1] * target[2] > n_best:
-                best, n_best = target, target[1] * target[2]
-    return best
+            indices, grid = connect_grid(points, int(start))
+            yield points[indices], grid
 
 
 def find_dark_blobs(image):
     """Return the centers of dark ellipses with shape (n, 2)."""
+    # the limits are defined for images of the size MAX_SIZE
+    scale = max(1, max(image.shape) / MAX_SIZE)
     params = cv2.SimpleBlobDetector_Params()
     params.filterByColor = True
     params.blobColor = 0
     params.filterByArea = True
-    params.minArea = 15
+    params.minArea = 15 * scale**2
     params.maxArea = max(image.size / 50, params.minArea + 1)
-    params.minDistBetweenBlobs = 5
+    params.minDistBetweenBlobs = 5 * scale
     params.filterByConvexity = True
     params.minConvexity = 0.9
     # circles are ellipses in an oblique view
@@ -151,8 +230,8 @@ def connect_grid(points, start):
         start: Index of the first point.
 
     Returns:
-        numpy.ndarray: Integer grid positions of the connected points with
-            shape (m, 2).
+        tuple: Indices of the connected points with shape (m,) and their integer
+            grid positions with shape (m, 2).
     """
     steps = points - points[start]
     lengths = np.linalg.norm(steps, axis=1)
@@ -166,7 +245,7 @@ def connect_grid(points, start):
             second = steps[k]
             break
     if second is None:
-        return np.zeros((1, 2), int)
+        return np.array([start]), np.zeros((1, 2), int)
 
     grid = {(0, 0): start}
     used = {start}
@@ -187,21 +266,29 @@ def connect_grid(points, start):
             used.add(k)
             new_step = (points[k] - point) * (da + db)
             queue.append((position, new_step if da else first, new_step if db else second))
-    return np.array(list(grid))
+    return np.array(list(grid.values())), np.array(list(grid))
 
 
-def remove_sparse_borders(grid):
-    """Remove outer lines with only a few points, e.g. from a printed text."""
+def without_sparse_borders(grid):
+    """Exclude outer lines with only a few points, e.g. from a printed text.
+
+    Args:
+        grid: Integer grid positions with shape (n, 2).
+
+    Returns:
+        numpy.ndarray: True for each point which belongs to the grid.
+    """
+    keep = np.ones(len(grid), bool)
     n = 0
-    while n != len(grid):
-        n = len(grid)
+    while n != np.count_nonzero(keep):
+        n = np.count_nonzero(keep)
         for axis in (0, 1):
-            lines, counts = np.unique(grid[:, axis], return_counts=True)
+            lines, counts = np.unique(grid[keep, axis], return_counts=True)
             sparse = counts < np.median(counts) / 2
             for i in (0, -1):
                 if sparse[i]:
-                    grid = grid[grid[:, axis] != lines[i]]
-    return grid
+                    keep &= grid[:, axis] != lines[i]
+    return keep
 
 
 def circle_grid_size(grid):
@@ -213,7 +300,7 @@ def circle_grid_size(grid):
     Returns:
         tuple or None: (pattern_type, width, height), None if the grid has gaps.
     """
-    symmetric = remove_sparse_borders(grid)
+    symmetric = grid[without_sparse_borders(grid)]
     rows, columns = (int(n) for n in np.ptp(symmetric, axis=0) + 1)
     if len(symmetric) >= MIN_FEATURES and min(rows, columns) > 2:
         if rows * columns == len(symmetric):
@@ -222,7 +309,8 @@ def circle_grid_size(grid):
     # The nearest neighbors of an asymmetric grid are on the diagonals. In
     # the direction of its rows and columns only every second position is used.
     a, b = grid.T
-    asymmetric = remove_sparse_borders(np.column_stack([a + b, a - b]))
+    asymmetric = np.column_stack([a + b, a - b])
+    asymmetric = asymmetric[without_sparse_borders(asymmetric)]
     width, columns = (int(n) for n in np.ptp(asymmetric, axis=0) + 1)
     if len(asymmetric) >= MIN_FEATURES and min(width, columns) > 2:
         if width * columns == 2 * len(asymmetric):

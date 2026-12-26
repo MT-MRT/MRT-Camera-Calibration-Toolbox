@@ -1359,6 +1359,8 @@ def test_all_toolbar_widgets_have_hints(make_app, examples, language):
 def test_no_deprecated_functions(make_app, examples):
     with warnings.catch_warnings():
         warnings.simplefilter("error", DeprecationWarning)
+        # old versions of matplotlib set it for the first chart of a process
+        warnings.filterwarnings("ignore", ".*AA_UseHighDpiPixmaps", DeprecationWarning)
         app = make_app()
         app.start(MONO)
         app.add_files(*files(examples(MONO)[0], *range(3)))

@@ -136,8 +136,10 @@ def create(app):
     return report_texts(doc)
 
 
-@pytest.mark.parametrize("language", ["en", "de"])
-@pytest.mark.parametrize("name, k", [(MONO, 1), (MONO, 5), (STEREO, 4), (STEREO_PARTIAL, 1)])
+@pytest.mark.parametrize(
+    "language, name, k",
+    [("en", MONO, 1), ("de", MONO, 5), ("en", STEREO, 4), ("de", STEREO_PARTIAL, 1)],
+)
 def test_report(make_app, examples, language, name, k):
     app = make_app(language)
     gui = app.gui

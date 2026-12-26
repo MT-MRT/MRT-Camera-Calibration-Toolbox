@@ -11,6 +11,7 @@ The application provides intrinsics, extrinsics and lens distortion parameters f
 -   Calibration of multispectral stereo camera systems
 -   Calibration of camera systems with different resolutions
 -   Visualization of the reprojection error
+-   Calibration with partially visible targets
 -   Image Cover Visibility
 -   Statistical validation by means of calibration with subsets
 -   Import and export of data
@@ -103,6 +104,16 @@ The tab `3D View` shows the cameras, their fields of view and all targets in spa
 
 The target of the active session can be checked at any time with `View > Show Target`. It shows the pattern type, the size and a drawing of the target.
 
+### Partially visible targets
+
+Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Chessboard SB` and `Partially visible target?` when adding a session.
+
+- The three dots have to be visible in every image, as they define which part of the target is seen. Images without them or with less than 12 visible corners are rejected.
+- The position of the dots on the target is taken from an image which shows the complete target. `Detect from images` finds it as well. Without such an image click on the three squares in the drawing of the target. Rotating the target by 180 degrees makes no difference.
+- The width and height are always those of the complete target.
+- For two cameras, the calibration uses the corners which are visible in both images of a pair. Pairs with less than 12 common corners are rejected.
+- Hidden corners are `nan` in the exported features.
+
 ## Documentation
 
 Further information on the use of the Toolbox and the underlying calculations can be found in [this pdf](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf).
@@ -171,6 +182,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | `tests/test_calibration.py` | calibration with calculated feature positions and order of the files, no images needed |
 | `tests/test_examples.py` | detection and calibration with the example images, compared with the true camera parameters |
 | `tests/test_target.py` | detection of the type and size of the target |
+| `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets in the 3D view |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
@@ -190,7 +202,7 @@ python3 tests/generate_examples.py --update              # only missing or outda
 
 The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
 
-The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Chessboard SB` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees.
+The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Chessboard SB` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees. In the `partial` datasets the target is cut off by the border of the image, except in `img_02.png`.
 
 Existing images are not updated by `pytest`. After changing `tests/generate_examples.py` run it again with `--update`, `make test` does this automatically. Changes of the formatting or comments do not create the images again.
 

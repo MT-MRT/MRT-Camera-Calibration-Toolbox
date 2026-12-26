@@ -3,6 +3,8 @@
 import cv2
 import numpy as np
 
+from toolboxClass.partial_functions import visible_points
+
 # distances of the markers in m
 MARKERS = (0.1, 0.2, 0.5, 1, 2, 3, 5, 10, 20, 50, 100)
 
@@ -22,7 +24,7 @@ def calculate_target_poses(object_pattern, features, camera_matrix, dist_coefs):
     points = object_pattern.reshape(-1, 3)
     targets = []
     for f in features:
-        _, r, t = cv2.solvePnP(object_pattern, f, camera_matrix, dist_coefs)
+        _, r, t = cv2.solvePnP(*visible_points(points, f), camera_matrix, dist_coefs)
         targets.append(points @ cv2.Rodrigues(r)[0].T + t.reshape(3))
     return targets
 

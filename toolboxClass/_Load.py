@@ -12,6 +12,12 @@ from toolboxClass.load_functions import (
     parse_intrinsics,
 )
 from toolboxClass.miscTools.widgets import set_text
+from toolboxClass.partial_functions import (
+    MIN_CORNERS,
+    detect_partial_target,
+    find_dots,
+    visible_points,
+)
 from toolboxClass.target_functions import detect_target, most_common_target
 
 logging.basicConfig(level=logging.ERROR)
@@ -87,7 +93,27 @@ class Mixin:
         self.pattern_width.set(width)
         self.pattern_height.set(height)
         self.feature_distance.set(distance)
+        if pattern_type == "Chessboard SB":
+            self.learn_dots(file_names, width, height)
+            self.check_errors_and_plot()
         set_text(label, self._("Detected in {0} of {1} images, please check").format(n_found, n))
+
+    def learn_dots(self, file_names, width, height, update=None):
+        """Function to get the position of the dots from an image with the complete target.
+
+        Args:
+            file_names: Images of the target.
+            width, height: Size of the target.
+            update: Function called before each image, stops when it returns False.
+        """
+        for file_name in file_names:
+            if update is not None and not update():
+                return
+            im = cv2.imread(file_name, 0)
+            dots = None if im is None else find_dots(im, width, height)
+            if dots:
+                self.target_dots = dots
+                return
 
     def get_file_names(self, typeof, title_dialog):
         """Function for getting new files, returns a list for each camera."""
@@ -176,6 +202,10 @@ class Mixin:
         if im.shape != size:
             return "invalid_size", size, None, None
 
+        if self.m_partial:
+            features = detect_partial_target(im, self.p_width, self.p_height, self.target_dots)
+            return ("rejected" if features is None else "ok"), size, im, features
+
         is_chessboard = self._("Chessboard") in self.pattern_type.get()
         is_chessboard_sb = self._("Chessboard SB") in self.pattern_type.get()
         is_asymmetric = self._("Asymmetric Grid") in self.pattern_type.get()
@@ -225,6 +255,27 @@ class Mixin:
             return text
 
         self.continue_importing = True
+        if self.m_partial and not self.target_dots:
+            l_msg.setText(self._("Searching an image with the complete target"))
+            names = [f for pose in zip(*file_names_2D_points) for f in pose]
+            self.learn_dots(
+                names,
+                self.p_width,
+                self.p_height,
+                lambda: self.update_popup() and self.continue_importing,
+            )
+            if not self.target_dots:
+                if self.continue_importing:
+                    l_msg.setText(
+                        self._(
+                            "The position of the three dots on the target is unknown.\n"
+                            "Add an image showing the complete target as well, or start a new\n"
+                            "session and click on the squares with a dot in the drawing."
+                        )
+                    )
+                    self.cancel_importing(b_cancel)
+                return
+
         # a pose is one image or, for stereo mode, one image of each camera
         for i, pose in enumerate(zip(*file_names_2D_points)):
             if not self.continue_importing:
@@ -251,6 +302,14 @@ class Mixin:
                     no_valid_sized_images.append(file_name)
                 else:
                     loaded.append((size, im, features))
+
+            # enough corners have to be seen by all cameras
+            if len(loaded) == self.n_cameras:
+                features = [f for _, _, f in loaded]
+                hidden = not all(np.isfinite(f).all() for f in features)
+                if hidden and len(visible_points(features[0], *features)[0]) < MIN_CORNERS:
+                    rejected_images.extend(pose)
+                    loaded = []
 
             # only add complete poses, so the images of both cameras always
             # correspond to each other

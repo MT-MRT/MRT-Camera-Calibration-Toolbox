@@ -3,8 +3,8 @@ color_pattern_mix = "#cb83cb"
 color_pattern_height = "#f57dac"
 
 
-def plot_chessboard(canvas, p_width, p_height, w, h):
-    """Draw a chessboard and the features of its first row and column."""
+def plot_chessboard(canvas, p_width, p_height, w, h, dots=()):
+    """Draw a chessboard, the features of its first row and column and the dots."""
     p_width += 1
     p_height += 1
     w_step, w_down, w_limit, h_step, h_down, h_limit = pre_plot(p_width, p_height, w, h)
@@ -29,6 +29,27 @@ def plot_chessboard(canvas, p_width, p_height, w, h):
         canvas.add_line(w_down, i, w_limit, i)
         if h_down < i < h_limit - 1 - h_step:
             plot_feature(w_down + w_step, i + h_step, color_pattern_height)
+
+    # dots in the center of the squares, the first square is not part of the features
+    for column, row in dots:
+        x = w_down + (column + 1.5) * w_step
+        y = h_down + (row + 1.5) * h_step
+        dx, dy = w_step / 4, h_step / 4
+        canvas.add_oval(x - dx, y - dy, x + dx, y + dy, "black")
+
+
+def find_square(p_width, p_height, w, h, x, y):
+    """Return the square (column, row) at a position of plot_chessboard().
+
+    None for the outer squares, as they are not surrounded by features.
+    """
+    w_step, w_down, _, h_step, h_down, _ = pre_plot(p_width + 1, p_height + 1, w, h)
+    if w_step < 1 or h_step < 1:
+        return None
+    column, row = int((x - w_down) // w_step) - 1, int((y - h_down) // h_step) - 1
+    if 0 <= column < p_width - 1 and 0 <= row < p_height - 1:
+        return column, row
+    return None
 
 
 def plot_circle_grid(canvas, p_width, p_height, w, h, symmetric=True):

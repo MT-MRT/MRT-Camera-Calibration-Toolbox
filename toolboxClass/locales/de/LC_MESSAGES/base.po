@@ -853,3 +853,27 @@ msgstr 'Die Positionen der Targets koennen nicht berechnet werden.'
 
 msgid 'Camera distance |T|'
 msgstr 'Kameraabstand |T|'
+
+msgid 'Searching an image with the complete target'
+msgstr 'Suche ein Bild mit dem ganzen Target'
+
+msgid 'The position of the three dots on the target is unknown.\nAdd an image showing the complete target as well, or start a new\nsession and click on the squares with a dot in the drawing.'
+msgstr 'Die Position der drei Punkte auf dem Target ist unbekannt.\nAuch ein Bild mit dem ganzen Target hinzufuegen, oder eine neue\nSitzung starten und die Felder mit Punkt in der Zeichnung anklicken.'
+
+msgid 'The position of the three dots is taken from\nan image showing the complete target. Without such\nan image click on their squares in the drawing.'
+msgstr 'Die Position der drei Punkte wird aus einem Bild\nmit dem ganzen Target bestimmt. Ohne ein solches\nBild ihre Felder in der Zeichnung anklicken.'
+
+msgid 'For radon targets with three dots. The images can show only a part of the target,\nbut the dots have to be visible.'
+msgstr 'Fuer Radon-Targets mit drei Punkten. Die Bilder koennen nur einen Teil des Targets zeigen,\naber die Punkte muessen sichtbar sein.'
+
+msgid 'Partially visible target?'
+msgstr 'Target teilweise sichtbar?'
+
+msgid '%d of 3 dots selected'
+msgstr '%d von 3 Punkten ausgewaehlt'
+
+msgid 'The position of the three dots is known'
+msgstr 'Die Position der drei Punkte ist bekannt'
+
+msgid 'The dots must not be in one line'
+msgstr 'Die Punkte duerfen nicht in einer Linie liegen'

@@ -14,7 +14,7 @@ from toolboxClass.target_functions import detect_target, find_symmetric_grid, mo
 
 
 @pytest.mark.parametrize("quality", ge.QUALITIES)
-@pytest.mark.parametrize("name", list(ge.DATASETS))
+@pytest.mark.parametrize("name", [n for n, d in ge.DATASETS.items() if not d.partial])
 def test_example_images(examples, name, quality):
     d = ge.DATASETS[name]
     for folder in examples(name, quality):

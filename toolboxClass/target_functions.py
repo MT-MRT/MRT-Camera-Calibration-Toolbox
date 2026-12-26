@@ -60,48 +60,55 @@ def detect_chessboard(image):
         if not found:
             continue
         rows, columns = meta.shape[:2]
-        n_markers = count_markers(im, corners.reshape(rows, columns, 2))
-        if n_markers is None:
+        markers = find_markers(im, corners.reshape(rows, columns, 2))
+        if markers is None:
             continue
         # a radon target has three markers, one can be hidden by a reflection
-        name = "Chessboard SB" if 2 <= n_markers <= 4 else "Chessboard"
+        name = "Chessboard SB" if 2 <= np.count_nonzero(markers) <= 4 else "Chessboard"
         return name, max(rows, columns), min(rows, columns)
     return None
 
 
-def count_markers(image, corners):
-    """Return the number of squares with a dot in their center.
+def find_markers(image, corners):
+    """Find the squares with a dot in their center.
 
     Args:
         image: Grayscale image.
-        corners: Corners of the chessboard with shape (rows, columns, 2).
+        corners: Corners of the chessboard with shape (rows, columns, 2), NaN for hidden
+            ones.
 
     Returns:
-        int or None: Number of dots, None if the squares are not alternately
-            black and white, e.g. for the gaps of a circle grid.
+        numpy.ndarray or None: Whether each square (rows - 1, columns - 1) has a dot,
+            None if the squares are not alternately black and white, e.g. for the gaps
+            of a circle grid.
     """
 
     def brightness(s, t):
         """Return the brightness of all squares at a relative position."""
         top = corners[:-1, :-1] * (1 - s) + corners[:-1, 1:] * s
         bottom = corners[1:, :-1] * (1 - s) + corners[1:, 1:] * s
-        points = (top * (1 - t) + bottom * t).astype(np.float32)
+        points = np.nan_to_num(top * (1 - t) + bottom * t).astype(np.float32)
         return cv2.remap(image, points[..., 0], points[..., 1], cv2.INTER_LINEAR).astype(float)
 
     # close to the corners of the squares, outside of circles and dots
     outside = np.stack([brightness(s, t) for s in (0.17, 0.83) for t in (0.17, 0.83)])
     square = np.median(outside, axis=0)
     is_white = np.indices(square.shape).sum(axis=0) % 2 == 0
-    if square[is_white].mean() < square[~is_white].mean():
+    # all four corners of the square are known
+    known = np.isfinite(corners).all(axis=2)
+    known = known[:-1, :-1] & known[:-1, 1:] & known[1:, :-1] & known[1:, 1:]
+    if not (known & is_white).any() or not (known & ~is_white).any():
+        return None
+    if square[known & is_white].mean() < square[known & ~is_white].mean():
         is_white = ~is_white
-    white, black = np.median(square[is_white]), np.median(square[~is_white])
+    white, black = np.median(square[known & is_white]), np.median(square[known & ~is_white])
     contrast = white - black
     correct = (outside > (white + black) / 2) == is_white
-    if contrast < 25 or correct.mean() < 0.9:
+    if contrast < 25 or correct[:, known].mean() < 0.9:
         return None
     # dots have the opposite color of their square
     difference = np.where(is_white, square - brightness(0.5, 0.5), brightness(0.5, 0.5) - square)
-    return int((difference > contrast / 2).sum())
+    return known & (difference > contrast / 2)
 
 
 def detect_circle_grid(image):

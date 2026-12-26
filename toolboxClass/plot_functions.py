@@ -2,6 +2,8 @@ import cv2
 import numpy as np
 from matplotlib import cm
 
+from toolboxClass.partial_functions import visible_corners
+
 
 def create_feature_image(image, features, pattern_height, pattern_width):
     """Create an image with the original one and its detected features with markers.
@@ -20,10 +22,30 @@ def create_feature_image(image, features, pattern_height, pattern_width):
         im2[:, :, 0] = image
         im2[:, :, 1] = image
         im2[:, :, 2] = image
-        cv2.drawChessboardCorners(im2, (pattern_height, pattern_width), features, True)
+        visible = visible_corners(features)
+        if visible.all():
+            cv2.drawChessboardCorners(im2, (pattern_height, pattern_width), features, True)
+        else:
+            draw_partial_target(im2, features, pattern_height, pattern_width)
     else:
         im2 = image
     return im2
+
+
+def draw_partial_target(image, features, pattern_height, pattern_width):
+    """Draw the visible features, each row has another color and is connected by lines."""
+    grid = features.reshape(pattern_width, pattern_height, 2)
+    visible = visible_corners(features).reshape(pattern_width, pattern_height)
+    for i in range(pattern_height):
+        color = [int(255 * c) for c in cm.hsv(i / pattern_height)[:3]]
+        previous = None
+        for j in range(pattern_width):
+            point = tuple(int(round(float(x))) for x in grid[j, i]) if visible[j, i] else None
+            if point is not None:
+                cv2.circle(image, point, 4, color, 1, cv2.LINE_AA)
+                if previous is not None:
+                    cv2.line(image, previous, point, color, 1, cv2.LINE_AA)
+            previous = point
 
 
 def create_heat_map(size, detected_features):
@@ -53,7 +75,7 @@ def create_heat_map(size, detected_features):
                     grid_circle[i, j] += step
 
     for k in list_features:
-        for c in k:
+        for c in k[visible_corners(k)]:
             x = int(c[0][1])
             y = int(c[0][0])
             x_min = 0
@@ -113,6 +135,11 @@ def create_moving_features_image(
 
     for index_f in range(len(detected_features[index])):
         a = detected_features[index][index_f]
+        if not np.isfinite(a).all():
+            # a hidden feature can be added by hand
+            if index_f != index_corner or not new_coord_feature:
+                continue
+            a = np.zeros_like(a)
         a = a.astype(int)
         if index_f == index_corner:
             color = (154, 12, 70)
@@ -176,16 +203,19 @@ def create_projection_image(
     for i in range(pattern_height):
         for j in range(pattern_width):
             a = detected_features[index][j * pattern_height + i]
+            if not np.isfinite(a).all():
+                continue
             a = a.astype(int)
             if j * pattern_height + i == index_corner:
                 cv2.circle(im3, (a[0][0], a[0][1]), 5, (80, 149, 200))
+            neighbors = []
             if i < pattern_height - 1:
-                b = detected_features[index][j * pattern_height + i + 1]
-                b = b.astype(int)
-                cv2.line(im3, (a[0][0], a[0][1]), (b[0][0], b[0][1]), (80, 149, 200))
+                neighbors.append(detected_features[index][j * pattern_height + i + 1])
             if j < pattern_width - 1:
-                c = detected_features[index][(j + 1) * pattern_height + i]
-                c = c.astype(int)
-                cv2.line(im3, (a[0][0], a[0][1]), (c[0][0], c[0][1]), (80, 149, 200))
+                neighbors.append(detected_features[index][(j + 1) * pattern_height + i])
+            for b in neighbors:
+                if np.isfinite(b).all():
+                    b = b.astype(int)
+                    cv2.line(im3, (a[0][0], a[0][1]), (b[0][0], b[0][1]), (80, 149, 200))
 
     return im3

@@ -1,11 +1,13 @@
 import logging
 
+import cv2
 import numpy as np
 from matplotlib.path import Path
 from PIL import Image
 from PySide6.QtGui import QImage, QPixmap
 
 from toolboxClass.miscTools.theme import highlight_color, style_axes, text_color
+from toolboxClass.partial_functions import visible_corners
 from toolboxClass.plot_functions import (
     create_feature_image,
     create_heat_map,
@@ -293,7 +295,12 @@ class Mixin:
                     self.p_width * self.p_height - 1,
                     self.p_width * self.p_height - self.p_height,
                 ]
-                points = [self.detected_features[j][i][p][0] for p in corners]
+                features = self.detected_features[j][i]
+                points = [features[p][0] for p in corners]
+                if not np.isfinite(points).all():
+                    # outline of the visible part
+                    visible = features[visible_corners(features)].astype(np.float32)
+                    points = cv2.convexHull(visible)[:, 0]
                 self.polygons[j].append(Path(points))
         # update data browser
         self.loadImagesBrowser()

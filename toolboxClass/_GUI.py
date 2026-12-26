@@ -23,6 +23,7 @@ from toolboxClass.miscTools.widgets import (
     ProportionalSplitter,
     VerticalScrollArea,
 )
+from toolboxClass.partial_functions import are_valid_dots
 from toolboxClass.pattern_functions import (
     create_asymmetric_grid_pattern,
     create_chessboard_pattern,
@@ -98,6 +99,10 @@ class Mixin:
         self.p_width = None
         self.p_height = None
         self.p_length = None
+        # only a part of the target has to be visible
+        self.m_partial = False
+        # squares (column, row) of the target with a dot, empty when unknown
+        self.target_dots = set()
         self.m_stereo = True
 
         # bar chart variables
@@ -147,6 +152,7 @@ class Mixin:
         self.pattern_height = IntVariable()
         self.feature_distance = FloatVariable()
         self.mode_stereo = Variable(False)
+        self.partial_target = Variable(False)
         # image features variables
         self.image_width = IntVariable()
         self.image_height = IntVariable()
@@ -237,6 +243,10 @@ class Mixin:
             elif not self.object_pattern.any():
                 return
 
+        self.m_partial = self.is_partial_selected()
+        if self.m_partial and self.target_dots and not are_valid_dots(self.target_dots):
+            return
+
         # checks
         if self._("Images") in self.pattern_load.get():
             # creates object from Chessboard pattern
@@ -286,6 +296,10 @@ class Mixin:
         self.n_total.changed.connect(self.update_actions)
         # link changes in width and height to plotting function
         self.pattern_type.changed.connect(self.pattern_default)
+        # the position of the dots is only valid for one target
+        for variable in (self.pattern_type, self.pattern_width, self.pattern_height):
+            variable.changed.connect(self.clear_dots)
+        self.partial_target.changed.connect(self.check_errors_and_plot)
         for variable in (
             self.image_width,
             self.image_height,

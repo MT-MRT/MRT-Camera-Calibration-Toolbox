@@ -422,6 +422,9 @@ class ChartCanvas(FigureCanvasQTAgg):
 class PatternCanvas(QGraphicsView):
     """White area with a fixed size to draw lines and ovals."""
 
+    # position of a click
+    clicked = Signal(int, int)
+
     def __init__(self, width, height):
         super().__init__()
         self.pattern_scene = QGraphicsScene(0, 0, width, height, self)
@@ -433,6 +436,11 @@ class PatternCanvas(QGraphicsView):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.setRenderHint(QPainter.RenderHint.Antialiasing)
         self.setInteractive(False)
+
+    def mousePressEvent(self, event):
+        if event.button() == Qt.MouseButton.LeftButton:
+            position = event.position().toPoint()
+            self.clicked.emit(position.x(), position.y())
 
     def clear(self):
         self.pattern_scene.clear()

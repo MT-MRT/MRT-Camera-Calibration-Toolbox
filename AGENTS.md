@@ -61,6 +61,7 @@ uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 | `tests/test_calibration.py` | calibration with calculated feature positions, no images |
 | `tests/test_examples.py` | detection and calibration of the example images, compared with the true parameters |
 | `tests/test_target.py` | detection of the type and size of the target |
+| `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets for the 3D view |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
@@ -120,6 +121,7 @@ toolboxClass/
   calibration_functions.py  # Core calibration algorithms
   load_functions.py         # File loading utilities
   target_functions.py       # Detection of the type and size of the target
+  partial_functions.py      # Detection of partially visible radon targets
   pattern_functions.py      # Pattern generation
   scene_functions.py        # Positions of cameras and targets in space
   plot_functions.py         # Plotting utilities
@@ -290,6 +292,13 @@ VariableEntry(variable, INTEGER)
 - **Mono calibration**: Uses `cv2.calibrateCamera()`
 - **Euler angles**: `rotation_to_euler()` in `miscTools/misc_tools.py`, R = Rz Ry Rx
 - **Quaternion averaging**: See `miscTools/quaternions.py`
+
+## Partially visible targets
+
+- The features of an image always have the shape `(n, 1, 2)` with all corners of the target, hidden
+  ones are NaN. Use `visible_points()` before calling OpenCV with them and `np.nanmean()` for errors
+- OpenCV only finds the first corners, `extend_grid()` adds the other visible ones
+- `self.target_dots` are the squares `(column, row)` with a dot, they define the visible part
 
 ## Contributing
 

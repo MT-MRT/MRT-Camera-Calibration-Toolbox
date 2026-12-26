@@ -11,6 +11,7 @@ from toolboxClass.calibration_functions import (
 )
 from toolboxClass.miscTools.time_tools import chronometer
 from toolboxClass.miscTools.widgets import set_text
+from toolboxClass.partial_functions import visible_points
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -221,6 +222,9 @@ class Mixin:
                         self.label_status_l[3][1].setText("\u2718")
                         if b_continue:
                             # TODO: Adjust for different sizes in Load mode
+                            points = [
+                                visible_points(*p) for p in zip(self.objpoints, *self.imgpoints)
+                            ]
                             width = max(self.size[0][1], self.size[1][1])
                             height = max(self.size[0][0], self.size[1][0])
                             (
@@ -234,9 +238,9 @@ class Mixin:
                                 _,
                                 _,
                             ) = cv2.stereoCalibrate(
-                                self.objpoints,
-                                self.imgpoints[0],
-                                self.imgpoints[1],
+                                [p[0] for p in points],
+                                [p[1] for p in points],
+                                [p[2] for p in points],
                                 self.camera_matrix[0],
                                 self.dist_coefs[0],
                                 self.camera_matrix[1],

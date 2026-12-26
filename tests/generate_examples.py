@@ -36,8 +36,11 @@ Camera = namedtuple("Camera", "size fx fy dx dy")
 Stereo = namedtuple("Stereo", "R T")
 # width, height and distance have the same meaning as in the toolbox GUI
 # markers are the squares (column, row) with a dot, only for radon targets
+# partial: the target is cut off by the border of all images except COMPLETE_IMAGE
 Dataset = namedtuple(
-    "Dataset", "pattern width height distance cameras stereo markers", defaults=(None, ())
+    "Dataset",
+    "pattern width height distance cameras stereo markers partial",
+    defaults=(None, (), False),
 )
 
 # almost parallel optical axes
@@ -93,8 +96,30 @@ DATASETS = {
         CONVERGING,
         RADON_MARKERS,
     ),
+    "radon_partial_1280x720": Dataset(
+        "Chessboard SB",
+        14,
+        9,
+        17.0,
+        [Camera((1280, 720), 1100.0, 1105.0, 7.0, -6.0)],
+        None,
+        RADON_MARKERS,
+        True,
+    ),
+    "stereo_radon_partial": Dataset(
+        "Chessboard SB",
+        14,
+        9,
+        17.0,
+        [Camera((640, 480), 700.0, 700.0, 4.0, -5.0), Camera((640, 480), 660.0, 665.0, -6.0, 3.0)],
+        CONVERGING,
+        RADON_MARKERS,
+        True,
+    ),
 }
 N_IMAGES = 8
+# the only image of a partial dataset which shows the complete target
+COMPLETE_IMAGE = 2
 
 
 def camera_matrix(camera):
@@ -146,6 +171,9 @@ def draw_target(dataset, scale=3.0):
     if dataset.markers:
         # small squares, keep the resolution of the other targets
         scale *= 3
+    if dataset.partial:
+        # near to the camera, the edges of the squares are exactly between two pixels
+        scale = 10.0
     # chessboards need one more square and a white border around the corners
     border = dataset.distance * (1.6 if is_chessboard else 0.7)
     origin = points.min(axis=0) - border
@@ -219,7 +247,10 @@ def degrade(image, rng):
 
 
 def poses(name, quality, n_images=N_IMAGES):
-    """Return the target poses [(R, t), ...], visible for all cameras."""
+    """Return the target poses [(R, t), ...], visible for all cameras.
+
+    Partial datasets show at least the markers and a part of the corners.
+    """
     dataset = DATASETS[name]
     rng = np.random.default_rng(zlib.crc32(name.encode()))
     points = feature_points(dataset)
@@ -230,9 +261,11 @@ def poses(name, quality, n_images=N_IMAGES):
     nearest = max(extent[0] * first.fx / first.size[0], extent[1] * first.fy / first.size[1])
     result = []
     while len(result) < n_images:
+        cut_off = dataset.partial and len(result) != COMPLETE_IMAGE
+        distances, moved = ((0.6, 1.1), 0.4) if cut_off else ((1.4, 1.9), 0.15)
         r = cv2.Rodrigues(rng.uniform(-1, 1, 3) * [0.5, 0.5, 0.2])[0]
-        z = nearest * rng.uniform(1.4, 1.9)
-        shift = rng.uniform(-0.15, 0.15, 2) * first.size / np.array([first.fx, first.fy]) * z
+        z = nearest * rng.uniform(*distances)
+        shift = rng.uniform(-moved, moved, 2) * first.size / np.array([first.fx, first.fy]) * z
         t = np.array([[shift[0]], [shift[1]], [z]]) - r @ center[:, None]
         visible = True
         for j, camera in enumerate(dataset.cameras):
@@ -241,7 +274,13 @@ def poses(name, quality, n_images=N_IMAGES):
                 0
             ].reshape(-1, 2)
             margin = 0.06 * camera.size[0]
-            visible &= bool(np.all(p > margin) and np.all(p < np.array(camera.size) - margin))
+            inside = np.all((p > margin) & (p < np.array(camera.size) - margin), axis=1)
+            if cut_off:
+                inside = inside.reshape(dataset.width, dataset.height)
+                markers = [inside[c : c + 2, r : r + 2].all() for c, r in dataset.markers]
+                visible &= bool(all(markers) and 0.3 < inside.mean() < 0.9)
+            else:
+                visible &= bool(inside.all())
         if visible:
             result.append((r, t))
     return result

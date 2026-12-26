@@ -26,9 +26,12 @@ from PySide6.QtWidgets import (
 )
 
 import toolboxClass._Calibration
+import toolboxClass._Export
 import toolboxClass._Load
+from toolboxClass.calibration_functions import run_clustering_calibration
 from toolboxClass.export_functions import format_intrinsics
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
+from toolboxClass.miscTools.plot_patterns import pre_plot
 from toolboxClass.miscTools.scaling import automatic_scaling
 from toolboxClass.miscTools.settings import load_settings, load_theme, open_settings
 from toolboxClass.miscTools.theme import background_color, is_dark
@@ -37,6 +40,8 @@ from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
 
 MONO = "chessboard_640x480"
 STEREO = "stereo_640x480_320x240"
+PARTIAL = "radon_partial_1280x720"
+STEREO_PARTIAL = "stereo_radon_partial"
 CONTROL = Qt.KeyboardModifier.ControlModifier
 SHIFT = Qt.KeyboardModifier.ShiftModifier
 
@@ -68,6 +73,186 @@ def test_import_and_calibrate(app, examples, name, quality):
         assert 0 < app.gui.rms[j] < 0.5
     assert app.gui.RMS_array[0] < 0.5
     assert not app.errors
+
+
+# partially visible targets
+
+
+@pytest.mark.parametrize("name", [PARTIAL, STEREO_PARTIAL])
+def test_partial_target(app, examples, tmp_path, name):
+    app.start(name)
+    gui = app.gui
+    app.add_folders(*examples(name))
+    # learned from the only image with the complete target
+    assert len(gui.target_dots) == 3
+    app.calibrate()
+    if name == STEREO_PARTIAL:
+        true = ge.DATASETS[name].stereo
+        assert np.allclose(gui.R_stereo, true.R, atol=0.01)
+        assert np.allclose(gui.T_stereo, true.T, atol=1.5)
+    # all views can handle hidden corners
+    for i in range(gui.tabs.count()):
+        gui.tabs.setCurrentIndex(i)
+        for index in (0, ge.COMPLETE_IMAGE):
+            app.click(index)
+    gui.tabs.setCurrentIndex(1)
+    app.click(0)
+    # an image is found by a click on the visible part of its target
+    features = gui.detected_features[0][0]
+    center = np.nanmean(features, axis=0)[0]
+    assert gui.polygons[0][0].contains_point(center)
+    # move a visible and add a hidden corner
+    gui.act_move_feature.setChecked(True)
+    gui.select_tool(gui.act_move_feature)
+    hidden = int(np.argwhere(np.isnan(features[:, 0, 0]))[0, 0])
+    gui.index_corner.set(hidden)
+    gui.updatePicture()
+    gui.new_coord_feature[0] = [[20.0, 30.0]]
+    gui.updatePicture()
+    gui.change_position_feature()
+    assert gui.detected_features[0][0][hidden].tolist() == [[20, 30]]
+    assert not app.errors
+
+
+@pytest.mark.parametrize("name", [PARTIAL, STEREO_PARTIAL])
+def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
+    others = [i for i in range(ge.N_IMAGES) if i != ge.COMPLETE_IMAGE]
+    folders = [
+        copy(f, tmp_path / str(j), *others) for j, f in enumerate(examples(name, "imperfect"))
+    ]
+    app.gui.add_session_popup()
+    d = ge.DATASETS[name]
+    gui = app.gui
+    gui.pattern_type.set("Chessboard SB")
+    gui.partial_target.set(True)
+    gui.pattern_width.set(d.width)
+    gui.pattern_height.set(d.height)
+    gui.feature_distance.set(d.distance)
+    gui.mode_stereo.set(len(d.cameras) == 2)
+    app.update()
+    assert gui.label_dots.isVisible() and "complete target" in gui.label_dots.text()
+
+    def click(column, row):
+        size = gui.c_pattern.width()
+        w_step, w_down, _, h_step, h_down, _ = pre_plot(d.width + 1, d.height + 1, size, size)
+        x, y = w_down + (column + 1.5) * w_step, h_down + (row + 1.5) * h_step
+        app.click_panel(gui.c_pattern.viewport(), round(x), round(y))
+
+    # the outer squares have no dots
+    click(-1, 0)
+    assert not gui.target_dots
+    click(5, 3)
+    click(5, 4)
+    assert "2 of 3" in gui.label_dots.text()
+    gui.add_session()
+    assert gui.n_cameras == 0
+    click(5, 5)
+    assert "one line" in gui.label_dots.text()
+    gui.add_session()
+    assert gui.n_cameras == 0
+    # remove the last one, a fourth one is ignored
+    click(5, 5)
+    click(6, 4)
+    click(8, 4)
+    assert gui.target_dots == set(ge.RADON_MARKERS)
+    assert len(ovals(gui.c_pattern)) == 14 + 8 + 3
+    gui.add_session()
+    app.add_folders(*folders)
+    assert gui.n_total.get() == ge.N_IMAGES - 1
+    app.calibrate()
+    for j, camera in enumerate(d.cameras):
+        assert abs(gui.camera_matrix[j][0][0] / camera.fx - 1) < 0.02
+    assert not app.errors
+
+
+def test_partial_target_with_unknown_dots(app, examples):
+    app.start(PARTIAL)
+    app.choose_files(*files(examples(PARTIAL)[0], 0, 1))
+    app.gui.add_file("p")
+    texts = [label.text() for label in app.popup.findChildren(QLabel)]
+    assert any("three dots on the target is unknown" in t for t in texts)
+    assert app.gui.n_total.get() == 0
+    app.close_popup()
+    # with an image of the complete target, its position in the list does not matter
+    app.add_files(*files(examples(PARTIAL)[0], 0, 1, ge.COMPLETE_IMAGE))
+    assert app.gui.n_total.get() == 3
+    # the position of the dots is still known
+    app.add_files(*files(examples(PARTIAL)[0], 3))
+    assert app.gui.n_total.get() == 4
+    assert not app.errors
+
+
+def test_partial_target_too_few_common_corners(app, examples, monkeypatch):
+    app.start(STEREO_PARTIAL)
+    app.gui.target_dots = set(ge.RADON_MARKERS)
+    detect = toolboxClass._Load.detect_partial_target
+    calls = []
+
+    def detect_half(*args):
+        features = detect(*args)
+        # both cameras see another half of the target
+        half = slice(60, None) if len(calls) % 2 else slice(None, 60)
+        features[half] = np.nan
+        calls.append(1)
+        return features
+
+    monkeypatch.setattr(toolboxClass._Load, "detect_partial_target", detect_half)
+    app.add_folders(*examples(STEREO_PARTIAL))
+    assert len(calls) == 2 * ge.N_IMAGES
+    assert app.gui.n_total.get() == 0
+
+
+def test_partial_target_only_for_radon(app):
+    gui = app.gui
+    gui.add_session_popup()
+    app.update()
+    assert not gui.frm_partial.isVisible()
+    gui.pattern_type.set("Chessboard SB")
+    assert gui.frm_partial.isVisible()
+    gui.partial_target.set(True)
+    gui.target_dots = set(ge.RADON_MARKERS)
+    # another size has the dots at another position
+    gui.pattern_width.set(12)
+    assert not gui.target_dots
+    gui.pattern_type.set("Chessboard")
+    assert not gui.frm_partial.isVisible()
+    gui.add_session()
+    assert not gui.m_partial
+
+
+def test_detect_from_images_finds_dots(app, examples):
+    app.gui.add_session_popup()
+    app.choose_files(*files(examples("radon_1280x720")[0], 0, 1))
+    app.gui.detect_pattern()
+    assert len(app.gui.target_dots) == 3
+    app.gui.partial_target.set(True)
+    app.update()
+    assert "is known" in app.gui.label_dots.text()
+
+
+def test_export_and_import_hidden_corners(app, examples, tmp_path):
+    app.start(PARTIAL)
+    app.add_folders(*examples(PARTIAL))
+    app.calibrate()
+    expected = app.gui.camera_matrix[0].copy()
+    gui = app.gui
+    toolboxClass._Export.export_features_to_folder(
+        gui.object_pattern, gui.detected_features, gui.paths, 1, str(tmp_path), [str(tmp_path)]
+    )
+    points = [np.fromfile(tmp_path / ("f_%d.txt" % i), np.float32, sep=",") for i in range(8)]
+    result, _ = run_clustering_calibration(
+        [gui.object_pattern] * 8,
+        [[p.reshape(-1, 1, 2) for p in points]],
+        gui.size,
+        1,
+        False,
+        0,
+        8,
+        8,
+        1,
+    )
+    assert np.isnan(points[0]).any()
+    assert np.allclose(result["camera_matrix"][0], expected, atol=0.1)
 
 
 # orientation of the images

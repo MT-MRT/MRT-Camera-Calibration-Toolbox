@@ -10,6 +10,7 @@ from toolboxClass.miscTools.misc_tools import (
     get_one_combination,
 )
 from toolboxClass.miscTools.quaternions import averageMatrix
+from toolboxClass.partial_functions import visible_points
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -51,12 +52,19 @@ def run_single_calibration(
         tuple: (rms, camera_matrices, dist_coefs, R, T) or None on failure.
                camera_matrices and dist_coefs are lists of length n_cameras.
     """
-    op = list(objpoints[i] for i in sample_indices)
-    ip = []
+    op = []
+    ip = [[] for _ in range(n_cameras)]
+    for i in sample_indices:
+        # for two cameras only the points seen by both of them
+        points, *features = visible_points(
+            objpoints[i], *[imgpoints[j][i] for j in range(n_cameras)]
+        )
+        op.append(points)
+        for j in range(n_cameras):
+            ip[j].append(features[j])
     c = []
     d = []
     for j in range(n_cameras):
-        ip.append(list(imgpoints[j][i] for i in sample_indices))
         c.append(np.eye(3, dtype=np.float32))
         d.append(np.zeros((5, 1), dtype=np.float32))
 
@@ -66,19 +74,14 @@ def run_single_calibration(
     if m_stereo:
         if size[0] != size[1]:
             logging.debug("Different camera resolution")
-            ip = np.array(ip)
             index_min = size.index(min(size))
             index_max = size.index(max(size))
             w_max, h_max = size[index_max]
             w_min, h_min = size[index_min]
             w_adj = (w_max - w_min) / 2
             h_adj = (h_max - h_min) / 2
-            n_poses, n_points, _, _ = ip[index_min].shape
-            for pose in range(n_poses):
-                for point in range(n_points):
-                    ip[index_min][pose][point] = np.sum(
-                        [ip[index_min][pose][point], [[h_adj, w_adj]]], axis=0
-                    )
+            offset = np.array([[h_adj, w_adj]], np.float32)
+            ip[index_min] = [p + offset for p in ip[index_min]]
         width = max(size[0][1], size[1][1])
         height = max(size[0][0], size[1][0])
         if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
@@ -337,7 +340,7 @@ def calculate_projection(
             if not r:
                 # use all points like the calibration, RANSAC can return a
                 # wrong pose for flat targets
-                _, r1, t1 = cv2.solvePnP(op[i], ip[j][i], c[j], d[j])
+                _, r1, t1 = cv2.solvePnP(*visible_points(op[i], ip[j][i]), c[j], d[j])
             else:
                 r1 = r[i][:]
                 t1 = t[i][:]
@@ -392,10 +395,9 @@ def calculate_error(
                 imgpoints2 = projected_stereo[j][i]
             else:
                 imgpoints2 = projected[j][i]
-            r_error[j].append(
-                np.sqrt((np.power(np.linalg.norm(ip[i] - imgpoints2, axis=2), 2).mean()))
-            )
+            # NaN for hidden points
             r_error_p[j].append(np.linalg.norm(ip[i] - imgpoints2, axis=2))
+            r_error[j].append(np.sqrt(np.nanmean(np.square(r_error_p[j][i]))))
 
             if progress_callback:
                 c_percent = (j * len(ip) + i + 1) / float(n_cameras * len(ip))
@@ -404,10 +406,9 @@ def calculate_error(
             # update rms when the error for all the images is calculated
             if len(r_error[j]) == len(ip):
                 logging.info("Updating RMS for camera %d", j + 1)
-                rms[j] = np.sqrt(np.sum(np.square(r_error[j])) / len(r_error[j]))
+                # the images can have a different number of visible points
+                rms[j] = np.sqrt(np.nanmean(np.square(r_error_p[j])))
                 if j == 1:
-                    rms[2] = np.sqrt(
-                        np.sum(np.square(r_error[0] + r_error[1])) / len(r_error[0] + r_error[1])
-                    )
+                    rms[2] = np.sqrt(np.nanmean(np.square(r_error_p[0] + r_error_p[1])))
 
     return r_error, r_error_p, rms

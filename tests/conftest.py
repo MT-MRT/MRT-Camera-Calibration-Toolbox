@@ -68,6 +68,7 @@ class App:
         self.gui.pattern_height.set(d.height)
         self.gui.feature_distance.set(d.distance)
         self.gui.mode_stereo.set(len(d.cameras) == 2)
+        self.gui.partial_target.set(d.partial)
         self.gui.add_session()
         # the images are adapted to the new size of the window
         self.wait(0.1)

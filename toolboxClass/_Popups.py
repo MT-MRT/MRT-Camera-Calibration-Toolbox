@@ -21,7 +21,12 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from toolboxClass.miscTools.plot_patterns import plot_chessboard, plot_circle_grid, plot_points
+from toolboxClass.miscTools.plot_patterns import (
+    find_square,
+    plot_chessboard,
+    plot_circle_grid,
+    plot_points,
+)
 from toolboxClass.miscTools.settings import LANGUAGES, load_settings, save_settings
 from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import (
@@ -36,6 +41,7 @@ from toolboxClass.miscTools.widgets import (
     set_text,
     small_label,
 )
+from toolboxClass.partial_functions import N_DOTS, are_valid_dots
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -187,10 +193,58 @@ class Mixin:
             self.pattern_width.set(7)
             self.pattern_height.set(6)
 
+    def is_partial_selected(self):
+        """Function returning whether only a part of the target has to be visible."""
+        return (
+            self.partial_target.get()
+            and self._("Images") in self.pattern_load.get()
+            and self._("Chessboard SB") in self.pattern_type.get()
+        )
+
+    def clear_dots(self, *args):
+        """Function called when another target is selected."""
+        self.target_dots = set()
+        self.update_dots()
+
+    def toggle_dot(self, x, y):
+        """Function to add or remove a dot after a click on the drawing of the target."""
+        if not self.is_partial_selected() or not self.p_width or not self.p_height:
+            return
+        width, height = self.c_pattern.width(), self.c_pattern.height()
+        square = find_square(self.p_width, self.p_height, width, height, x, y)
+        if square in self.target_dots:
+            self.target_dots.remove(square)
+        elif square is not None and len(self.target_dots) < N_DOTS:
+            self.target_dots.add(square)
+        self.check_errors_and_plot()
+
+    def update_dots(self):
+        """Function to show how the position of the dots is defined."""
+        if self.c_pattern is None:
+            return
+        self.frm_partial.setVisible(self._("Chessboard SB") in self.pattern_type.get())
+        self.label_dots.setVisible(self.is_partial_selected())
+        n = len(self.target_dots)
+        if n == 0:
+            text = self._(
+                "The position of the three dots is taken from\nan image showing the complete "
+                "target. Without such\nan image click on their squares in the drawing."
+            )
+        elif n < N_DOTS:
+            text = self._("%d of 3 dots selected") % n
+        elif are_valid_dots(self.target_dots):
+            text = self._("The position of the three dots is known")
+        else:
+            text = self._("The dots must not be in one line")
+        set_text(
+            self.label_dots, text, None if are_valid_dots(self.target_dots) or n == 0 else "red"
+        )
+
     def plot_pattern(self, canvas, width, height):
         """Function to draw the selected pattern type on a canvas of the given size."""
         if self._("Chessboard") in self.pattern_type.get():
-            plot_chessboard(canvas, self.p_width, self.p_height, width, height)
+            dots = self.target_dots if self.is_partial_selected() else ()
+            plot_chessboard(canvas, self.p_width, self.p_height, width, height, dots)
         else:
             plot_circle_grid(
                 canvas,
@@ -213,6 +267,8 @@ class Mixin:
                 (self._("Pattern height "), self.p_height),
                 (self._("Feature distance (mm) "), "{:g}".format(self.f_distance)),
             ]
+            if self.m_partial:
+                rows.append((self._("Partially visible target?"), self._("Yes")))
             # number of drawn cells, to keep the proportions of the target
             if self._("Chessboard") in self.pattern_type.get():
                 cells = self.p_width + 1, self.p_height + 1
@@ -254,6 +310,7 @@ class Mixin:
             logging.error(self._("c_pattern does not exist"))
             return
         self.c_pattern.clear()
+        self.update_dots()
 
         # Clear warnings
         self.l_error.clear()
@@ -373,8 +430,23 @@ class Mixin:
         self.label_msg[2] = self.add_entry(
             parameters, self._("Feature distance (mm) "), self.feature_distance, FLOAT
         )
+        self.frm_partial, frm_layout = self.add_frame(parameters)
+        row = QHBoxLayout()
+        frm_layout.addLayout(row)
+        row.addWidget(QLabel(self._("Partially visible target?")))
+        row.addWidget(VariableCheckBox(self.partial_target))
+        row.addStretch(1)
+        self.label_dots = self.add_message(frm_layout)
+        self.add_hint(
+            self.frm_partial,
+            self._(
+                "For radon targets with three dots. The images can show only a part of the "
+                "target,\nbut the dots have to be visible."
+            ),
+        )
         size = round(PREVIEW_SIZE * self.scaling)
         self.c_pattern = PatternCanvas(size, size)
+        self.c_pattern.clicked.connect(self.toggle_dot)
         columns.addWidget(self.c_pattern)
 
         # only for text files
@@ -430,7 +502,9 @@ class Mixin:
 
         # Setting pattern feature variables
         self.mode_stereo.set(False)
+        self.partial_target.set(False)
         self.pattern_type.set(self._("Chessboard"))
+        self.clear_dots()
 
         self.show_popup()
 

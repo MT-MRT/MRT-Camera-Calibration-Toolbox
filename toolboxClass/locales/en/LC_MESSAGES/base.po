@@ -853,3 +853,27 @@ msgstr 'The positions of the targets can not be calculated.'
 
 msgid 'Camera distance |T|'
 msgstr 'Camera distance |T|'
+
+msgid 'Searching an image with the complete target'
+msgstr 'Searching an image with the complete target'
+
+msgid 'The position of the three dots on the target is unknown.\nAdd an image showing the complete target as well, or start a new\nsession and click on the squares with a dot in the drawing.'
+msgstr 'The position of the three dots on the target is unknown.\nAdd an image showing the complete target as well, or start a new\nsession and click on the squares with a dot in the drawing.'
+
+msgid 'The position of the three dots is taken from\nan image showing the complete target. Without such\nan image click on their squares in the drawing.'
+msgstr 'The position of the three dots is taken from\nan image showing the complete target. Without such\nan image click on their squares in the drawing.'
+
+msgid 'For radon targets with three dots. The images can show only a part of the target,\nbut the dots have to be visible.'
+msgstr 'For radon targets with three dots. The images can show only a part of the target,\nbut the dots have to be visible.'
+
+msgid 'Partially visible target?'
+msgstr 'Partially visible target?'
+
+msgid '%d of 3 dots selected'
+msgstr '%d of 3 dots selected'
+
+msgid 'The position of the three dots is known'
+msgstr 'The position of the three dots is known'
+
+msgid 'The dots must not be in one line'
+msgstr 'The dots must not be in one line'

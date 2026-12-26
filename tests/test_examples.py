@@ -11,11 +11,12 @@ from toolboxClass.calibration_functions import (
     run_clustering_calibration,
 )
 from toolboxClass.load_functions import detect_features, get_file_list
+from toolboxClass.partial_functions import detect_partial_target
 from toolboxClass.pattern_functions import create_asymmetric_grid_pattern, create_chessboard_pattern
 
 MONO = [n for n, d in ge.DATASETS.items() if len(d.cameras) == 1]
 STEREO = [n for n, d in ge.DATASETS.items() if len(d.cameras) == 2]
-RADON = [n for n, d in ge.DATASETS.items() if d.markers]
+RADON = [n for n, d in ge.DATASETS.items() if d.markers and not d.partial]
 
 
 def calibrate(name, folders):
@@ -32,6 +33,11 @@ def calibrate(name, folders):
         for path in get_file_list(folder, [".png"]):
             image = ge.read_image(path)
             size[j] = image.shape
+            if d.partial:
+                features = detect_partial_target(image, d.width, d.height, set(d.markers))
+                assert features is not None, path
+                imgpoints[j].append(features)
+                continue
             found, features = detect_features(
                 image,
                 d.pattern,

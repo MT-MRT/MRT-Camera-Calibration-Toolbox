@@ -308,6 +308,19 @@ def test_save_and_open_report(app, examples, tmp_path, monkeypatch):
     assert not app.errors
 
 
+def test_export_button_creates_report(app):
+    (button,) = [a for a in app.gui.toolbar.actions() if a.iconText() == "Export"]
+    assert button is app.gui.act_export_report
+    # the other exports are in the menu
+    menu = next(a.menu() for a in app.gui.menus[0].actions() if a.text() == "Export")
+    assert menu.actions() == [
+        app.gui.act_export_report,
+        app.gui.act_export,
+        app.gui.act_export_all,
+        app.gui.act_export_features,
+    ]
+
+
 def test_report_can_not_be_saved(app, examples, tmp_path, monkeypatch):
     app.start(MONO)
     app.add_folders(*examples(MONO))

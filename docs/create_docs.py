@@ -495,8 +495,8 @@ def create_animation():
         gui.scene.canvas.draw()
         record.add(120)
     record.add(1000)
-    record.caption = "10. Export the results"
-    tool(gui.act_export)
+    record.caption = "10. Export a report with the results"
+    tool(gui.act_export_report)
     record.add(2500)
     demo.close()
     record.save(ANIMATION)

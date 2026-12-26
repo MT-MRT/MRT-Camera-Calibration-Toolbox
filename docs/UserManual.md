@@ -188,7 +188,7 @@ Images with a much larger error than the other ones are often blurred or have wr
 
 ### 4.7 Calibration report
 
-`File > Export > Calibration Report` (`Ctrl+R`) creates a PDF file to document and check a calibration. It uses the language of the program.
+`File > Export > Calibration Report` (`Ctrl+R`) or the button `Export` in the toolbar creates a PDF file to document and check a calibration. It uses the language of the program.
 
 ![First pages of a calibration report](images/report.png)
 

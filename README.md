@@ -95,7 +95,7 @@ For two cameras, the rotation matrix `R` and the translation vector `T` transfor
 
 ### Calibration report
 
-`File > Export > Calibration Report` (`Ctrl+R`) saves a PDF file with all results: a summary, the parameters with their standard deviation, charts of the reprojection errors, the image coverage and the lens distortion, the 3D view, a table with the error of each image and the images with the smallest and largest error. Images with an error of more than twice the median are marked. A notice is shown when images or features were changed after the calibration.
+`File > Export > Calibration Report` (`Ctrl+R`) or the button `Export` in the toolbar saves a PDF file with all results: a summary, the parameters with their standard deviation, charts of the reprojection errors, the image coverage and the lens distortion, the 3D view, a table with the error of each image and the images with the smallest and largest error. Images with an error of more than twice the median are marked. A notice is shown when images or features were changed after the calibration.
 
 ### 3D view
 

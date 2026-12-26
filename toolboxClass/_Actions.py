@@ -145,8 +145,6 @@ class Mixin:
             self._("Mean Parameters..."),
             self.exportCalibrationParameters,
             self._("Export the mean parameters."),
-            icon="export",
-            short_text=self._("Export"),
             shortcuts=["Ctrl+E"],
         )
         self.act_export_all = self.create_action(
@@ -159,6 +157,8 @@ class Mixin:
             self._("Calibration Report..."),
             self.export_report,
             self._("Export a report with all results and charts as PDF."),
+            icon="export",
+            short_text=self._("Export"),
             shortcuts=["Ctrl+R"],
         )
         self.act_export_features = self.create_action(
@@ -467,7 +467,7 @@ class Mixin:
         self.toolbar.addSeparator()
         self.toolbar.addAction(self.act_run)
         self.toolbar.addSeparator()
-        self.toolbar.addAction(self.act_export)
+        self.toolbar.addAction(self.act_export_report)
         self.master.addToolBar(self.toolbar)
 
     def create_status_bar(self):

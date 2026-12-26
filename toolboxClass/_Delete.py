@@ -52,7 +52,7 @@ class Mixin:
     def del_single(self):
         """Function to delete with Del key one image."""
         # get current indices
-        indices = self.listbox.curselection()
+        indices = self.listbox.selected_rows()
         if indices:
             self.update = False
             # sort indices in descending order to avoid index shifting
@@ -80,16 +80,15 @@ class Mixin:
                 # find the image with the highest error
                 max_error_index = self.find_max_error_image()
                 self.index.set(max_error_index)
-                self.listbox.select_set(max_error_index)
-                self.listbox.yview(max_error_index)
+                self.listbox.select_only(max_error_index)
             else:
                 # disable zoom in button
-                self.btn_zoom_more.config(state="disabled")
-                self.btn_zoom_less.config(state="disabled")
-                self.btn_move_feature.config(state="disabled")
-                self.btn_locate.config(state="disabled")
+                self.btn_zoom_more.setEnabled(False)
+                self.btn_zoom_less.setEnabled(False)
+                self.btn_move_feature.setEnabled(False)
+                self.btn_locate.setEnabled(False)
                 # disable run calibration button
-                self.btn_play.config(state="disabled")
+                self.btn_play.setEnabled(False)
                 self.index.set(-1)
             # uses self.index which is updated in updatepicture
             self.loadBarError([0, 1])
@@ -97,21 +96,21 @@ class Mixin:
     def del_all(self):
         """Function to delete all the session."""
         # enable the add session button
-        self.btn_start.config(state="active")
+        self.btn_start.setEnabled(True)
         # disable the other toolbar buttons
-        self.btn_add_file.config(state="disabled")
-        self.btn_add_folder.config(state="disabled")
-        self.btn_zoom_more.config(state="disabled")
-        self.btn_zoom_less.config(state="disabled")
-        self.btn_move_feature.config(state="disabled")
-        self.btn_locate.config(state="disabled")
-        self.btn_play.config(state="disabled")
-        self.btn_delete.config(state="disabled")
-        self.btn_settings.config(state="disabled")
-        self.btn_target.config(state="disabled")
-        self.btn_export.config(state="disabled")
-        self.btn_export2.config(state="disabled")
-        self.popup.destroy()
+        self.btn_add_file.setEnabled(False)
+        self.btn_add_folder.setEnabled(False)
+        self.btn_zoom_more.setEnabled(False)
+        self.btn_zoom_less.setEnabled(False)
+        self.btn_move_feature.setEnabled(False)
+        self.btn_locate.setEnabled(False)
+        self.btn_play.setEnabled(False)
+        self.btn_delete.setEnabled(False)
+        self.btn_settings.setEnabled(False)
+        self.btn_target.setEnabled(False)
+        self.btn_export.setEnabled(False)
+        self.btn_export2.setEnabled(False)
+        self.popup.close()
         # reset variables
         self.reset_camera_parameters()
         self.updateCameraParametersGUI()

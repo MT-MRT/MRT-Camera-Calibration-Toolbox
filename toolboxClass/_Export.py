@@ -1,7 +1,6 @@
 import logging
 
-# import tkinter as tk
-from tkinter import filedialog
+from PySide6.QtWidgets import QFileDialog
 
 from toolboxClass.export_functions import (
     export_features_to_folder,
@@ -18,16 +17,14 @@ class Mixin:
         """Function to export object points and image points."""
         if self.object_pattern is not None:
             t_choose = self._("Please select a folder for object points")
-            op_folder = filedialog.askdirectory(parent=self.master, title=t_choose)
+            op_folder = QFileDialog.getExistingDirectory(self.master, t_choose)
             ip_folders = []
             if self.n_total.get() > 0:
                 for j in range(self.n_cameras):
                     t_choose = self._(
                         "Please select a folder for image points of each pose for camera "
                     )
-                    folder = filedialog.askdirectory(
-                        parent=self.master, title=t_choose + str(j + 1)
-                    )
+                    folder = QFileDialog.getExistingDirectory(self.master, t_choose + str(j + 1))
                     ip_folders.append(folder)
             else:
                 ip_folders = [""] * self.n_cameras
@@ -41,6 +38,18 @@ class Mixin:
                 ip_folders,
             )
 
+    def ask_new_text_file(self, name):
+        """Function to select a file for saving, returns None when cancelled."""
+        dialog = QFileDialog(self.master)
+        dialog.setAcceptMode(QFileDialog.AcceptMode.AcceptSave)
+        dialog.setNameFilter(self._("Text files") + " (*.txt)")
+        # the static functions do not add the extension
+        dialog.setDefaultSuffix("txt")
+        dialog.selectFile(name)
+        accepted = dialog.exec()
+        dialog.deleteLater()
+        return dialog.selectedFiles()[0] if accepted else None
+
     def exportCalibrationParameters(self):
         """Function to export the calibration parameters."""
         default_filenames = [
@@ -49,12 +58,7 @@ class Mixin:
             self._("extrinsics"),
         ]
         for j in range(2 * int(self.m_stereo) + 1):
-            filename = filedialog.asksaveasfilename(
-                initialfile=default_filenames[j],
-                defaultextension=".txt",
-                filetypes=[(self._("Text files"), "*.txt")],
-            )
-            # empty string or tuple when cancelled, depends on the platform
+            filename = self.ask_new_text_file(default_filenames[j])
             if filename:
                 f = open(filename, "w")
                 if j < 2:
@@ -72,7 +76,7 @@ class Mixin:
         logging.info(self._("exporting results per calibration"))
 
         t_choose = self._("Please select a folder")
-        path_folder = filedialog.askdirectory(parent=self.master, title=t_choose)
+        path_folder = QFileDialog.getExistingDirectory(self.master, t_choose)
 
         save_calibration_iteration(
             self.fx_array,

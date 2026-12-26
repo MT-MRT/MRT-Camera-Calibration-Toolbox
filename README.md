@@ -2,7 +2,7 @@
 
 ## Introduction
 
-The MRT Camera Calibration Toolbox is an application, developed in Python using OpenCV and tkinter, which determines the parameters of a camera's perspective projection by performing an intrinsic and extrinsic geometric calibration.
+The MRT Camera Calibration Toolbox is an application, developed in Python using OpenCV and Qt (PySide6), which determines the parameters of a camera's perspective projection by performing an intrinsic and extrinsic geometric calibration.
 
 The application provides intrinsics, extrinsics and lens distortion parameters for each camera (two for stereo mode). For the stereo mode, the transformations between the individual camera coordinate systems are given as well. The information for each camera pose can be loaded using images or text files with the 2D points of the pattern. The calibration can be also made by using random subgroups from the total set of images. The computed parameters are the averaged over all iterations, and both the final results and the results per calibration can be exported to text files. 
 
@@ -22,27 +22,31 @@ To use the toolbox, the modules listed below have to be installed on your comput
 
 The following versions are tested with `make test_all_py_versions`:
 
-| Python | numpy | OpenCV (`opencv-python`) | matplotlib | Pillow |
-| --- | --- | --- | --- | --- |
-| 3.10 | 2.2.6 | 5.1.0.95 | 3.10.9 | 12.3.0 |
-| 3.11 | 2.4.6 | 5.1.0.95 | 3.11.2 | 13.0.0 |
-| 3.12 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
-| 3.13 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
-| 3.14 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
-| 3.15 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 |
+| Python | numpy | OpenCV (`opencv-python`) | matplotlib | Pillow | PySide6 |
+| --- | --- | --- | --- | --- | --- |
+| 3.10 | 2.2.6 | 5.1.0.95 | 3.10.9 | 12.3.0 | 6.12.1 |
+| 3.11 | 2.4.6 | 5.1.0.95 | 3.11.2 | 13.0.0 | 6.12.1 |
+| 3.12 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 | 6.12.1 |
+| 3.13 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 | 6.12.1 |
+| 3.14 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 | 6.12.1 |
+| 3.15 | 2.5.5 | 5.1.0.95 | 3.11.2 | 13.0.0 | 6.12.1 |
 
 The versions included in these Linux distributions are tested as well:
 
-| Distribution | Python | numpy | OpenCV | matplotlib | Pillow |
-| --- | --- | --- | --- | --- | --- |
-| Ubuntu 22.04 | 3.10 | 1.21.5 | 4.5.4 | 3.5.1 | 9.0.1 |
-| Ubuntu 24.04 | 3.12 | 1.26.4 | 4.6.0 | 3.6.3 | 10.2.0 |
-| Ubuntu 26.04 | 3.14 | 2.3.5 | 4.10.0 | 3.10.7 | 12.1.1 |
-| Debian 12 (oldstable) | 3.11 | 1.24.2 | 4.6.0 | 3.6.3 | 9.4.0 |
-| Debian 13 (stable) | 3.13 | 2.2.4 | 4.10.0 | 3.10.1 | 11.1.0 |
-| RHEL 10 with EPEL | 3.12 | 1.26.4 | 4.10.0 | 3.9.1 | 11.0.0 |
+| Distribution | Python | numpy | OpenCV | matplotlib | Pillow | PySide6 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Ubuntu 22.04 | 3.10 | 1.21.5 | 4.5.4 | 3.5.1 | 9.0.1 | 6.3.0 * |
+| Ubuntu 24.04 | 3.12 | 1.26.4 | 4.6.0 | 3.6.3 | 10.2.0 | 6.6.0 * |
+| Ubuntu 26.04 | 3.14 | 2.3.5 | 4.10.0 | 3.10.7 | 12.1.1 | 6.10.2 |
+| Debian 12 (oldstable) | 3.11 | 1.24.2 | 4.6.0 | 3.6.3 | 9.4.0 | 6.4.2 * |
+| Debian 13 (stable) | 3.13 | 2.2.4 | 4.10.0 | 3.10.1 | 11.1.0 | 6.8.2.1 |
+| RHEL 10 with EPEL | 3.12 | 1.26.4 | 4.10.0 | 3.9.1 | 11.0.0 | 6.10.1 |
 
-The minimum versions in `requirements.txt` are the versions available when Python 3.10 was released (October 2021), except for Pillow: versions before 10.0.0 crash with tkinter 9.0. The older Pillow versions of the distributions work, as they use tkinter 8.6. In addition, tkinter 8.6 or 9.0 is needed.
+\* PySide6 is not included in these distributions, install it from PyPI, e.g. in a virtual environment. An old version is tested.
+
+The minimum versions of numpy and OpenCV in `requirements.txt` are the versions available when Python 3.10 was released (October 2021). matplotlib 3.5 is the first version supporting PySide6. Only the package `PySide6_Essentials` is needed, it is also included in `PySide6`.
+
+On Linux, Qt needs some libraries of the system to show windows with X11, e.g. `libxcb-cursor0` on Debian and Ubuntu.
 
 ## Installation
 
@@ -96,9 +100,9 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 
 `make test_all_py_versions` downloads missing Python versions and creates the environments in the folder `.venvs`. The results are saved as `.venvs/<version>/test.log` or `.venvs/<distribution>/test.log`. By default several versions are tested at the same time, use e.g. `JOBS=1` to change it.
 
-`make test` runs several tests at the same time when `Xvfb` is installed, each with its own virtual display. Use e.g. `WORKERS=4` to change the number or `WORKERS=0` to run them one after another.
+`make test` runs several tests at the same time. Use e.g. `WORKERS=4` to change the number or `WORKERS=0` to run them one after another.
 
-The versions of each distribution are defined in `tests/distros/<distribution>.txt`. They are installed from PyPI with a Python from uv, so the packages of the distribution itself are not tested. The patch version of Python can differ, as only some Python versions of uv work with tkinter 8.6 and matplotlib. For Ubuntu 24.04 matplotlib is compiled, which needs a C++ compiler. RHEL 8 and 9 are not tested, as their Python versions 3.6 and 3.9 are older than 3.10.
+The versions of each distribution are defined in `tests/distros/<distribution>.txt`. They are installed from PyPI with a Python from uv, so the packages of the distribution itself are not tested. The patch version of Python can differ, as not all of them are available in uv. For Ubuntu 24.04 matplotlib is compiled, which needs a C++ compiler. RHEL 8 and 9 are not tested, as their Python versions 3.6 and 3.9 are older than 3.10.
 
 An existing `.venv` keeps its Python version and its packages. Use another folder with e.g. `make test VENV=.venv2`.
 
@@ -120,13 +124,11 @@ python3 -m pip install -r requirements.txt pytest
 python3 -m pytest tests
 ```
 
-This takes about half a minute. The GUI tests open and close many windows. On Linux they can be hidden with a virtual display (package `xvfb` or `xorg-server-xvfb`):
+This takes a few minutes, `make test` is faster. No display is needed, as the GUI tests use the platform `offscreen` of Qt and do not open visible windows. To see the windows, select the platform of your desktop, e.g. on Linux:
 
 ```bash
-xvfb-run -a python3 -m pytest tests
+QT_QPA_PLATFORM=xcb python3 -m pytest tests/test_gui.py
 ```
-
-Without any display the GUI tests are skipped, all other tests still run.
 
 To run only some of the tests:
 

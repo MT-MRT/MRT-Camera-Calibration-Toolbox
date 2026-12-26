@@ -9,7 +9,10 @@ from toolboxClass import (
     _Popups,
     _Update,
 )
+from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths
 from toolboxClass.miscTools.scaling import apply_scaling, automatic_scaling
+
+remove_opencv_qt_paths()
 
 
 class MRTCalibrationToolbox(
@@ -24,15 +27,23 @@ class MRTCalibrationToolbox(
     _Language.Mixin,
 ):
     def __init__(self, master, *args, scaling=None, **kwargs):
+        """Create the GUI in a main window and show it.
+
+        Args:
+            master: Empty QMainWindow.
+            args: Language, 'en' or 'de'.
+            scaling: Size of the GUI, None to adapt it to the screen.
+        """
         self.master = master
+        self.popup = None
         if args and args[0] in ("en", "de"):
             self.language = args[0]
         else:
             self.language = "en"
         self.set_language()
         # For two screens, divide by corresponding factor 2
-        w = master.winfo_screenwidth()
-        h = master.winfo_screenheight()
+        w = master.screen().size().width()
+        h = master.screen().size().height()
         if w / h == 32 / 9:
             w /= 2
         self.screen_width = w
@@ -40,7 +51,7 @@ class MRTCalibrationToolbox(
         # size of the GUI, None to adapt it to the screen
         self.scaling = scaling or automatic_scaling(w, h)
         apply_scaling(master, self.scaling, keep_larger_fonts=not scaling)
-        master.title(self._("MRT Camera Calibration Toolbox"))
+        master.setWindowTitle(self._("MRT Camera Calibration Toolbox"))
         self.initialize_GUI_variables()
         self.initializeVariables()
         self.reset_camera_parameters()
@@ -48,4 +59,5 @@ class MRTCalibrationToolbox(
         self.initUI()
         self.traces_GUI()
         self.updateCameraParametersGUI()
+        master.show()
         self.add_session_popup()

@@ -1,9 +1,9 @@
 import logging
-import tkinter as tk
 
 import numpy as np
 from matplotlib.path import Path
-from PIL import Image, ImageTk
+from PIL import Image
+from PySide6.QtGui import QImage, QPixmap
 
 from toolboxClass.plot_functions import (
     create_feature_image,
@@ -14,9 +14,6 @@ from toolboxClass.plot_functions import (
 
 logging.basicConfig(level=logging.ERROR)
 
-# waiting time before the images are drawn in a new size, in ms
-RESIZE_DELAY = 50
-
 
 class Mixin:
     def updateSelectionperclick(self, selection, i):
@@ -24,11 +21,9 @@ class Mixin:
         # This corresponds to a click over the RMS reprojection error chart
         if i == 0:
             self.zoomhandler = 0
-            self.listbox.selection_clear(0, tk.END)
             self.index.set(selection - 1)
             # This make sense for update by click in bar chart
-            self.listbox.select_set(selection - 1)
-            self.listbox.yview(selection - 1)
+            self.listbox.select_only(selection - 1)
             self.loadBarError([1])
             self.updateBarError(0)
         # This corresponds to a click over the Pixel error chart
@@ -37,45 +32,43 @@ class Mixin:
             self.updatePicture(None)
             self.updateBarError(1)
 
-    def click_to_zoom(self, event, camera):
-        """Function for the click event with a zoom sunken button.
+    def click_to_zoom(self, x, y, camera):
+        """Function for the click event with an active zoom button.
 
-        Detects the x,y click position and calculates the image resizing scale.
+        Uses the x,y click position and calculates the image resizing scale.
         """
         self.scale = 1.0
-        self.x = event.x
-        self.y = event.y
-        # check if the zoom in button is sunken and current zoom is less than
+        self.x = x
+        self.y = y
+        # check if the zoom in button is active and current zoom is less than
         # maximum
-        if self.btn_zoom_more.config("relief")[-1] == "sunken" and self.zoomhandler < 10:
+        if self.btn_zoom_more.isChecked() and self.zoomhandler < 10:
             self.scale /= self.delta
             self.imscale /= self.delta
             self.zoomhandler += 1
-        # check if the zoom out button is sunken and current zoom is less than
+        # check if the zoom out button is active and current zoom is less than
         # minimum
-        elif self.btn_zoom_less.config("relief")[-1] == "sunken" and self.zoomhandler > 0:
+        elif self.btn_zoom_less.isChecked() and self.zoomhandler > 0:
             self.scale *= self.delta
             self.imscale *= self.delta
             self.zoomhandler -= 1
-        # check if there are loaded images and if the locate button in enable
-        elif self.paths[camera] and self.btn_locate.config("relief")[-1] == "sunken":
+        # check if there are loaded images and if the locate button is active
+        elif self.paths[camera] and self.btn_locate.isChecked():
             selection = 1
             position = self.panel_to_image(camera, self.x, self.y)
             for poly in self.polygons[camera]:
                 if poly.contains_point(position):
-                    self.listbox.selection_clear(0, tk.END)
                     self.index.set(selection - 1)
                     # This make sense for update by click in bar chart
-                    self.listbox.select_set(selection - 1)
-                    self.listbox.yview(selection - 1)
+                    self.listbox.select_only(selection - 1)
                     self.loadBarError([1])
                     self.updateBarError(0)
                     break
                 selection += 1
         elif (
             self.paths[camera]
-            and self.btn_move_feature.config("relief")[-1] == "sunken"
-            and self.tabControl[camera].index(self.tabControl[camera].select()) == 1
+            and self.btn_move_feature.isChecked()
+            and self.tabControl[camera].currentIndex() == 1
         ):
             width = self.size[camera][1]
             height = self.size[camera][0]
@@ -98,8 +91,10 @@ class Mixin:
         """Function to scale the visible part of an image, all of it would be too slow.
 
         Returns:
-            tuple: (image, position), the position is the upper left corner in the panel.
+            tuple: (pixmap, position), the position is the upper left corner in the panel.
         """
+        # pixels of the screen for each pixel of the GUI
+        ratio = self.list_panel[camera][0].devicePixelRatioF()
         start, stop, box_start, box_stop = [], [], [], []
         for offset, shown, original, panel in zip(
             self.image_offset[camera],
@@ -118,10 +113,14 @@ class Mixin:
             box_stop.append(min(max((last - offset) / size, 0), 1) * original)
         if box_start[0] >= box_stop[0] or box_start[1] >= box_stop[1]:
             # zoomed to a point outside of the image
-            return "", (0, 0)
-        shown_size = (stop[0] - start[0], stop[1] - start[1])
-        part = image.resize(shown_size, box=(*box_start, *box_stop))
-        return ImageTk.PhotoImage(part), start
+            return None, (0, 0)
+        shown_size = [round((b - a) * ratio) for a, b in zip(start, stop)]
+        part = image.resize(shown_size, box=(*box_start, *box_stop)).convert("RGB")
+        width, height = part.size
+        data = QImage(part.tobytes(), width, height, 3 * width, QImage.Format.Format_RGB888)
+        pixmap = QPixmap.fromImage(data)
+        pixmap.setDevicePixelRatio(ratio)
+        return pixmap, tuple(start)
 
     def panel_to_image(self, camera, x, y):
         """Function to convert a position in the panel to pixels of the original image."""
@@ -133,28 +132,25 @@ class Mixin:
             (y - y_offset) / self.imscale * height / shown_height,
         )
 
-    def resize_panel(self, event, camera):
-        """Function to adjust the images to a new size of their panel."""
-        self.new_panel_size[camera] = (event.width, event.height)
-        # only draw once while the size of the window is changed
-        if self.resize_timer is not None:
-            self.master.after_cancel(self.resize_timer)
-        self.resize_timer = self.master.after(RESIZE_DELAY, self.redraw_resized)
-
     def redraw_resized(self):
         """Function to draw the images in the new size of the panels, keeps the zoom."""
-        self.resize_timer = None
-        if self.new_panel_size == self.panel_size:
+        new_size = list(self.panel_size)
+        for j, tabs in enumerate(self.tabControl):
+            # the panels of the other tabs are not resized before they are shown
+            if tabs.isVisible():
+                size = tabs.currentWidget().size()
+                new_size[j] = (size.width(), size.height())
+        if new_size == self.panel_size:
             return
         if self.index.get() < 0:
-            self.panel_size = list(self.new_panel_size)
+            self.panel_size = new_size
             return
         # keep the points in the center of the panels
         centers = [
             self.panel_to_image(j, self.panel_size[j][0] / 2, self.panel_size[j][1] / 2)
             for j in range(self.n_cameras)
         ]
-        self.panel_size = list(self.new_panel_size)
+        self.panel_size = new_size
         for j, (x, y) in enumerate(centers):
             height, width = self.size[j]
             shown_width, shown_height = self.image_size(j)
@@ -164,11 +160,12 @@ class Mixin:
             )
         self.updatePicture()
 
-    def scroll_to_zoom(self, ztype, event):
+    def scroll_to_zoom(self, zoom_in, x, y):
+        """Function to zoom with the mouse wheel at the position x, y."""
         self.scale = 1.0
-        self.x = event.x
-        self.y = event.y
-        if ztype == "m":
+        self.x = x
+        self.y = y
+        if zoom_in:
             if self.zoomhandler < 10:
                 self.scale /= self.delta
                 self.imscale /= self.delta
@@ -179,31 +176,18 @@ class Mixin:
             self.zoomhandler -= 1
         self.updatePicture()
 
-    def toggle_zoom_buttons(self, button1, button2):
-        """Function to keep only one zoom button enable."""
-        if button1.config("relief")[-1] == "sunken":
-            button1.config(relief="raised")
-        else:
-            button1.config(relief="sunken")
-            button2.config(relief="raised")
-        # disable locate button
-        self.btn_locate.config(relief="raised")
-        self.btn_move_feature.config(relief="raised")
-        self.select_feature.grid_forget()
-        self.btn_change_feature.grid_forget()
-
-    def clickpoint_to_image(self):
-        """Function to select image with clicked point in canvas."""
-        if self.btn_locate.config("relief")[-1] == "sunken":
-            self.btn_locate.config(relief="raised")
-        else:
-            self.btn_locate.config(relief="sunken")
-        # disable zoom buttons
-        self.btn_zoom_more.config(relief="raised")
-        self.btn_zoom_less.config(relief="raised")
-        self.btn_move_feature.config(relief="raised")
-        self.select_feature.grid_forget()
-        self.btn_change_feature.grid_forget()
+    def select_tool(self, button):
+        """Function called after a click on the button of a tool, only one can be active."""
+        for tool in self.tools:
+            if tool is not button:
+                tool.setChecked(False)
+        moving = self.btn_move_feature.isChecked()
+        if moving:
+            self.new_coord_feature = [[], []]
+            self.select_feature.set_texts(range(self.p_height * self.p_width))
+        self.select_feature.setVisible(moving)
+        self.btn_change_feature.setVisible(moving)
+        self.updatePicture()
 
     def change_position_feature(self):
         """Function to change feature position."""
@@ -212,25 +196,7 @@ class Mixin:
                 self.detected_features[camera][self.index.get()][self.index_corner.get()] = (
                     self.new_coord_feature[camera]
                 )
-        self.popup.destroy()
-        self.updatePicture()
-
-    def move_feature(self):
-        """Function to select a coordinate point by clicking."""
-        if self.btn_move_feature.config("relief")[-1] == "sunken":
-            self.btn_move_feature.config(relief="raised")
-            self.select_feature.grid_forget()
-            self.btn_change_feature.grid_forget()
-        else:
-            self.btn_move_feature.config(relief="sunken")
-            self.new_coord_feature = [[], []]
-            self.select_feature["values"] = list(range(self.p_height * self.p_width))
-            self.select_feature.grid(row=0, column=6, sticky=tk.W)
-            self.btn_change_feature.grid(row=0, column=7, sticky=tk.W)
-        # disable zoom buttons
-        self.btn_zoom_more.config(relief="raised")
-        self.btn_zoom_less.config(relief="raised")
-        self.btn_locate.config(relief="raised")
+        self.popup.close()
         self.updatePicture()
 
     def update_index_corner(self, *args):
@@ -242,15 +208,13 @@ class Mixin:
         selection = self.index.get()
         # checks for a valid selection
         if selection >= 0:
-            # update selection in data browser
-            self.listbox.activate(selection)
             images = []
             for j in range(self.n_cameras):
                 images.append([])
                 # get original of the selected image
                 images[j].append(Image.fromarray(self.img_original[j][selection]))
                 # get images with marked features of the selected image
-                if self.paths[j] and self.btn_move_feature.config("relief")[-1] == "sunken":
+                if self.paths[j] and self.btn_move_feature.isChecked():
                     images[j].append(Image.fromarray(self.show_moving_features(j, selection)))
                 else:
                     images[j].append(Image.fromarray(self.image_features(j, selection)))
@@ -290,20 +254,14 @@ class Mixin:
                     )
                 for i, panel in enumerate(self.list_panel[j]):
                     self.img[j][i], position = self.visible_image(images[j][i], j)
-                    panel.coords(self.list_image_on_panel[j][i], *position)
-                    panel.itemconfig(self.list_image_on_panel[j][i], image=self.img[j][i])
+                    panel.set_image(self.img[j][i], position)
             self.scale = 1
 
         # for no valid selection, update with empty picture the panel of tabs
         else:
-            for j in range(self.n_cameras):
-                for i in range(len(self.list_panel[j])):
-                    self.list_panel[j][i].delete("all")
-                    self.list_image_on_panel[j][i] = self.list_panel[j][i].create_image(
-                        0, 0, anchor=tk.N + tk.W, image=None
-                    )
-
-    # self.panel1.itemconfig(self.image_on_panel1, image = None)
+            for panels in self.list_panel:
+                for panel in panels:
+                    panel.set_image(None)
 
     def image_features(self, camera, index):
         """Function to create a picture with markers at the detected features."""

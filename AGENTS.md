@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-Python-based GUI application using OpenCV and tkinter for camera calibration (mono/stereo).
+Python-based GUI application using OpenCV and Qt (PySide6) for camera calibration (mono/stereo).
 Determines intrinsic, extrinsic, and lens distortion parameters using calibration patterns.
 
 ## Running the Application
@@ -28,7 +28,10 @@ Set in `main.py`:
 ## Dependencies
 
 Listed with their minimum versions in `requirements.txt`: `opencv_python`, `numpy`,
-`matplotlib` and `Pillow`. In addition tkinter 8.6 or 9.0 is needed.
+`matplotlib`, `Pillow` and `PySide6_Essentials` (only QtCore, QtGui and QtWidgets are used).
+
+PySide6 6.3 to 6.12 are tested, avoid newer functions. Importing `cv2` on Linux sets the paths
+of its own Qt plugins, `remove_opencv_qt_paths()` in `miscTools/qt_plugins.py` removes them.
 
 OpenCV 4.5.4 to 5 are supported. Results can have different shapes, e.g. OpenCV 5
 returns features as `(n, 2)`, see `to_opencv4_shape()` in `load_functions.py`.
@@ -37,8 +40,8 @@ returns features as `(n, 2)`, see `to_opencv4_shape()` in `load_functions.py`.
 
 ### Testing
 
-The tests use pytest. The GUI tests need a display and are skipped without one,
-`make` uses `xvfb-run` when it is installed.
+The tests use pytest. The GUI tests use the Qt platform `offscreen` and need no display,
+set e.g. `QT_QPA_PLATFORM=xcb` to see the windows. Use `QTest` for input by the user.
 
 ```bash
 make test                           # all tests, several at the same time
@@ -49,7 +52,7 @@ make test_all_distros               # all versions in tests/distros/
 make test_all_py_versions           # all Python versions and all distributions
 
 # without make
-xvfb-run -a uv run --with-requirements requirements.txt --with pytest python -m pytest tests
+uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 ```
 
 | File | Content |
@@ -123,7 +126,9 @@ toolboxClass/
     datastring.py           # String data utilities
     plot_patterns.py        # Pattern visualization
     time_tools.py           # Timing utilities
-    hint_label.py           # Custom hint label widget
+    variables.py            # Values which inform widgets about changes
+    widgets.py              # Widgets of the main window and the popups
+    qt_plugins.py           # Use OpenCV and Qt in the same program
     scaling.py              # Scaling of the GUI for high resolutions
   locales/                  # Translations and compile_translations.py
 ```
@@ -138,7 +143,8 @@ class MRTCalibrationToolbox(_GUI.Mixin, _Load.Mixin, _Popups.Mixin,
                             _Export.Mixin, _Delete.Mixin, _Language.Mixin):
 ```
 
-Each Mixin class provides methods that become available on the main class.
+Each Mixin class provides methods that become available on the main class. The main class is
+no widget, the `QMainWindow` is `self.master` and the open `QDialog` is `self.popup`.
 
 ## Code Style Guidelines
 
@@ -173,7 +179,7 @@ from toolboxClass.miscTools.time_tools import chronometer
 - Variables: `snake_case` (e.g., `imgpoints`, `objpoints`)
 - Constants: `UPPER_CASE` (e.g., `DEFAULT_WIDTH`)
 - GUI widgets: `self.btn_name`, `self.label_name`, `self.progbar`
-- Tkinter variables: `self.var_name = tk.StringVar()`
+- Values linked to widgets: `self.var_name = Variable()`, `IntVariable()` or `FloatVariable()`
 
 ### Error Handling
 - Use try/except for user input validation
@@ -186,10 +192,10 @@ from toolboxClass.miscTools.time_tools import chronometer
 try:
     c_r = self.c_r.get()
     if c_r < 3:
-        self.label_msg[1].configure(text=self._("R parameter must be greater than two"))
+        self.label_msg[1].setText(self._("R parameter must be greater than two"))
         b_continue = False
 except ValueError:
-    self.label_msg[1].configure(text=self._("R parameter can not be empty"))
+    self.label_msg[1].setText(self._("R parameter can not be empty"))
     b_continue = False
 ```
 
@@ -221,15 +227,17 @@ def run_single_calibration(
   `uv run toolboxClass/locales/compile_translations.py`
 
 ```python
-tk.Label(self.popup, text=self._("Settings calibration"))
+QLabel(self._("Settings calibration"))
 ```
 
 ### GUI Patterns
-- Use `self.center()` to center popup windows
-- Use `self.popup.update()` before showing dialogs
+- Create popups with `layout = self.create_popup(title)` and show them with `self.show_popup()`
+- Close popups with `self.popup.close()`, their widgets exist until the next popup is created
+- Create buttons with `push_button()`, otherwise the enter key clicks the first one of a popup
+- Connect signals to `variable.changed` to react to a new value
 - Use `self.add_hint(widget, self._("..."))` for hints, every toolbar widget needs one
-- Disable buttons during long operations: `btn.config(state="disabled")`
-- Restore button state on completion: `btn.config(state="active")`
+- Disable buttons during long operations: `btn.setEnabled(False)`
+- Call `self.update_popup()` during long operations, it returns `False` when the popup was closed
 
 ### OpenCV Usage
 - Use `cv2.CALIB_*` flags for calibration
@@ -241,21 +249,24 @@ tk.Label(self.popup, text=self._("Settings calibration"))
 
 ### Progress Updates
 ```python
-self.style_pg.configure("text.Horizontal.TProgressbar", text="0 %")
-self.progbar["value"] = 0
+self.set_progress(0.5)  # 50 %
+if not self.update_popup():
+    return  # closed by the user
 ```
 
 ### File Dialog
 ```python
-filenames = filedialog.askopenfilenames(
-    parent=self.popup, filetypes=[(self._("Text files"), "*.txt")]
+file_names, _ = QFileDialog.getOpenFileNames(
+    self.popup, title, "", self._("Text files") + " (*.txt)"
 )
 ```
 
 ### Validation
 ```python
-from toolboxClass.miscTools.misc_tools import validate
-# Use with tkinter StringVar validation
+from toolboxClass.miscTools.widgets import FLOAT, INTEGER, VariableEntry
+
+# only accepts digits, variable.get() raises a ValueError when the entry is empty
+VariableEntry(variable, INTEGER)
 ```
 
 ## Key Algorithms
@@ -268,7 +279,7 @@ from toolboxClass.miscTools.misc_tools import validate
 ## Contributing
 
 - Maintain backward compatibility with Python 3.10+ (oldest tested version)
-- Keep tkinter dependencies minimal
+- Only use Qt modules included in `PySide6_Essentials`
 - Document new features in `README.md`
 - Ensure i18n strings are added to translation files and compiled
 - Run `ruff format`, `ruff check`, `ty check` and `make test` before finishing a change

@@ -22,39 +22,12 @@ def get_all_combinations(n, r):
     return samples
 
 
-def validate(
-    action,
-    index,
-    value_if_allowed,
-    prior_value,
-    text,
-    validation_type,
-    trigger_type,
-    widget_name,
-    allowed,
-):
-    """Function to check if entry value is correct."""
-    # https://stackoverflow.com/questions/8959815/
-    # restricting-the-value-in-tkinter-entry-widget
-    if action == "1":
-        if text in allowed:
-            try:
-                float(value_if_allowed)
-                return True
-            except ValueError:
-                return False
-        else:
-            return False
-    else:
-        return True
-
-
-def float2StringVar(string, value, decimals=5):
-    """Function to set string given its value."""
+def set_number(variable, value, decimals=5):
+    """Function to show a number with a variable, "-" when it is not available."""
     if value == 0 or value is None:
-        string.set("-")
+        variable.set("-")
     else:
-        string.set(str(round(value, decimals)))
+        variable.set(str(round(value, decimals)))
 
 
 def get_indices_to_average(rms, percentile=75):

@@ -4,3 +4,4 @@ opencv-python==4.10.0.84
 numpy==2.3.5
 matplotlib==3.10.7
 Pillow==12.1.1
+PySide6_Essentials==6.10.2

@@ -1,62 +1,155 @@
 import logging
-import tkinter as tk
-from tkinter import ttk
 
 import numpy as np
+from PySide6.QtCore import QEventLoop, Qt
+from PySide6.QtWidgets import (
+    QApplication,
+    QDialog,
+    QGridLayout,
+    QHBoxLayout,
+    QLabel,
+    QLayout,
+    QPlainTextEdit,
+    QProgressBar,
+    QVBoxLayout,
+    QWidget,
+)
 
-from toolboxClass.miscTools.misc_tools import validate
 from toolboxClass.miscTools.plot_patterns import plot_chessboard, plot_circle_grid, plot_points
+from toolboxClass.miscTools.widgets import (
+    FLOAT,
+    INTEGER,
+    IconLabel,
+    PatternCanvas,
+    VariableCheckBox,
+    VariableComboBox,
+    VariableEntry,
+    push_button,
+    set_text,
+    small_label,
+)
 
 logging.basicConfig(level=logging.ERROR)
 
 # largest side of the drawing of the configured target in pixels
 TARGET_SIZE = 300
+# size of the preview of the pattern in pixels
+PREVIEW_SIZE = 150
+# size of the details about the imported images in pixels
+DETAILS_SIZE = (500, 250)
+# font size of messages compared to other texts
+MESSAGE_FONT = 0.8
 
 
 class Mixin:
+    def create_popup(self, title):
+        """Function to create an empty popup, show_popup() makes it visible.
+
+        Returns:
+            QVBoxLayout: Layout of the popup, its size is adapted to the content.
+        """
+        # the widgets of a closed popup exist until the next one is created
+        if self.popup is not None:
+            self.popup.close()
+            self.popup.deleteLater()
+        self.popup = QDialog(self.master)
+        self.popup.setWindowTitle(title)
+        # interact only with popup
+        self.popup.setWindowModality(Qt.WindowModality.ApplicationModal)
+        layout = QVBoxLayout(self.popup)
+        layout.setSizeConstraint(QLayout.SizeConstraint.SetFixedSize)
+        return layout
+
+    def show_popup(self):
+        """Function to show the popup in the center of the main window."""
+        self.popup.show()
+
+    def update_popup(self, user_input=True):
+        """Function to update the GUI during long operations.
+
+        Args:
+            user_input: False to ignore clicks and keys until the operation is finished.
+
+        Returns:
+            bool: False when the popup was closed.
+        """
+        popup = self.popup
+        flags = QEventLoop.ProcessEventsFlag.AllEvents
+        if not user_input:
+            flags = QEventLoop.ProcessEventsFlag.ExcludeUserInputEvents
+        QApplication.processEvents(flags)
+        return self.popup is popup and popup.isVisible()
+
+    def add_frame(self, layout):
+        """Function to add a frame with a vertical layout, returns both."""
+        frame = QWidget()
+        layout.addWidget(frame)
+        frame_layout = QVBoxLayout(frame)
+        frame_layout.setContentsMargins(0, 0, 0, 0)
+        return frame, frame_layout
+
+    def add_message(self, layout, color=None):
+        """Function to add an empty label with a small font for messages."""
+        label = small_label(MESSAGE_FONT, color)
+        layout.addWidget(label)
+        return label
+
+    def add_entry(self, layout, text, variable, pattern=INTEGER):
+        """Function to add an entry with its name and a label for errors, returns the label."""
+        layout.addWidget(QLabel(text))
+        layout.addWidget(VariableEntry(variable, pattern))
+        return self.add_message(layout, "red")
+
+    def add_progress_bar(self, layout):
+        """Function to add a progress bar, see set_progress()."""
+        self.progbar = QProgressBar()
+        self.progbar.setRange(0, 100)
+        self.progbar.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.progbar.setFormat("%p %")
+        self.progbar.setValue(0)
+        layout.addWidget(self.progbar)
+
+    def set_progress(self, c_percent):
+        """Function to show the progress, c_percent is between 0 and 1."""
+        self.progbar.setValue(int(c_percent * 100))
+
+    def add_status_table(self, layout, rows, n_columns):
+        """Function to add a table with the steps in its first column, returns its labels."""
+        grid = QGridLayout()
+        layout.addLayout(grid)
+        labels = []
+        for j, texts in enumerate(rows):
+            labels.append([QLabel() for _ in range(n_columns)])
+            for i, label in enumerate(labels[j]):
+                grid.addWidget(label, j, i)
+            for label, text in zip(labels[j], texts):
+                label.setText(text)
+        return labels
+
     def popup_configuration(self):
         """Function to create popup for calibration settings button."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
-
-        self.popup.wm_title(self._("Settings calibration"))
-        tk.Label(self.popup, text=self._("Use intrinsics guess")).grid(row=0, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_intrinsics_guess).grid(
-            row=0, column=1, sticky=tk.E + tk.W + tk.N
-        )
-        tk.Label(self.popup, text=self._("Fix principal point")).grid(row=1, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_fix_point).grid(
-            row=1, column=1, sticky=tk.E + tk.W + tk.N
-        )
-        tk.Label(self.popup, text=self._("Fix aspect ratio")).grid(row=2, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_fix_ratio).grid(
-            row=2, column=1, sticky=tk.E + tk.W + tk.N
-        )
-        tk.Label(self.popup, text=self._("Set zero tangent distance (p1 = p2 = 0)")).grid(
-            row=3, column=0, sticky=tk.W
-        )
-        ttk.Checkbutton(self.popup, variable=self.p_zero_tangent_distance).grid(
-            row=3, column=1, sticky=tk.E + tk.W + tk.N
-        )
-
-        tk.Label(self.popup, text=self._("Fix distortion coefficients")).grid(
-            row=4, column=0, columnspan=2, sticky=tk.W
-        )
-        tk.Label(self.popup, text="  k1:").grid(row=5, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_fix_k1).grid(row=5, column=1, sticky=tk.W)
-        tk.Label(self.popup, text="  k2:").grid(row=6, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_fix_k2).grid(row=6, column=1, sticky=tk.W)
-        tk.Label(self.popup, text="  k3:").grid(row=7, column=0, sticky=tk.W)
-        ttk.Checkbutton(self.popup, variable=self.p_fix_k3).grid(row=7, column=1, sticky=tk.W)
-
-        tk.Button(self.popup, text=self._("Exit"), command=self.popup.destroy).grid(
-            row=10, column=0, columnspan=2, sticky=tk.E + tk.W + tk.N
-        )
-        self.center()
+        layout = self.create_popup(self._("Settings calibration"))
+        grid = QGridLayout()
+        layout.addLayout(grid)
+        rows = [
+            (self._("Use intrinsics guess"), self.p_intrinsics_guess),
+            (self._("Fix principal point"), self.p_fix_point),
+            (self._("Fix aspect ratio"), self.p_fix_ratio),
+            (self._("Set zero tangent distance (p1 = p2 = 0)"), self.p_zero_tangent_distance),
+            (self._("Fix distortion coefficients"), None),
+            ("  k1:", self.p_fix_k1),
+            ("  k2:", self.p_fix_k2),
+            ("  k3:", self.p_fix_k3),
+        ]
+        for i, (text, variable) in enumerate(rows):
+            grid.addWidget(QLabel(text), i, 0)
+            if variable is not None:
+                grid.addWidget(VariableCheckBox(variable), i, 1)
+        layout.addWidget(push_button(self._("Exit"), self.popup.close))
+        self.show_popup()
 
     def pattern_default(self, *args):
         """Function to set default pattern parameters when the pattern type is changed."""
-        self.popup.update()
         if (
             self._("Chessboard") in self.pattern_type.get()
             or self._("Chessboard SB") in self.pattern_type.get()
@@ -89,12 +182,9 @@ class Mixin:
 
     def target_popup(self):
         """Function to create popup showing the target of the active session."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
-        self.popup.wm_title(self._("Configured target"))
+        layout = self.create_popup(self._("Configured target"))
 
         size = round(TARGET_SIZE * self.scaling)
-        canvas = tk.Canvas(self.popup, bg="white")
         if self._("Images") in self.pattern_load.get():
             rows = [
                 (self._("Pattern type "), self.pattern_type.get()),
@@ -112,6 +202,7 @@ class Mixin:
             step = max(size // max(cells), 1)
             # the plot functions leave a border of two pixels
             width, height = [min(step * c, size) + 2 for c in cells]
+            canvas = PatternCanvas(width, height)
             self.plot_pattern(canvas, width, height)
         else:
             points = self.object_pattern.reshape(-1, 3)
@@ -120,35 +211,31 @@ class Mixin:
                 (self._("Image width "), self.image_width.get()),
                 (self._("Image height "), self.image_height.get()),
             ]
-            width = height = size
-            plot_points(canvas, points[:, :2], width, height)
+            canvas = PatternCanvas(size, size)
+            plot_points(canvas, points[:, :2], size, size)
         rows.append((self._("Stereo mode?"), self._("Yes") if self.m_stereo else self._("No")))
-        canvas.config(width=width, height=height)
 
+        grid = QGridLayout()
+        layout.addLayout(grid)
         for i, (name, value) in enumerate(rows):
-            tk.Label(self.popup, text=name).grid(row=i, column=0, sticky=tk.W)
-            tk.Label(self.popup, text=value).grid(row=i, column=1, sticky=tk.W)
-        canvas.grid(row=len(rows), column=0, columnspan=2, padx=10, pady=10)
-        tk.Button(self.popup, text=self._("Exit"), command=self.popup.destroy).grid(
-            row=len(rows) + 1, column=0, columnspan=2, sticky=tk.E + tk.W
-        )
-        self.center()
+            grid.addWidget(QLabel(name), i, 0)
+            grid.addWidget(QLabel(str(value)), i, 1)
+        layout.addWidget(canvas, 0, Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(push_button(self._("Exit"), self.popup.close))
+        self.show_popup()
 
     def check_errors_and_plot(self, *args):
         """Function for updating the drawing of the pattern when adding a new session.
 
         Also shows errors and warnings depending on the range of the parameters.
         """
-        # delete grid_line objects
-        if self.c_pattern:
-            self.c_pattern.delete("grid_line")
-            self.c_pattern.delete("grid_oval")
-        else:
+        if self.c_pattern is None or self.l_error is None:
             logging.error(self._("c_pattern does not exist"))
             return
+        self.c_pattern.clear()
 
         # Clear warnings
-        self.l_error.config(image="", text="", bg="#d9d9d9")
+        self.l_error.clear()
         if self._("Images") in self.pattern_load.get():
             # set continue flag in true
             b_continue = True
@@ -157,81 +244,65 @@ class Mixin:
             try:
                 self.p_width = self.pattern_width.get()
                 if self.p_width < 2:
-                    self.label_msg[0].configure(
-                        text=self._("width parameter must be greater than one")
-                    )
+                    self.label_msg[0].setText(self._("width parameter must be greater than one"))
                     b_continue = False
                 else:
-                    self.label_msg[0].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[0].configure(text=self._("width parameter can not be empty"))
+                    self.label_msg[0].setText("")
+            except ValueError:
+                self.label_msg[0].setText(self._("width parameter can not be empty"))
                 b_continue = False
             # check range of pattern height, update the continue flag and show
             # error if applies
             try:
                 self.p_height = self.pattern_height.get()
                 if self.p_height < 2:
-                    self.label_msg[1].configure(
-                        text=self._("height parameter must be greater than one")
-                    )
+                    self.label_msg[1].setText(self._("height parameter must be greater than one"))
                     b_continue = False
                 else:
-                    self.label_msg[1].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[1].configure(text=self._("height parameter can not be empty"))
+                    self.label_msg[1].setText("")
+            except ValueError:
+                self.label_msg[1].setText(self._("height parameter can not be empty"))
                 b_continue = False
             # check range of pattern length and show error if applies
             try:
                 self.f_distance = self.feature_distance.get()
                 if self.f_distance == 0:
-                    self.label_msg[2].configure(
-                        text=self._("length parameter must be greater than zero")
-                    )
+                    self.label_msg[2].setText(self._("length parameter must be greater than zero"))
                 else:
-                    self.label_msg[2].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[2].configure(text=self._("length parameter can not be empty"))
+                    self.label_msg[2].setText("")
+            except ValueError:
+                self.label_msg[2].setText(self._("length parameter can not be empty"))
 
             if b_continue:
-                self.plot_pattern(
-                    self.c_pattern, self.c_pattern.winfo_width(), self.c_pattern.winfo_height()
-                )
+                self.plot_pattern(self.c_pattern, self.c_pattern.width(), self.c_pattern.height())
 
                 # check if width and height parameters are an odd-even pair
                 # and show warnings if applies
                 if (self.p_width + self.p_height) % 2 == 0:
-                    self.l_error.config(
-                        image="::tk::icons::warning",
-                        text=(
-                            self._("width and height parameters\n")
-                            + self._("should be an odd-even pair")
-                        ),
-                        bg="#ffcc0f",
-                        fg="black",
+                    self.l_error.show_warning(
+                        self._("width and height parameters\n")
+                        + self._("should be an odd-even pair"),
+                        "background: #fff0b3; color: black;",
                     )
 
         else:
             # check the image size and show error if applies
             try:
                 if self.image_width.get() == 0:
-                    self.label_msg[3].configure(
-                        text=self._("width parameter must be greater than zero")
-                    )
+                    self.label_msg[3].setText(self._("width parameter must be greater than zero"))
                 else:
-                    self.label_msg[3].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[3].configure(text=self._("width parameter can not be empty"))
+                    self.label_msg[3].setText("")
+            except ValueError:
+                self.label_msg[3].setText(self._("width parameter can not be empty"))
             # check range of pattern height, update the continue flag and show
             # error if applies
             try:
                 if self.image_height.get() == 0:
-                    self.label_msg[4].configure(
-                        text=self._("height parameter must be greater than zero")
-                    )
+                    self.label_msg[4].setText(self._("height parameter must be greater than zero"))
                 else:
-                    self.label_msg[4].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[4].configure(text=self._("height parameter can not be empty"))
+                    self.label_msg[4].setText("")
+            except ValueError:
+                self.label_msg[4].setText(self._("height parameter can not be empty"))
 
             # load 3D points to object_pattern
             if self.load_files[0]:
@@ -241,214 +312,73 @@ class Mixin:
 
     def add_session_popup(self):
         """Function to create popup for add session button."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.grid_columnconfigure(0, weight=1)
-        self.popup.grid_rowconfigure(0, weight=1)
-        self.popup.withdraw()
-
-        self.popup.wm_title(self._("Add Session"))
-
+        layout = self.create_popup(self._("Add Session"))
         self.pattern_load.set(self._("Images"))
 
-        # struct popup add session popup #
-        # ---------------------------------
-        # | Select file type to load      |
-        # ---------------------------------
-        # | Option Menu file type  |*|    |
-        # ---------------------------------
-        # |    Frame add image files      |
-        # ---------------------------------
-        # |    Frame add text files       |
-        # ---------------------------------
-        # | Stereo mode? | checkbox [+]   |
-        # ---------------------------------
-        # |    !  Label warning           |
-        # ---------------------------------
-        # ||   Start   || ||   Exit      ||
-        # ---------------------------------
-        self.m_frm = []
-        for i in range(4):
-            self.m_frm.append(tk.Frame(self.popup))
-            self.m_frm[-1].grid(row=i, column=0, columnspan=1 + i % 2)
+        # selection of the file type, always visible
+        frm_type, frm_layout = self.add_frame(layout)
+        frm_layout.addWidget(QLabel(self._("Select file type to load")))
+        file_type = VariableComboBox(self.pattern_load, [self._("Images"), self._("Text")])
+        file_type.textActivated.connect(self.modify_add_session_popup)
+        frm_layout.addWidget(file_type)
 
-        vcmd_int = (
-            self.popup.register(validate),
-            "%d",
-            "%i",
-            "%P",
-            "%s",
-            "%S",
-            "%v",
-            "%V",
-            "%W",
-            "0123456789",
+        # parameters on the left and preview of the pattern on the right, only for images
+        self.frm_images = QWidget()
+        layout.addWidget(self.frm_images)
+        columns = QHBoxLayout(self.frm_images)
+        columns.setContentsMargins(0, 0, 0, 0)
+        parameters = QVBoxLayout()
+        columns.addLayout(parameters)
+        parameters.addWidget(QLabel(self._("Pattern type ")))
+        parameters.addWidget(
+            VariableComboBox(
+                self.pattern_type,
+                [
+                    self._("Chessboard"),
+                    self._("Chessboard SB"),
+                    self._("Asymmetric Grid"),
+                    self._("Symmetric Grid"),
+                ],
+            )
         )
-        vcmd_float = (
-            self.popup.register(validate),
-            "%d",
-            "%i",
-            "%P",
-            "%s",
-            "%S",
-            "%v",
-            "%V",
-            "%W",
-            "0123456789.",
+        self.btn_detect = push_button(self._("Detect from images"), self.detect_pattern)
+        parameters.addWidget(self.btn_detect)
+        self.label_detect = self.add_message(parameters)
+        self.label_msg[0] = self.add_entry(parameters, self._("Pattern width "), self.pattern_width)
+        self.label_msg[1] = self.add_entry(
+            parameters, self._("Pattern height "), self.pattern_height
         )
-
-        tk.Label(self.m_frm[0], text=self._("Select file type to load")).grid(
-            row=0, column=0, sticky=tk.W + tk.E
+        self.label_msg[2] = self.add_entry(
+            parameters, self._("Feature distance (mm) "), self.feature_distance, FLOAT
         )
-        tk.OptionMenu(
-            self.m_frm[0],
-            self.pattern_load,
-            self._("Images"),
-            self._("Text"),
-            command=self.modify_add_session_popup,
-        ).grid(row=1, column=0, sticky=tk.W + tk.E)
+        size = round(PREVIEW_SIZE * self.scaling)
+        self.c_pattern = PatternCanvas(size, size)
+        columns.addWidget(self.c_pattern)
 
-        tk.Label(self.m_frm[3], text=self._("Stereo mode?")).grid(row=0, column=0)
-        ttk.Checkbutton(self.m_frm[3], variable=self.mode_stereo).grid(row=0, column=1)
+        # only for text files
+        self.frm_text, frm_layout = self.add_frame(layout)
+        self.label_msg[3] = self.add_entry(frm_layout, self._("Image width "), self.image_width)
+        self.label_msg[4] = self.add_entry(frm_layout, self._("Image height "), self.image_height)
+        frm_layout.addWidget(push_button(self._("3D points of pattern (mm)"), self.load_3D_points))
+        self.l_load_files[0] = self.add_message(frm_layout)
+        self.frm_text.hide()
 
-        self.l_error = tk.Label(self.m_frm[3], compound=tk.LEFT)
-        self.l_error.grid(row=1, column=0, columnspan=2)
-        tk.Button(self.m_frm[3], text=self._("Start"), command=self.add_session).grid(
-            row=2, column=0
-        )
-        tk.Button(self.m_frm[3], text=self._("Cancel"), command=self.popup.destroy).grid(
-            row=2, column=1
-        )
-
-        # struct Frame add session images (m_frm[1]) #
-        # -------------------------------------------------------------
-        # | Pattern type                  |                           |
-        # ---------------------------------                           |
-        # | Option Menu pattern type  |*| |                           |
-        # ---------------------------------                           |
-        # ||     Detect from images      ||                           |
-        # ---------------------------------                           |
-        # | Label result of detection     |                           |
-        # ---------------------------------                           |
-        # | Pattern width                 |                           |
-        # ---------------------------------                           |
-        # | *Text width*                  |                           |
-        # ---------------------------------                           |
-        # | Label error width             |                           |
-        # ---------------------------------      canvas pattern       |
-        # | Pattern height                |                           |
-        # ---------------------------------                           |
-        # | *Text height*                 |                           |
-        # ---------------------------------                           |
-        # | Label error height            |                           |
-        # ---------------------------------                           |
-        # | Feature distance (mm)         |                           |
-        # ---------------------------------                           |
-        # | Label error distance          |                           |
-        # ---------------------------------                           |
-        # | *Text distance*               |                           |
-        # -------------------------------------------------------------
-
-        tk.Label(self.m_frm[1], text=self._("Pattern type ")).grid(row=0, column=0, sticky=tk.W)
-        tk.OptionMenu(
-            self.m_frm[1],
-            self.pattern_type,
-            self._("Chessboard"),
-            self._("Chessboard SB"),
-            self._("Asymmetric Grid"),
-            self._("Symmetric Grid"),
-        ).grid(row=1, column=0, sticky=tk.W + tk.E)
-        self.btn_detect = tk.Button(
-            self.m_frm[1], text=self._("Detect from images"), command=self.detect_pattern
-        )
-        self.btn_detect.grid(row=2, column=0, sticky=tk.W + tk.E)
-        self.label_detect = tk.Label(self.m_frm[1], font="TkDefaultFont 6")
-        self.label_detect.grid(row=3, column=0, sticky=tk.W)
-        self.labelP = tk.Label(self.m_frm[1], text=self._("Pattern width ")).grid(
-            row=4, column=0, sticky=tk.W
-        )
-        tk.Entry(
-            self.m_frm[1], textvariable=self.pattern_width, validate="key", validatecommand=vcmd_int
-        ).grid(row=5, column=0, sticky=tk.W + tk.E)
-
-        self.label_msg[0] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[0].grid(row=6, column=0, sticky=tk.W)
-
-        tk.Label(self.m_frm[1], text=self._("Pattern height ")).grid(row=7, column=0, sticky=tk.W)
-        tk.Entry(
-            self.m_frm[1],
-            textvariable=self.pattern_height,
-            validate="key",
-            validatecommand=vcmd_int,
-        ).grid(row=8, column=0, sticky=tk.W + tk.E)
-
-        self.label_msg[1] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[1].grid(row=9, column=0, sticky=tk.W)
-
-        tk.Label(self.m_frm[1], text=self._("Feature distance (mm) ")).grid(
-            row=10, column=0, sticky=tk.W
-        )
-        tk.Entry(
-            self.m_frm[1],
-            textvariable=self.feature_distance,
-            validate="key",
-            validatecommand=vcmd_float,
-        ).grid(row=11, column=0, sticky=tk.W + tk.E)
-
-        # struct Frame add session text (m_frm[2]) #
-        # ---------------------------------
-        # | Image width                   |
-        # ---------------------------------
-        # | *Text width*                  |
-        # ---------------------------------
-        # | Label error width             |
-        # ---------------------------------
-        # | Image height                  |
-        # ---------------------------------
-        # | *Text height*                 |
-        # ---------------------------------
-        # | Label error height            |
-        # ---------------------------------
-        # ||  3D points of pattern (mm)  ||
-        # ---------------------------------
-        # | Label error 3D points         |
-        # ---------------------------------
-
-        self.m_frm[2].grid_forget()
-        self.label_msg[2] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[2].grid(row=12, column=0, sticky=tk.W)
-
-        self.c_pattern = tk.Canvas(
-            self.m_frm[1],
-            height=round(100 * self.scaling),
-            width=round(100 * self.scaling),
-            bg="white",
-        )
-        self.c_pattern.grid(row=0, column=1, rowspan=13)
-        tk.Label(self.m_frm[1], width=15).grid(row=1, column=1, sticky=tk.W)
-        # self.c_pattern.bind('<Configure>', self.check_errors_and_plot)
-
-        tk.Label(self.m_frm[2], text=self._("Image width ")).grid(row=0, column=0, sticky=tk.W)
-        tk.Entry(
-            self.m_frm[2], textvariable=self.image_width, validate="key", validatecommand=vcmd_int
-        ).grid(row=1, column=0, sticky=tk.W + tk.E)
-        self.label_msg[3] = tk.Label(self.m_frm[2], font="TkDefaultFont 6", fg="red")
-        self.label_msg[3].grid(row=2, column=0, sticky=tk.W)
-
-        tk.Label(self.m_frm[2], text=self._("Image height ")).grid(row=3, column=0, sticky=tk.W)
-        tk.Entry(
-            self.m_frm[2], textvariable=self.image_height, validate="key", validatecommand=vcmd_int
-        ).grid(row=4, column=0, sticky=tk.W + tk.E)
-        self.label_msg[4] = tk.Label(self.m_frm[2], font="TkDefaultFont 6", fg="red")
-        self.label_msg[4].grid(row=5, column=0, sticky=tk.W)
-
-        tk.Button(
-            self.m_frm[2], text=self._("3D points of pattern (mm)"), command=self.load_3D_points
-        ).grid(row=6, column=0)
-        self.l_load_files[0] = tk.Label(self.m_frm[2], font="TkDefaultFont 6")
-        self.l_load_files[0].grid(row=7, column=0)
+        # always visible
+        frm_start, frm_layout = self.add_frame(layout)
+        row = QHBoxLayout()
+        frm_layout.addLayout(row)
+        row.addWidget(QLabel(self._("Stereo mode?")))
+        row.addWidget(VariableCheckBox(self.mode_stereo))
+        row.addStretch(1)
+        self.l_error = IconLabel()
+        frm_layout.addWidget(self.l_error)
+        row = QHBoxLayout()
+        frm_layout.addLayout(row)
+        row.addWidget(push_button(self._("Start"), self.add_session))
+        row.addWidget(push_button(self._("Cancel"), self.popup.close))
 
         self.add_hint(
-            self.m_frm[0],
+            frm_type,
             self._(
                 "The toolbox is capable of chessboard, asymetric and symmetric circle "
                 "targets (choose images). If the \nused target is none of them, please "
@@ -456,16 +386,16 @@ class Mixin:
             ),
         )
         self.add_hint(
-            self.m_frm[1],
+            self.frm_images,
             self._(
                 "The parameters of the target must be entered: The number of features "
                 "in the width and height, as well \nas their real world distance. "
                 "Examples for the parameterization are given in the documentation."
             ),
         )
-        self.add_hint(self.m_frm[2], self._("The width and height of the images must be entered."))
+        self.add_hint(self.frm_text, self._("The width and height of the images must be entered."))
         self.add_hint(
-            self.m_frm[3],
+            frm_start,
             self._("Setting whether stereo mode should be used. Starting a new session."),
         )
 
@@ -473,26 +403,24 @@ class Mixin:
         self.mode_stereo.set(False)
         self.pattern_type.set(self._("Chessboard"))
 
-        self.center()
+        self.show_popup()
 
     def modify_add_session_popup(self, *args):
         """Function to modify add_session popup by changing pattern load selection box."""
-        self.l_load_files[0].config(text="")
+        self.l_load_files[0].setText("")
         self.load_files[0] = None
-        if self._("Text") in self.pattern_load.get():
+        text = self._("Text") in self.pattern_load.get()
+        if text:
             self.image_width.set(240)
             self.image_height.set(320)
-            self.m_frm[2].grid(row=2, column=0)
-            self.m_frm[1].grid_forget()
-        else:
-            self.m_frm[1].grid(row=1, column=0)
-            self.m_frm[2].grid_forget()
-        self.check_errors_and_plot(None)
+        self.frm_images.setVisible(not text)
+        self.frm_text.setVisible(text)
+        self.check_errors_and_plot()
 
     def modify_play_popup(self, *args):
         """Function to delete the results when another calibration method is selected."""
-        self.btn_export.config(state="disabled")  # disable export parameters button
-        self.btn_export2.config(state="disabled")  # disable export parameters button
+        self.btn_export.setEnabled(False)  # disable export parameters button
+        self.btn_export2.setEnabled(False)  # disable export parameters button
         # reset all values
         self.reset_camera_parameters()
         self.reset_error()
@@ -500,328 +428,155 @@ class Mixin:
         self.loadBarError([0, 1])
         self.reset_play_popup()
 
+    def reset_status(self):
+        """Function to reset the state and time of all steps for clustering."""
+        for labels in self.label_status[1:]:
+            for label in labels[1:]:
+                label.setText("")
+
     def reset_play_popup(self):
         """Function to adjust the popup according to the selected calibration method."""
         self.load_files = [None, None, None]
-        for j in range(3):
-            self.l_load_files[j].config(text="", fg="black")
+        for label in self.l_load_files:
+            set_text(label, "")
 
-        # reset values status for clustering
-        self.label_status[1][1].config(text="")
-        self.label_status[1][2].config(text="")
-        self.label_status[2][1].config(text="")
-        self.label_status[2][2].config(text="")
-        self.label_status[3][1].config(text="")
-        self.label_status[3][2].config(text="")
-        self.label_status[4][1].config(text="")
-        self.label_status[4][2].config(text="")
-        self.label_status[5][2].config(text="")
-
+        self.reset_status()
         # reset values status for loading
-        # update status check
-        self.label_status_l[1][1].config(text="")
-        self.label_status_l[2][1].config(text="")
-        self.label_status_l[3][0].config(text=self._("3. Loading Extrinsics"))
-        self.label_status_l[3][1].config(text="")
-        self.label_status_l[4][1].config(text="")
+        for labels in self.label_status_l[1:]:
+            labels[1].setText("")
+        self.label_status_l[3][0].setText(self._("3. Loading Extrinsics"))
 
-        if self._("Clustering") in self.how_to_calibrate.get():
-            # reset progress bar
-            self.progbar["value"] = 0
-            self.lb_time.config(text="")
-            self.style_pg.configure("text.Horizontal.TProgressbar", text="{:g} %".format(0))
-            # set GUI for clustering
-            self.m_frm[1].grid(row=3, column=0, sticky=tk.N + tk.S)
-            self.m_frm[0].grid_forget()
-        elif self._("Load") in self.how_to_calibrate.get():
-            # set GUI for Loading File
-            self.m_frm[0].grid(row=2, column=0, sticky=tk.N + tk.S)
-            self.m_frm[1].grid_forget()
+        clustering = self._("Clustering") in self.how_to_calibrate.get()
+        if clustering:
+            self.set_progress(0)
+            self.lb_time.setText("")
+        self.frm_clustering.setVisible(clustering)
+        self.frm_load.setVisible(not clustering)
 
     def popupmsg(self):
         """Function to show popup with information about the importing images process."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
+        layout = self.create_popup(self._("Information imported images"))
+        l_msg = QLabel()
+        l_msg.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        layout.addWidget(l_msg)
+        self.add_progress_bar(layout)
 
-        self.popup.wm_title(self._("Information imported images"))
-        l_msg = tk.Label(self.popup)
-        l_msg.grid(row=0, column=0, columnspan=3, sticky=tk.E + tk.W)
-
-        # set initial text progressbar
-        self.style_pg.configure("text.Horizontal.TProgressbar", text="0 %")
-        self.progbar = ttk.Progressbar(
-            self.popup, length=round(100 * self.scaling), style="text.Horizontal.TProgressbar"
-        )
-        self.progbar.config(maximum=10, mode="determinate")
-        self.progbar.grid(row=1, column=0, columnspan=3, sticky=tk.E + tk.W)
-
-        # text and its scrollbar for additional details
-        frm = tk.Frame(self.popup)
-        sb = tk.Scrollbar(frm, orient="vertical")
-        sb.pack(side=tk.RIGHT, fill=tk.Y)
-        text_detail = tk.Text(frm, yscrollcommand=sb.set)
-        text_detail.pack(expand=True, fill=tk.Y)
-        sb.config(command=text_detail.yview)
+        # text for additional details
+        text_detail = QPlainTextEdit()
+        text_detail.setReadOnly(True)
+        text_detail.setFixedSize(*[round(s * self.scaling) for s in DETAILS_SIZE])
+        text_detail.hide()
+        layout.addWidget(text_detail)
 
         # button for getting more or less details
-        b_details = tk.Button(self.popup, text=self._("\u2b07 more details"))
-        b_details.configure(command=lambda: self.show_details(b_details, frm))
-        b_details.grid(row=3, column=0, sticky=tk.E + tk.W)
-        b_cancel = tk.Button(self.popup, text=self._("Cancel"))
-        b_cancel.configure(command=lambda: self.cancel_importing(b_cancel))
-        b_cancel.grid(row=3, column=1, columnspan=2, sticky=tk.E + tk.W)
-        self.center()
+        b_details = push_button(
+            self._("\u2b07 more details"), lambda: self.show_details(b_details, text_detail)
+        )
+        b_cancel = push_button(self._("Cancel"), lambda: self.cancel_importing(b_cancel))
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        row.addWidget(b_details)
+        row.addWidget(b_cancel)
+        self.show_popup()
         return l_msg, text_detail, b_cancel
 
     def cancel_importing(self, button):
         """Function to cancel the importing images process and when finished, close the popup."""
-        if button.cget("text") == self._("Cancel"):
+        if button.text() == self._("Cancel"):
             self.continue_importing = False
-            button.configure(text=self._("Exit"))
+            button.setText(self._("Exit"))
         else:
-            self.popup.destroy()
+            self.popup.close()
 
-    def show_details(self, button, frm):
+    def show_details(self, button, text_detail):
         """Function to show more or less details about the images not imported."""
-        if "\u2b07" in button.cget("text"):
-            frm.grid(row=2, column=0)
-            button.configure(text=self._("\u2b06 less details"))
+        if "\u2b07" in button.text():
+            text_detail.show()
+            button.setText(self._("\u2b06 less details"))
         else:
-            frm.grid_forget()
-            button.configure(text=self._("\u2b07 more details"))
-        self.center()
+            text_detail.hide()
+            button.setText(self._("\u2b07 more details"))
 
     def play_popup(self):
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
+        """Function to create popup for the calibration."""
+        layout = self.create_popup(self._("Camera Calibration"))
 
-        self.popup.wm_title(self._("Camera Calibration"))
-        self.f_frm = tk.Frame(self.popup)
-        self.f_frm.grid(row=0, column=0)
-
-        tk.Label(self.f_frm, text=self._("How to get camera parameters?")).grid(
-            row=0, column=0, sticky=tk.E + tk.W + tk.N
+        frm_method, frm_layout = self.add_frame(layout)
+        frm_layout.addWidget(QLabel(self._("How to get camera parameters?")))
+        method = VariableComboBox(
+            self.how_to_calibrate, [self._("Clustering calculation"), self._("Load from file")]
         )
-        tk.OptionMenu(
-            self.f_frm,
-            self.how_to_calibrate,
-            self._("Clustering calculation"),
-            self._("Load from file"),
-            command=self.modify_play_popup,
-        ).grid(row=1, column=0, sticky=tk.E + tk.W + tk.N)
+        method.textActivated.connect(self.modify_play_popup)
+        frm_layout.addWidget(method)
 
-        vcmd_int = (
-            self.popup.register(validate),
-            "%d",
-            "%i",
-            "%P",
-            "%s",
-            "%S",
-            "%v",
-            "%V",
-            "%W",
-            "0123456789",
-        )
-
-        self.m_frm = []
-        for i in range(3):
-            self.m_frm.append(tk.Frame(self.popup))
-            self.m_frm[-1].grid(row=2 + i, column=0)
-        self.m_frm[0].grid_forget()
-
-        # struct popup load from file (m_frm[0]) #
-        # ------------------------------
-        # How to get camera parameters |
-        # ------------------------------
-        # | Load from file         |*| |
-        # ------------------------------
-        # || Intrinsics 1 camera      ||
-        # ------------------------------
-        # || Intrinsics 2 camera      ||
-        # ------------------------------
-        # || Extrinsics               ||
-        # ------------------------------
-        # |  (label_status_l)          |
-        # ------------------------------
-        # || Calibrate || ||Exit      ||
-        # ------------------------------
-
-        tk.Button(
-            self.m_frm[0],
-            text=self._("Intrinsics 1 camera"),
-            command=lambda: self.assign_filename(0),
-        ).grid(row=1, column=0, sticky=tk.E + tk.W + tk.N)
-
+        # load the parameters from files
+        self.frm_load, frm_layout = self.add_frame(layout)
+        texts = [self._("Intrinsics 1 camera")]
         if self.m_stereo:
-            tk.Button(
-                self.m_frm[0],
-                text=self._("Intrinsics 2 camera"),
-                command=lambda: self.assign_filename(1),
-            ).grid(row=3, column=0, sticky=tk.E + tk.W + tk.N)
-            tk.Button(
-                self.m_frm[0], text=self._("Extrinsics"), command=lambda: self.assign_filename(2)
-            ).grid(row=5, column=0, sticky=tk.E + tk.W + tk.N)
-
-        self.l_load_files[0] = tk.Label(self.m_frm[0], font="TkDefaultFont 6")
-        self.l_load_files[0].grid(row=2, column=0, sticky=tk.E + tk.W + tk.N)
-        self.l_load_files[1] = tk.Label(self.m_frm[0], font="TkDefaultFont 6")
-        self.l_load_files[1].grid(row=4, column=0, sticky=tk.E + tk.W + tk.N)
-        self.l_load_files[2] = tk.Label(self.m_frm[0], font="TkDefaultFont 6")
-        self.l_load_files[2].grid(row=6, column=0, sticky=tk.E + tk.W + tk.N)
-
-        aux_frame = tk.Frame(self.m_frm[0])
-        aux_frame.grid(row=7, column=0, sticky=tk.W + tk.E + tk.N + tk.S)
-
-        # struct for label_status_l #
-        # ---------------------------------------------
-        # | Steps                             | State |
-        # ---------------------------------------------
-        # | 1. Loading Intrinsics 1           |       |
-        # ---------------------------------------------
-        # | 2. Loading Intrinsics 2           |       |
-        # ---------------------------------------------
-        # | 3. Loading/Calculating Extrinsics |       |
-        # ---------------------------------------------
-        # | 2/4. Calculating Error            |       |
-        # ---------------------------------------------
-        self.label_status_l = []
-        for j in range(5):
-            self.label_status_l.append([])
-            for i in range(2):
-                label = tk.Label(aux_frame)
-                label.grid(row=j, column=i, sticky=tk.W)
-                self.label_status_l[j].append(label)
-
-        self.label_status_l[0][0].config(text=self._("Steps"))
-        self.label_status_l[0][1].config(text=self._("State"))
-
-        if self.n_cameras == 1:
-            # forget grid for labels of errors for stereo mode
-            self.l_load_files[1].grid_forget()
-            self.l_load_files[2].grid_forget()
-            # forget grid of labels for stereo mode
-            self.label_status_l[1][0].config(text=self._("1. Loading Intrinsics 1"))
-            self.label_status_l[2][0].grid_forget()
-            self.label_status_l[3][0].grid_forget()
-            self.label_status_l[4][0].config(text=self._("2. Calculating Error"))
-            self.label_status_l[4][0].grid(row=2, column=0)
-        else:
-            self.label_status_l[1][0].config(text=self._("1. Loading Intrinsics 1"))
-            self.label_status_l[2][0].config(text=self._("2. Loading Intrinsics 2"))
-            self.label_status_l[3][0].config(text=self._("3. Loading Extrinsics"))
-            self.label_status_l[4][0].config(text=self._("4. Calculating Error"))
-
-        # struct popup load from file (m_frm[1]) #
-        # ------------------------------------
-        # How to get camera parameters       |
-        # ------------------------------------
-        # | Clustering calculation       |*| |
-        # ------------------------------------
-        # | Number of groups (k)             |
-        # ------------------------------------
-        # |              (c_k)               |
-        # ------------------------------------
-        # | Number of elements per group (r) |
-        # ------------------------------------
-        # |              (c_r)               |
-        # ------------------------------------
-        # |         >>>>(progbar)>>>>        |
-        # ------------------------------------
-        # |            (lb_time)             |
-        # ------------------------------------
-        # |          (label_status)          |
-        # ------------------------------------
-        # || Calibrate ||       ||Exit      ||
-        # ------------------------------------
-
-        tk.Label(self.m_frm[1], text=self._("Number of images (n) ")).grid(
-            row=1, column=0, sticky=tk.W
+            texts += [self._("Intrinsics 2 camera"), self._("Extrinsics")]
+        for j in range(3):
+            if j < len(texts):
+                button = push_button(texts[j], lambda j=j: self.assign_filename(j))
+                frm_layout.addWidget(button)
+            self.l_load_files[j] = self.add_message(frm_layout)
+            self.l_load_files[j].setVisible(j < len(texts))
+        stereo = self.n_cameras == 2
+        self.label_status_l = self.add_status_table(
+            frm_layout,
+            [
+                (self._("Steps"), self._("State")),
+                (self._("1. Loading Intrinsics 1"),),
+                (self._("2. Loading Intrinsics 2"),),
+                (self._("3. Loading Extrinsics"),),
+                (self._("4. Calculating Error") if stereo else self._("2. Calculating Error"),),
+            ],
+            2,
         )
-        tk.Label(self.m_frm[1], text=str(self.n_total.get())).grid(
-            row=2, column=0, sticky=tk.E + tk.W
-        )
+        if not stereo:
+            for label in self.label_status_l[2] + self.label_status_l[3]:
+                label.hide()
 
+        # calibrate with groups of images
+        self.frm_clustering, frm_layout = self.add_frame(layout)
+        frm_layout.addWidget(QLabel(self._("Number of images (n) ")))
+        frm_layout.addWidget(QLabel(str(self.n_total.get())), 0, Qt.AlignmentFlag.AlignHCenter)
         self.c_r.set(self.n_total.get())
         self.c_k.set(1)
-
-        tk.Label(self.m_frm[1], text=self._("Number of groups (k) ")).grid(
-            row=3, column=0, sticky=tk.W
+        self.label_msg[0] = self.add_entry(frm_layout, self._("Number of groups (k) "), self.c_k)
+        self.label_msg[1] = self.add_entry(
+            frm_layout, self._("Number of elements per group (r) "), self.c_r
         )
-        tk.Entry(
-            self.m_frm[1], textvariable=self.c_k, validate="key", validatecommand=vcmd_int
-        ).grid(row=4, column=0, sticky=tk.E + tk.W + tk.N)
-        self.label_msg[0] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[0].grid(row=5, column=0, sticky=tk.W)
-
-        tk.Label(self.m_frm[1], text=self._("Number of elements per group (r) ")).grid(
-            row=6, column=0, sticky=tk.W
-        )
-        tk.Entry(
-            self.m_frm[1], textvariable=self.c_r, validate="key", validatecommand=vcmd_int
-        ).grid(row=7, column=0, sticky=tk.E + tk.W + tk.N)
-        self.label_msg[1] = tk.Label(self.m_frm[1], font="TkDefaultFont 6", fg="red")
-        self.label_msg[1].grid(row=8, column=0, sticky=tk.W)
-
-        # set initial text progressbar
-        self.style_pg.configure("text.Horizontal.TProgressbar", text="0 %")
-        self.progbar = ttk.Progressbar(
-            self.m_frm[1], length=round(100 * self.scaling), style="text.Horizontal.TProgressbar"
-        )
-        self.progbar.config(maximum=10, mode="determinate")
-        self.progbar.grid(row=9, column=0, sticky=tk.E + tk.W)
-
-        self.lb_time = tk.Label(self.m_frm[1], font="TkDefaultFont 6")
-        self.lb_time.grid(row=10, column=0, sticky=tk.W + tk.E)
-
-        aux_frame = tk.Frame(self.m_frm[1])
-        aux_frame.grid(row=11, column=0, sticky=tk.W + tk.E + tk.N + tk.S)
-
-        # struct for label_status #
-        # -------------------------------------------------
-        # | Steps                      | State | Time (s) |
-        # -------------------------------------------------
-        # | 1. Clustering              |       |          |
-        # -------------------------------------------------
-        # | 2. Averaging               |       |          |
-        # -------------------------------------------------
-        # | 3. Calculating Projections |       |          |
-        # -------------------------------------------------
-        # | 4. Calculating Error       |       |          |
-        # -------------------------------------------------
-        # | TOTAL                      |       |          |
-        # -------------------------------------------------
-        self.label_status = []
-        for j in range(6):
-            self.label_status.append([])
-            for i in range(3):
-                label = tk.Label(aux_frame)
-                label.grid(row=j, column=i, sticky=tk.W)
-                self.label_status[j].append(label)
-
-        self.label_status[0][0].config(text=self._("Steps"))
-        self.label_status[0][1].config(text=self._("State"))
-        self.label_status[0][2].config(text=self._("Time (s)"))
-        self.label_status[1][0].config(text=self._("1. Clustering"))
-        self.label_status[2][0].config(text=self._("2. Averaging"))
-        self.label_status[3][0].config(text=self._("3. Calculating Projections"))
-        self.label_status[4][0].config(text=self._("4. Calculating Error"))
-        self.label_status[5][0].config(text=self._("TOTAL"))
-
-        # added reference to disable button while play
-        calib_button = tk.Button(self.m_frm[2], text=self._("Calibrate"))
-        calib_button.config(command=lambda: self.play(calib_button))
-        calib_button.grid(row=0, column=0, sticky=tk.E + tk.W + tk.N)
-        tk.Button(self.m_frm[2], text=self._("Exit"), command=self.popup.destroy).grid(
-            row=0, column=1, sticky=tk.E + tk.W + tk.N
+        self.add_progress_bar(frm_layout)
+        self.lb_time = self.add_message(frm_layout)
+        self.label_status = self.add_status_table(
+            frm_layout,
+            [
+                (self._("Steps"), self._("State"), self._("Time (s)")),
+                (self._("1. Clustering"),),
+                (self._("2. Averaging"),),
+                (self._("3. Calculating Projections"),),
+                (self._("4. Calculating Error"),),
+                (self._("TOTAL"),),
+            ],
+            3,
         )
 
-        self.add_hint(self.f_frm, self._("Choose between ."))
+        frm_buttons = QWidget()
+        layout.addWidget(frm_buttons)
+        row = QHBoxLayout(frm_buttons)
+        row.setContentsMargins(0, 0, 0, 0)
+        # disabled during the calibration
+        self.btn_calibrate = push_button(self._("Calibrate"), self.play)
+        row.addWidget(self.btn_calibrate)
+        row.addWidget(push_button(self._("Exit"), self.popup.close))
+
+        self.add_hint(frm_method, self._("Choose between ."))
         self.add_hint(
-            self.m_frm[0],
+            self.frm_load,
             self._("The textfiles with the saved intrinsic parameters are to be loaded."),
         )
         self.add_hint(
-            self.m_frm[1],
+            self.frm_clustering,
             self._(
                 "The parameters for the number of calibrations and the number of "
                 "images per calibration must be set here. For \na simple calibration, "
@@ -829,58 +584,39 @@ class Mixin:
                 "calibration, at \nleast r = 10 images should be selected usually."
             ),
         )
-        self.add_hint(self.m_frm[2], self._("Start of the calibration."))
+        self.add_hint(frm_buttons, self._("Start of the calibration."))
 
         # keep the results, the popup can be closed without a calibration
         self.reset_play_popup()
-        self.center()
+        self.show_popup()
 
     def popup_importing_fails(self, message):
         """Function to create error popup when selecting invalid images folders."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
-
-        self.popup.wm_title(self._("Importing error"))
-        l_error = tk.Label(self.popup, compound=tk.LEFT, image="::tk::icons::error", text=message)
-        l_error.grid(row=0, column=0, sticky=tk.W + tk.E)
-        tk.Button(self.popup, text=self._("Okay"), command=self.popup.destroy).grid(
-            row=1, column=0, sticky=tk.W + tk.E
-        )
-        self.center()
+        layout = self.create_popup(self._("Importing error"))
+        label = IconLabel()
+        label.show_error(message)
+        layout.addWidget(label)
+        layout.addWidget(push_button(self._("Okay"), self.popup.close))
+        self.show_popup()
 
     def popupmsg_deleting(self):
         """Function to create popup for deleting confirmation."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
-
-        self.popup.wm_title(self._("Delete session"))
-        tk.Label(self.popup, text=self._("\nAre you sure you want to delete the session?\n")).grid(
-            row=0, column=0, columnspan=2, sticky=tk.W + tk.E
-        )
-        tk.Button(self.popup, text=self._("Yes"), command=self.del_all).grid(
-            row=1, column=0, sticky=tk.W + tk.E
-        )
-        tk.Button(self.popup, text=self._("Cancel"), command=self.popup.destroy).grid(
-            row=1, column=1, sticky=tk.W + tk.E
-        )
-
-        self.center()
+        layout = self.create_popup(self._("Delete session"))
+        layout.addWidget(QLabel(self._("\nAre you sure you want to delete the session?\n")))
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        row.addWidget(push_button(self._("Yes"), self.del_all))
+        row.addWidget(push_button(self._("Cancel"), self.popup.close))
+        self.show_popup()
 
     def popupmsg_changes(self):
         """Function to create popup for changes confirmation."""
-        self.popup = tk.Toplevel(self.master)
-        self.popup.withdraw()
-        self.popup.wm_title(self._("Confirm changes"))
-        tk.Label(
-            self.popup,
-            image="::tk::icons::warning",
-            text=self._("Are you sure you want to change the feature position?"),
-            compound=tk.LEFT,
-        ).grid(row=0, column=0, columnspan=2, sticky=tk.W + tk.E)
-        tk.Button(self.popup, text=self._("Yes"), command=self.change_position_feature).grid(
-            row=1, column=0, sticky=tk.W + tk.E
-        )
-        tk.Button(self.popup, text=self._("No"), command=self.popup.destroy).grid(
-            row=1, column=1, sticky=tk.W + tk.E
-        )
-        self.center()
+        layout = self.create_popup(self._("Confirm changes"))
+        label = IconLabel()
+        label.show_warning(self._("Are you sure you want to change the feature position?"))
+        layout.addWidget(label)
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        row.addWidget(push_button(self._("Yes"), self.change_position_feature))
+        row.addWidget(push_button(self._("No"), self.popup.close))
+        self.show_popup()

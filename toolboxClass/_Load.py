@@ -1,10 +1,8 @@
 import logging
 
-# import tkinter as tk
-from tkinter import filedialog
-
 import cv2
 import numpy as np
+from PySide6.QtWidgets import QFileDialog
 
 from toolboxClass.load_functions import (
     detect_features,
@@ -13,6 +11,7 @@ from toolboxClass.load_functions import (
     parse_extrinsics,
     parse_intrinsics,
 )
+from toolboxClass.miscTools.widgets import set_text
 from toolboxClass.target_functions import detect_target, most_common_target
 
 logging.basicConfig(level=logging.ERROR)
@@ -22,31 +21,35 @@ MAX_DETECTION_IMAGES = 20
 
 
 class Mixin:
+    def ask_text_file(self):
+        """Function to select a text file, returns a list which is empty when cancelled."""
+        file_names, _ = QFileDialog.getOpenFileNames(
+            self.popup, "", "", self._("Text files") + " (*.txt)"
+        )
+        return file_names
+
     def load_3D_points(self):
         """Function to load 3D points from text."""
-        self.load_files[0] = filedialog.askopenfilenames(
-            parent=self.popup, filetypes=[(self._("Text files"), "*.txt")]
-        )
+        self.load_files[0] = self.ask_text_file()
         if len(self.load_files[0]) == 0:
             self.object_pattern = None
-            self.l_load_files[0].config(text=self._("File missing, please add"), fg="red")
+            set_text(self.l_load_files[0], self._("File missing, please add"), "red")
         else:
             set_3D_points = load_3d_points(self.load_files[0][0])
             if set_3D_points is None:
-                self.l_load_files[0].config(text=self._("No 3D points"), fg="red")
+                set_text(self.l_load_files[0], self._("No 3D points"), "red")
                 self.object_pattern = None
             else:
-                self.l_load_files[0].config(
-                    text=self.load_files[0][0].rsplit("/", 1)[1], fg="black"
-                )
-                self.check_errors_and_plot(None)
+                set_text(self.l_load_files[0], self.load_files[0][0].rsplit("/", 1)[1])
+                self.check_errors_and_plot()
 
     def detect_pattern(self):
         """Function to set pattern type, width and height from some images."""
-        file_names = filedialog.askopenfilenames(
-            parent=self.popup,
-            title=self._("Please select some images of the target"),
-            filetypes=[(self._("All image files"), ("*.jpg", "*.png"))],
+        file_names, _ = QFileDialog.getOpenFileNames(
+            self.popup,
+            self._("Please select some images of the target"),
+            "",
+            self._("All image files") + " (*.jpg *.png)",
         )
         if not file_names:
             return
@@ -56,22 +59,19 @@ class Mixin:
 
         # the popup can be closed or opened again during the detection
         button, label = self.btn_detect, self.label_detect
-        button.config(state="disabled")
+        button.setEnabled(False)
         targets = []
         for i, file_name in enumerate(file_names):
-            label.config(
-                text=self._("Processing {0} of {1} images\n").format(i + 1, n).strip(), fg="black"
-            )
-            self.master.update()
-            if not button.winfo_exists():
+            set_text(label, self._("Processing {0} of {1} images\n").format(i + 1, n).strip())
+            if not self.update_popup():
                 return
             im = cv2.imread(file_name, 0)
             targets.append(None if im is None else detect_target(im))
-        button.config(state="normal")
+        button.setEnabled(True)
 
         target, n_found = most_common_target(targets)
         if target is None:
-            label.config(text=self._("No target detected"), fg="red")
+            set_text(label, self._("No target detected"), "red")
             return
         pattern_type, width, height = target
         names = {
@@ -82,15 +82,12 @@ class Mixin:
         }
         # The distance can not be detected. Keep the entered text, as changing
         # the pattern type sets a default value.
-        distance = self.master.getvar(str(self.feature_distance))
+        distance = self.feature_distance.text()
         self.pattern_type.set(names[pattern_type])
         self.pattern_width.set(width)
         self.pattern_height.set(height)
-        self.master.setvar(str(self.feature_distance), distance)
-        label.config(
-            text=self._("Detected in {0} of {1} images, please check").format(n_found, n),
-            fg="black",
-        )
+        self.feature_distance.set(distance)
+        set_text(label, self._("Detected in {0} of {1} images, please check").format(n_found, n))
 
     def get_file_names(self, typeof, title_dialog):
         """Function for getting new files, returns a list for each camera."""
@@ -98,11 +95,7 @@ class Mixin:
         # this is adding per file
         if typeof == "p":
             t_choose = self._("Please select a file for ") + title_dialog
-            filenames[0] = list(
-                filedialog.askopenfilenames(
-                    parent=self.master, title=t_choose, filetypes=self.ftypes
-                )
-            )
+            filenames[0], _ = QFileDialog.getOpenFileNames(self.master, t_choose, "", self.ftypes)
         # this is adding per folder
         else:
             list_path = []
@@ -112,7 +105,7 @@ class Mixin:
                 t_choose = (
                     self._("Please select a folder for ") + title_dialog + t_options[len(list_path)]
                 )
-                path_folder = filedialog.askdirectory(parent=self.master, title=t_choose)
+                path_folder = QFileDialog.getExistingDirectory(self.master, t_choose)
                 # checks that the selected folder exists
                 if path_folder:
                     list_path.append(path_folder)
@@ -125,21 +118,19 @@ class Mixin:
     def assign_filename(self, j):
         """Function to load intrinsics (j = 0, 1) or extrinsics (j = 2)."""
         first_file = not any(self.load_files)
-        self.load_files[j] = filedialog.askopenfilenames(
-            parent=self.popup, filetypes=[(self._("Text files"), "*.txt")]
-        )
+        self.load_files[j] = self.ask_text_file()
         if len(self.load_files[j]) == 0:
-            self.l_load_files[j].config(text="", fg="black")
+            set_text(self.l_load_files[j], "")
             # clear status check
-            self.label_status_l[j + 1][1].config(text="")
+            self.label_status_l[j + 1][1].setText("")
             return
         else:
-            self.l_load_files[j].config(text=self.load_files[j][0].rsplit("/", 1)[1], fg="black")
+            set_text(self.l_load_files[j], self.load_files[j][0].rsplit("/", 1)[1])
             # do not mix the loaded parameters with previous results
             if first_file:
                 self.reset_camera_parameters()
-            self.btn_export.config(state="disabled")
-            self.btn_export2.config(state="disabled")
+            self.btn_export.setEnabled(False)
+            self.btn_export2.setEnabled(False)
             f = open(self.load_files[j][0], "r")
             a = f.read()
             if j <= 1:
@@ -147,9 +138,9 @@ class Mixin:
             else:
                 self.R_stereo, self.T_stereo = parse_extrinsics(a)
             # update status check
-            self.label_status_l[j + 1][1].config(text="\u2714")
+            self.label_status_l[j + 1][1].setText("\u2714")
             if j == 2:
-                self.label_status_l[3][0].config(text=self._("3. Loading Extrinsics"))
+                self.label_status_l[3][0].setText(self._("3. Loading Extrinsics"))
             self.rms = [0, 0, 0]
             self.reset_error()
             self.updateCameraParametersGUI()
@@ -241,13 +232,13 @@ class Mixin:
                 message = self._("Processed {0} of {1} images\n").format(
                     i * self.n_cameras, sum(n_files)
                 )
-                l_msg.configure(text=message + summary())
+                l_msg.setText(message + summary())
                 break
 
             message = self._("Processing {0} of {1} images\n").format(
                 (i + 1) * self.n_cameras, sum(n_files)
             )
-            l_msg.configure(text=message)
+            l_msg.setText(message)
             loaded = []
             for j, file_name in enumerate(pose):
                 # checks if images isn't repeated
@@ -274,12 +265,8 @@ class Mixin:
 
             # percentage of completion of process
             c_percent = (i + 1) / n_files[0]
-            self.progbar["value"] = c_percent * 10.0
-            # update label
-            self.style_pg.configure(
-                "text.Horizontal.TProgressbar", text="{:g} %".format(int(c_percent * 100))
-            )
-            l_msg.configure(text=message + summary())
+            self.set_progress(c_percent)
+            l_msg.setText(message + summary())
             # if one or more images failed the importing, add info
             message = ""
             if rejected_images:
@@ -290,12 +277,11 @@ class Mixin:
                 message += self._("Invalid sized images: \n{0}\n").format(
                     "\n".join(no_valid_sized_images)
                 )
-            text_detail.config(state="normal")
-            text_detail.delete(1.0, "end")
-            text_detail.insert(1.0, message)
-            text_detail.config(state="disabled")
+            text_detail.setPlainText(message)
 
-            self.popup.update()
+            # closing the popup also cancels the import
+            if not self.update_popup():
+                self.continue_importing = False
 
         if self.continue_importing:
             self.cancel_importing(b_cancel)
@@ -309,17 +295,17 @@ class Mixin:
         # enable and disable buttons depending of the succeed of the
         # importing process
         if self.n_total.get() > 0:
-            self.btn_zoom_more.config(state="normal")  # enable zoom in button
-            self.btn_zoom_less.config(state="normal")  # enable zoom out button
-            self.btn_move_feature.config(state="normal")  # enable move feature button
-            self.btn_locate.config(state="normal")  # enable locate button
-            self.btn_play.config(state="normal")  # enable run calib button
+            self.btn_zoom_more.setEnabled(True)  # enable zoom in button
+            self.btn_zoom_less.setEnabled(True)  # enable zoom out button
+            self.btn_move_feature.setEnabled(True)  # enable move feature button
+            self.btn_locate.setEnabled(True)  # enable locate button
+            self.btn_play.setEnabled(True)  # enable run calib button
         else:
-            self.btn_zoom_more.config(state="disabled")  # disable zoom in button
-            self.btn_zoom_less.config(state="disabled")  # disable zoom out button
-            self.btn_move_feature.config(state="disabled")  # disable move feature button
-            self.btn_locate.config(state="disabled")  # disable locate button
-            self.btn_play.config(state="disabled")  # disable run calib button
+            self.btn_zoom_more.setEnabled(False)  # disable zoom in button
+            self.btn_zoom_less.setEnabled(False)  # disable zoom out button
+            self.btn_move_feature.setEnabled(False)  # disable move feature button
+            self.btn_locate.setEnabled(False)  # disable locate button
+            self.btn_play.setEnabled(False)  # disable run calib button
 
         # mark existing results as not updated
         if n_imported and self.r_error[0]:

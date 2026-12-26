@@ -4,3 +4,5 @@ opencv-python==4.6.0.66
 numpy==1.24.2
 matplotlib==3.6.3
 Pillow==9.4.0
+# not included in the distribution, old version from PyPI
+PySide6_Essentials==6.4.2

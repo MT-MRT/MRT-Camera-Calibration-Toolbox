@@ -1,4 +1,6 @@
-import tkinter as tk
+import sys
+
+from PySide6.QtWidgets import QApplication, QMainWindow
 
 from toolboxClass import MRTCalibrationToolbox
 
@@ -8,8 +10,7 @@ language = "en"
 scaling = None
 
 if __name__ == "__main__":
-    root = tk.Tk()
-    root.wait_visibility()
-    root.grab_set()
-    my_gui = MRTCalibrationToolbox(root, language, scaling=scaling)
-    root.mainloop()
+    app = QApplication(sys.argv)
+    window = QMainWindow()
+    my_gui = MRTCalibrationToolbox(window, language, scaling=scaling)
+    sys.exit(app.exec())

@@ -1,43 +1,22 @@
 import os
-import shutil
-import subprocess
 import sys
 import time
-import tkinter as tk
 
 import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path[:0] = [ROOT, os.path.join(ROOT, "tests")]
-
-from tkinter import filedialog  # noqa: E402
+# No display is needed and no windows are shown. To see them use the name of
+# another platform, e.g. QT_QPA_PLATFORM=xcb or wayland.
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import generate_examples as ge  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtGui import QWheelEvent  # noqa: E402
+from PySide6.QtTest import QTest  # noqa: E402
+from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow  # noqa: E402
 
 from toolboxClass import MRTCalibrationToolbox  # noqa: E402
-
-
-def pytest_configure(config):
-    """Give each worker of pytest-xdist its own display.
-
-    The tests move the mouse pointer and would disturb each other.
-    """
-    if "PYTEST_XDIST_WORKER" not in os.environ or not shutil.which("Xvfb"):
-        return
-    read, write = os.pipe()
-    server = subprocess.Popen(
-        ["Xvfb", "-displayfd", str(write), "-screen", "0", "1280x1024x24", "-nolisten", "tcp"],
-        pass_fds=[write],
-        stderr=subprocess.DEVNULL,
-    )
-    config.add_cleanup(server.terminate)
-    os.close(write)
-    # empty when the server could not be started
-    with os.fdopen(read) as f:
-        display = f.readline().strip()
-    if not display:
-        raise RuntimeError("Xvfb could not be started")
-    os.environ["DISPLAY"] = ":" + display
 
 
 @pytest.fixture(scope="session")
@@ -63,17 +42,22 @@ class App:
 
     def __init__(self, monkeypatch, language="en", scaling=1):
         self.monkeypatch = monkeypatch
-        self.root = tk.Tk()
-        # errors in tkinter callbacks are only printed by default
+        # errors in slots and event handlers are only printed by default
         self.errors = []
-        self.root.report_callback_exception = lambda t, value, tb: self.errors.append(value)
-        try:
-            self.gui = MRTCalibrationToolbox(self.root, language, scaling=scaling)
-        except Exception:
-            # a remaining window would disturb the next tests
-            self.root.destroy()
-            raise
-        self.root.update()
+        monkeypatch.setattr(sys, "excepthook", lambda t, value, tb: self.errors.append(value))
+        self.root = QMainWindow()
+        self.gui = MRTCalibrationToolbox(self.root, language, scaling=scaling)
+        self.update()
+
+    def update(self):
+        QApplication.processEvents()
+
+    def close(self):
+        if self.gui.popup is not None:
+            self.gui.popup.close()
+        self.root.close()
+        self.root.deleteLater()
+        QApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
 
     def start(self, dataset="chessboard_640x480", pattern=None):
         d = ge.DATASETS[dataset]
@@ -83,16 +67,28 @@ class App:
         self.gui.feature_distance.set(d.distance)
         self.gui.mode_stereo.set(len(d.cameras) == 2)
         self.gui.add_session()
-        self.root.update()
+        # the images are adapted to the new size of the window
+        self.wait(0.1)
+
+    @property
+    def popup(self):
+        assert self.gui.popup is not None
+        return self.gui.popup
 
     def close_popup(self):
-        if self.gui.popup.winfo_exists():
-            self.gui.popup.destroy()
-        self.root.update()
+        self.popup.close()
+        self.update()
 
     def choose_folders(self, *folders):
         answers = iter([str(f) for f in folders])
-        self.monkeypatch.setattr(filedialog, "askdirectory", lambda **kw: next(answers))
+        self.monkeypatch.setattr(
+            QFileDialog, "getExistingDirectory", lambda *args, **kw: next(answers)
+        )
+
+    def choose_files(self, *files):
+        self.monkeypatch.setattr(
+            QFileDialog, "getOpenFileNames", lambda *args, **kw: ([str(f) for f in files], "")
+        )
 
     def add_folders(self, *folders):
         self.choose_folders(*folders)
@@ -100,44 +96,63 @@ class App:
         self.close_popup()
 
     def add_files(self, *files):
-        self.monkeypatch.setattr(
-            filedialog, "askopenfilenames", lambda **kw: tuple(str(f) for f in files)
-        )
+        self.choose_files(*files)
         self.gui.add_file("p")
         self.close_popup()
 
     def open_calibration(self):
         self.gui.play_popup()
-        self.root.update()
-        return self.gui.m_frm[2].winfo_children()[0]  # calibrate button
+        self.update()
+        return self.gui.btn_calibrate
 
     def calibrate(self, k=1, r=None):
         button = self.open_calibration()
         self.gui.c_k.set(k)
         if r is not None:
             self.gui.c_r.set(r)
-        self.gui.play(button)
+        button.click()
         self.close_popup()
 
-    def click(self, index, state=0):
+    def click(self, index, modifier=Qt.KeyboardModifier.NoModifier):
+        """Click on an image in the data browser."""
         listbox = self.gui.listbox
-        listbox.see(index)
-        box = listbox.bbox(index)
-        assert box, "not visible"
-        x, y = box[:2]
-        for event in ("<Button-1>", "<ButtonRelease-1>"):
-            listbox.event_generate(event, x=x + 2, y=y + 2, state=state)
-        self.root.update()
+        item = listbox.item(index)
+        listbox.scrollToItem(item)
+        position = listbox.visualItemRect(item).center()
+        QTest.mouseClick(listbox.viewport(), Qt.MouseButton.LeftButton, modifier, position)
+        self.update()
+
+    def click_panel(self, panel, x, y):
+        no_modifier = Qt.KeyboardModifier.NoModifier
+        QTest.mouseClick(panel, Qt.MouseButton.LeftButton, no_modifier, QPoint(x, y))
+        self.update()
+
+    def scroll(self, panel, x, y, steps=1, angle=120):
+        """Rotate the mouse wheel, negative steps zoom out."""
+        for _ in range(abs(steps)):
+            event = QWheelEvent(
+                QPointF(x, y),
+                QPointF(panel.mapToGlobal(QPoint(x, y))),
+                QPoint(),
+                QPoint(0, angle if steps > 0 else -angle),
+                Qt.MouseButton.NoButton,
+                Qt.KeyboardModifier.NoModifier,
+                Qt.ScrollPhase.NoScrollPhase,
+                False,
+            )
+            QApplication.sendEvent(panel, event)
+        self.update()
 
     def wait(self, seconds):
+        # QTest.qWait() is missing in older versions of PySide6
         end = time.time() + seconds
         while time.time() < end:
-            self.root.update()
+            self.update()
             time.sleep(0.01)
 
     def resize(self, width, height):
-        self.root.geometry("%dx%d" % (width, height))
-        self.wait(0.3)
+        self.root.resize(width, height)
+        self.wait(0.2)
 
     def panel_position(self, x, y, camera=0):
         """Return the position in the panel for a pixel of the original image."""
@@ -153,13 +168,16 @@ class App:
         return [os.path.basename(p) for p in self.gui.paths[camera]]
 
 
+@pytest.fixture(scope="session")
+def qt_application():
+    # the dialogs of the desktop can not be controlled by the tests
+    QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
+    return QApplication([])
+
+
 @pytest.fixture
-def make_app(monkeypatch):
-    """Return a function starting the toolbox, needs a display."""
-    try:
-        tk.Tk().destroy()
-    except tk.TclError as e:
-        pytest.skip("no display: %s" % e)
+def make_app(monkeypatch, qt_application):
+    """Return a function starting the toolbox."""
     apps = []
 
     def make(language="en", scaling=1):
@@ -168,7 +186,7 @@ def make_app(monkeypatch):
 
     yield make
     for a in apps:
-        a.root.destroy()
+        a.close()
 
 
 @pytest.fixture

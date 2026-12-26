@@ -1,6 +1,5 @@
 import logging
 import math
-import tkinter as tk
 
 import cv2
 import numpy as np
@@ -11,53 +10,50 @@ from toolboxClass.calibration_functions import (
     run_clustering_calibration,
 )
 from toolboxClass.miscTools.time_tools import chronometer
+from toolboxClass.miscTools.widgets import set_text
 
 logging.basicConfig(level=logging.ERROR)
 
 
+class CalibrationCancelled(Exception):
+    """The popup was closed during the calibration."""
+
+
 class Mixin:
-    def play(self, calib_button):
+    def play(self):
         """Function to calibrate, the buttons are disabled meanwhile."""
-        calib_button.config(state="disabled")
-        self.btn_play.config(relief="sunken")
-        self.btn_play.config(state="active")
+        self.btn_calibrate.setEnabled(False)
+        self.btn_play.setDown(True)
         try:
             self.run_calibration()
+        except CalibrationCancelled:
+            # the previous results are kept
+            logging.info("Calibration cancelled")
         except cv2.error as e:
             logging.error("%s: %s", self._("Calibration fails"), e)
             self.reset_camera_parameters()
             self.reset_error()
             self.updateCameraParametersGUI()
             self.loadBarError([0, 1])
-            self.btn_export.config(state="disabled")
-            self.btn_export2.config(state="disabled")
+            self.btn_export.setEnabled(False)
+            self.btn_export2.setEnabled(False)
             # show the error for both calibration methods
-            self.label_msg[1].config(text=self._("Calibration fails"))
-            self.label_status_l[4][1].config(text="\u2718")
+            self.label_msg[1].setText(self._("Calibration fails"))
+            self.label_status_l[4][1].setText("\u2718")
         finally:
-            self.btn_play.config(relief="raised")
-            self.btn_play.config(state="normal")
-            # the popup can be closed during the calibration
-            if calib_button.winfo_exists():
-                calib_button.config(state="normal")
+            self.btn_play.setDown(False)
+            self.btn_calibrate.setEnabled(True)
+
+    def update_or_cancel(self):
+        """Function to update the GUI while calibrating, stops when the popup was closed."""
+        if not self.update_popup():
+            raise CalibrationCancelled
 
     def run_calibration(self):
         """Function to calibrate with the selected method and update the GUI."""
-        self.style_pg.configure("text.Horizontal.TProgressbar", text="0 %")
-        self.progbar["value"] = 0
-
-        # reset values status for clustering
-        self.label_status[1][1].config(text="")
-        self.label_status[1][2].config(text="")
-        self.label_status[2][1].config(text="")
-        self.label_status[2][2].config(text="")
-        self.label_status[3][1].config(text="")
-        self.label_status[3][2].config(text="")
-        self.label_status[4][1].config(text="")
-        self.label_status[4][2].config(text="")
-        self.label_status[5][2].config(text="")
-
-        self.popup.update()
+        self.set_progress(0)
+        self.reset_status()
+        self.update_or_cancel()
 
         self.imgpoints = [[], []]
         self.objpoints = []
@@ -87,29 +83,25 @@ class Mixin:
             try:
                 c_r = self.c_r.get()
                 if c_r < 3:
-                    self.label_msg[1].configure(text=self._("R parameter must be greater than two"))
+                    self.label_msg[1].setText(self._("R parameter must be greater than two"))
                     b_continue = False
                 elif c_r > self.n_total.get():
-                    self.label_msg[1].configure(
-                        text=self._("R parameter must be smaller or equal than n")
-                    )
+                    self.label_msg[1].setText(self._("R parameter must be smaller or equal than n"))
                     b_continue = False
                 else:
-                    self.label_msg[1].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[1].configure(text=self._("R parameter can not be empty"))
+                    self.label_msg[1].setText("")
+            except ValueError:
+                self.label_msg[1].setText(self._("R parameter can not be empty"))
                 b_continue = False
             try:
                 c_k = self.c_k.get()
                 if c_k < 1:
-                    self.label_msg[0].configure(
-                        text=self._("K parameter must be greater than zero")
-                    )
+                    self.label_msg[0].setText(self._("K parameter must be greater than zero"))
                     b_continue = False
                 else:
-                    self.label_msg[0].configure(text="")
-            except (ValueError, tk.TclError):
-                self.label_msg[0].configure(text=self._("K parameter can not be empty"))
+                    self.label_msg[0].setText("")
+            except ValueError:
+                self.label_msg[0].setText(self._("K parameter can not be empty"))
                 b_continue = False
             if not b_continue:
                 return
@@ -120,30 +112,25 @@ class Mixin:
 
             if k < c_k:
                 self.c_k.set(int(k))
-                self.label_msg[1].config(
-                    text=(
-                        self._("Number of groups changed from ")
-                        + self._("%d to %d (maximum possible)") % (c_k, k)
-                    )
+                self.label_msg[1].setText(
+                    self._("Number of groups changed from ")
+                    + self._("%d to %d (maximum possible)") % (c_k, k)
                 )
-                self.popup.update()  # for updating while running other process
+                self.update_or_cancel()  # for updating while running other process
 
             def clustering_progress(counter, total_k, c_percent, elapsed_time):
-                self.progbar["value"] = c_percent * 10.0
+                self.set_progress(c_percent)
                 t_left_minutes, t_left_seconds = divmod(elapsed_time * (1 / c_percent - 1), 60)
                 if t_left_minutes != 0:
-                    self.lb_time.config(
-                        text=self._("Estimated time left: %d minutes and %d seconds")
+                    self.lb_time.setText(
+                        self._("Estimated time left: %d minutes and %d seconds")
                         % (max(t_left_minutes, 0), max(t_left_seconds, 0))
                     )
                 else:
-                    self.lb_time.config(
-                        text=self._("Estimated time left: %d seconds") % (max(t_left_seconds, 0))
+                    self.lb_time.setText(
+                        self._("Estimated time left: %d seconds") % (max(t_left_seconds, 0))
                     )
-                self.style_pg.configure(
-                    "text.Horizontal.TProgressbar", text="{:g} %".format(int(c_percent * 100))
-                )
-                self.popup.update()
+                self.update_or_cancel()
 
             result, k = run_clustering_calibration(
                 self.objpoints,
@@ -158,10 +145,10 @@ class Mixin:
                 progress_callback=clustering_progress,
             )
 
-            self.label_status[1][1].config(text="\u2714")
+            self.label_status[1][1].setText("\u2714")
             if result["success"]:
-                self.label_status[1][2].config(text="%0.5f" % result["elapsed_time_1"])
-            self.lb_time.config(text="")
+                self.label_status[1][2].setText("%0.5f" % result["elapsed_time_1"])
+            self.lb_time.setText("")
 
             if result["success"]:
                 self.camera_matrix = result["camera_matrix"]
@@ -194,8 +181,8 @@ class Mixin:
 
             # Time for averaging step (now included in clustering result)
             averaging_time = time_play.gettime()
-            self.label_status[2][1].config(text="\u2714")
-            self.label_status[2][2].config(text="%0.5f" % averaging_time)
+            self.label_status[2][1].setText("\u2714")
+            self.label_status[2][2].setText("%0.5f" % averaging_time)
 
             if np.any(self.camera_matrix[:, 0, 0] == 1):
                 self.reset_camera_parameters()
@@ -205,38 +192,38 @@ class Mixin:
                 # Camera projections
                 self.calculate_projection()
                 elapsed_time_3 = time_play.gettime()
-                self.label_status[3][1].config(text="\u2714")
-                self.label_status[3][2].config(text="%0.5f" % elapsed_time_3)
+                self.label_status[3][1].setText("\u2714")
+                self.label_status[3][2].setText("%0.5f" % elapsed_time_3)
                 # Calculate RMS error
                 self.calculate_error()
 
                 elapsed_time_4 = time_play.gettime()
-                self.label_status[4][1].config(text="\u2714")
-                self.label_status[4][2].config(text="%0.5f" % (elapsed_time_4 - elapsed_time_3))
-                self.label_status[5][2].config(text="%0.5f" % (elapsed_time_1 + elapsed_time_4))
+                self.label_status[4][1].setText("\u2714")
+                self.label_status[4][2].setText("%0.5f" % (elapsed_time_4 - elapsed_time_3))
+                self.label_status[5][2].setText("%0.5f" % (elapsed_time_1 + elapsed_time_4))
                 # enable export parameters buttons
-                self.btn_export.config(state="normal")
-                self.btn_export2.config(state="normal")
+                self.btn_export.setEnabled(True)
+                self.btn_export2.setEnabled(True)
                 for e in self.rms:
                     if e == float("inf") or e == float("-inf"):
                         logging.warning(self._("Error is too high"))
                         # mark X for step 3 and 4
-                        self.label_status[4][1].config(text="\u2718")
-                        self.label_status[4][1].config(text="\u2718")
+                        self.label_status[4][1].setText("\u2718")
+                        self.label_status[4][1].setText("\u2718")
                         self.reset_camera_parameters()
                         self.reset_error()
                         # disable export parameters button
-                        self.btn_export.config(state="disabled")
-                        self.btn_export2.config(state="disabled")
+                        self.btn_export.setEnabled(False)
+                        self.btn_export2.setEnabled(False)
                         break
 
         elif self._("Load") in self.how_to_calibrate.get():
             b_continue = True
             for j in range(2 * (self.n_cameras - 1) + 1):
-                if ".txt" not in self.l_load_files[j].cget("text"):
+                if ".txt" not in self.l_load_files[j].text():
                     if j == 2:
-                        self.l_load_files[j].config(text=self._("Missing Extrinsics"), fg="green")
-                        self.label_status_l[3][1].config(text="\u2718")
+                        set_text(self.l_load_files[j], self._("Missing Extrinsics"), "green")
+                        self.label_status_l[3][1].setText("\u2718")
                         if b_continue:
                             # TODO: Adjust for different sizes in Load mode
                             width = max(self.size[0][1], self.size[1][1])
@@ -265,22 +252,20 @@ class Mixin:
                             if rms != 0:
                                 self.R_stereo = R
                                 self.T_stereo = T
-                                self.label_status_l[3][0].config(
-                                    text=self._("3. Calculating Extrinsics")
+                                self.label_status_l[3][0].setText(
+                                    self._("3. Calculating Extrinsics")
                                 )
-                                self.label_status_l[3][1].config(text="\u2714")
+                                self.label_status_l[3][1].setText("\u2714")
                             else:
                                 logging.error(self._("Calibration fails"))
                                 b_continue = False
-                                self.label_status_l[j + 1][1].config(text="\u2718")
-                                self.label_status_l[4][1].config(text="\u2718")
+                                self.label_status_l[j + 1][1].setText("\u2718")
+                                self.label_status_l[4][1].setText("\u2718")
                     else:
-                        self.l_load_files[j].config(
-                            text=self._("File missing, please add"), fg="red"
-                        )
+                        set_text(self.l_load_files[j], self._("File missing, please add"), "red")
                         b_continue = False
-                        self.label_status_l[j + 1][1].config(text="\u2718")
-                        self.label_status_l[4][1].config(text="\u2718")
+                        self.label_status_l[j + 1][1].setText("\u2718")
+                        self.label_status_l[4][1].setText("\u2718")
 
             # without all files there are no new results
             if not b_continue:
@@ -301,20 +286,20 @@ class Mixin:
                     self.calculate_error()
                     # enable export parameters button, there are no
                     # results per calibration for loaded parameters
-                    self.btn_export.config(state="normal")
+                    self.btn_export.setEnabled(True)
 
             for e in self.rms:
                 if e == float("inf") or e == float("-inf"):
                     logging.warning(self._("Error is too high"))
                     self.reset_camera_parameters()
                     self.reset_error()
-                    self.label_status_l[4][1].config(text="\u2718")
+                    self.label_status_l[4][1].setText("\u2718")
                     # disable export parameters button
-                    self.btn_export.config(state="disabled")
-                    self.btn_export2.config(state="disabled")
+                    self.btn_export.setEnabled(False)
+                    self.btn_export2.setEnabled(False)
                     break
                 else:
-                    self.label_status_l[4][1].config(text="\u2714")
+                    self.label_status_l[4][1].setText("\u2714")
 
         self.update = True  # Update bool activated
 
@@ -340,11 +325,9 @@ class Mixin:
         """Function to calculate reprojection errors with GUI progress updates."""
 
         def progress_callback(c_percent):
-            self.progbar["value"] = c_percent * 10.0
-            self.style_pg.configure(
-                "text.Horizontal.TProgressbar", text="{:g} %".format(int(c_percent * 100))
-            )
-            self.popup.update()
+            self.set_progress(c_percent)
+            # can not be cancelled, the parameters are already replaced
+            self.update_popup(user_input=False)
 
         self.r_error, self.r_error_p, self.rms = calculate_error(
             self.imgpoints,

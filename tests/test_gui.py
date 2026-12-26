@@ -1,27 +1,38 @@
-"""Tests of the complete application, need a display (e.g. xvfb-run)."""
+"""Tests of the complete application, the windows are not shown."""
 
 import os
 import shutil
-import threading
-import time
 import warnings
-from tkinter import filedialog, font
 
 import cv2
 import generate_examples as ge
 import numpy as np
 import pytest
-from PIL import Image, ImageTk
+from PIL import Image
+from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
+from PySide6.QtGui import QHelpEvent, QImage
+from PySide6.QtTest import QTest
+from PySide6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QFileDialog,
+    QGraphicsEllipseItem,
+    QLabel,
+    QLineEdit,
+    QPushButton,
+    QToolTip,
+)
 
 import toolboxClass._Calibration
 import toolboxClass._Load
-import toolboxClass.miscTools.hint_label as hint_label
 from toolboxClass.export_functions import format_intrinsics
 from toolboxClass.miscTools.scaling import automatic_scaling
+from toolboxClass.miscTools.widgets import PatternCanvas
 
 MONO = "chessboard_640x480"
 STEREO = "stereo_640x480_320x240"
-CONTROL = 0x4
+CONTROL = Qt.KeyboardModifier.ControlModifier
+SHIFT = Qt.KeyboardModifier.ShiftModifier
 
 
 def files(folder, *indices):
@@ -93,27 +104,31 @@ def test_chessboard_sb(make_app, examples, monkeypatch, language):
     assert app.gui.RMS_array[0] < 0.5
 
 
+def ovals(canvas):
+    return [i for i in canvas.scene().items() if isinstance(i, QGraphicsEllipseItem)]
+
+
 @pytest.mark.parametrize("pattern", ["Chessboard", "Asymmetric Grid", "Symmetric Grid"])
 @pytest.mark.parametrize("width, height", [(120, 6), (9, 120), (10**6, 10**6)])
 def test_preview_of_large_pattern(app, pattern, width, height):
     app.gui.pattern_type.set(pattern)
     app.gui.pattern_width.set(width)
     app.gui.pattern_height.set(height)
-    app.root.update()
+    app.update()
     assert not app.errors
     # the preview is back for a size that can be drawn
     app.gui.pattern_width.set(9)
     app.gui.pattern_height.set(6)
-    assert app.gui.c_pattern.find_withtag("grid_oval")
+    assert ovals(app.gui.c_pattern)
 
 
 def detect_pattern(app, *paths):
-    app.monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: tuple(map(str, paths)))
+    app.choose_files(*paths)
     app.gui.add_session_popup()
-    app.root.update()
+    app.update()
     app.gui.feature_distance.set(12.5)
-    app.gui.btn_detect.invoke()
-    app.root.update()
+    app.gui.btn_detect.click()
+    app.update()
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
@@ -129,7 +144,7 @@ def test_detect_pattern(make_app, examples, language, name):
     assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (d.width, d.height)
     # can not be detected, keep the entered value
     assert app.gui.feature_distance.get() == 12.5
-    assert app.gui.btn_detect.cget("state") == "normal"
+    assert app.gui.btn_detect.isEnabled()
     # the detected values can be used for the import
     app.gui.add_session()
     app.add_files(*images)
@@ -141,7 +156,7 @@ def test_detect_pattern_without_target(app, tmp_path):
     cv2.imwrite(str(tmp_path / "gray.png"), np.full((480, 640), 128, np.uint8))
     (tmp_path / "broken.png").write_bytes(b"no image")
     detect_pattern(app, tmp_path / "gray.png", tmp_path / "broken.png")
-    assert app.gui.label_detect.cget("text") == "No target detected"
+    assert app.gui.label_detect.text() == "No target detected"
     assert app.gui.pattern_type.get() == "Chessboard"
     assert (app.gui.pattern_width.get(), app.gui.pattern_height.get()) == (9, 6)
     assert not app.errors
@@ -149,32 +164,32 @@ def test_detect_pattern_without_target(app, tmp_path):
 
 def test_detect_pattern_cancelled(app):
     detect_pattern(app)
-    assert app.gui.label_detect.cget("text") == ""
-    assert app.gui.btn_detect.cget("state") == "normal"
+    assert app.gui.label_detect.text() == ""
+    assert app.gui.btn_detect.isEnabled()
     assert not app.errors
 
 
 def test_popup_closed_during_detection(app, examples, monkeypatch):
     monkeypatch.setattr(toolboxClass._Load, "detect_target", lambda im: ("Symmetric Grid", 7, 6))
     images = files(examples(MONO)[0], 0, 1)
-    app.monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: tuple(images))
+    app.choose_files(*images)
     app.gui.add_session_popup()
-    app.root.update()
+    app.update()
     # is executed as soon as the detection updates the GUI
-    app.root.after(0, app.gui.popup.destroy)
-    app.gui.btn_detect.invoke()
-    app.root.update()
-    assert not app.gui.popup.winfo_exists()
+    QTimer.singleShot(0, app.popup.close)
+    app.gui.btn_detect.click()
+    app.update()
+    assert not app.popup.isVisible()
     assert app.gui.pattern_type.get() == "Chessboard"
     assert not app.errors
 
 
 def popup_texts(app):
-    return [str(w["text"]) for w in app.gui.popup.winfo_children() if w.winfo_class() == "Label"]
+    return [label.text() for label in app.popup.findChildren(QLabel)]
 
 
 def popup_canvas(app):
-    return next(w for w in app.gui.popup.winfo_children() if w.winfo_class() == "Canvas")
+    return app.popup.findChild(PatternCanvas)
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
@@ -191,10 +206,10 @@ def popup_canvas(app):
 def test_show_target(make_app, language, name, n_ovals):
     app = make_app(language)
     d = ge.DATASETS[name]
-    assert app.gui.btn_target["state"] == "disabled"
+    assert not app.gui.btn_target.isEnabled()
     app.start(name)
-    app.gui.btn_target.invoke()
-    app.root.update()
+    app.gui.btn_target.click()
+    app.update()
     yes, no = ("Yes", "No") if language == "en" else ("Ja", "Nein")
     assert popup_texts(app)[1::2] == [
         app.gui._(d.pattern),
@@ -204,40 +219,39 @@ def test_show_target(make_app, language, name, n_ovals):
         yes if d.stereo else no,
     ]
     canvas = popup_canvas(app)
-    ovals = [i for i in canvas.find_all() if canvas.type(i) == "oval"]
-    assert len(ovals) == n_ovals
+    assert len(ovals(canvas)) == n_ovals
     # everything is visible
-    x0, y0, x1, y1 = canvas.bbox("all")
-    assert x0 >= -2 and y0 >= -2
-    assert x1 <= canvas.winfo_width() and y1 <= canvas.winfo_height()
+    box = canvas.scene().itemsBoundingRect()
+    assert box.left() >= -2 and box.top() >= -2
+    assert box.right() <= canvas.width() + 2 and box.bottom() <= canvas.height() + 2
     app.close_popup()
     app.gui.del_all()
-    assert app.gui.btn_target["state"] == "disabled"
+    assert not app.gui.btn_target.isEnabled()
     assert not app.errors
 
 
 def test_show_large_target(app):
     app.gui.pattern_width.set(10**6)
     app.gui.add_session()
-    app.gui.btn_target.invoke()
-    app.root.update()
-    assert popup_canvas(app).winfo_width() < 400
+    app.gui.btn_target.click()
+    app.update()
+    assert popup_canvas(app).width() < 400
     assert not app.errors
 
 
 def test_show_target_of_text_session(app, tmp_path):
     path = tmp_path / "points.txt"
     path.write_text("0,0,0,50,0,0,0,100,0,50,100,0")
-    app.monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: (str(path),))
+    app.choose_files(path)
     app.gui.pattern_load.set("Text")
     app.gui.modify_add_session_popup()
     app.gui.load_3D_points()
     app.gui.add_session()
-    app.gui.btn_target.invoke()
-    app.root.update()
+    app.gui.btn_target.click()
+    app.update()
     assert popup_texts(app)[1::2] == ["4", "240", "320", "No"]
     canvas = popup_canvas(app)
-    boxes = np.array([canvas.coords(i) for i in canvas.find_all()])
+    boxes = np.array([[i.rect().x(), i.rect().y()] for i in ovals(canvas)])
     # same proportions as the target
     assert np.allclose(np.ptp(boxes[:, 1]), 2 * np.ptp(boxes[:, 0]))
     assert not app.errors
@@ -309,7 +323,7 @@ def test_stereo_import_cancelled(make_app, examples, monkeypatch, language):
     def detect_and_cancel(*args, **kwargs):
         calls.append(1)
         if len(calls) == 11:
-            calls.append(app.button.invoke())
+            calls.append(app.button.click())
         return detect(*args, **kwargs)
 
     def get_button():
@@ -374,7 +388,7 @@ def test_import_result_stays_open(make_app, examples, language):
     app.start(MONO)
     app.choose_folders(examples(MONO)[0])
     app.gui.add_file("f")
-    assert app.gui.popup.winfo_exists()
+    assert app.popup.isVisible()
     app.close_popup()
 
 
@@ -383,7 +397,7 @@ def test_nothing_imported(app, tmp_path):
     app.start(MONO)
     app.add_files(tmp_path / "blank.png")
     assert app.gui.n_total.get() == 0
-    assert app.gui.btn_play["state"] == "disabled"
+    assert not app.gui.btn_play.isEnabled()
     assert not app.errors
 
 
@@ -426,9 +440,9 @@ def test_delete_all_images_after_calibration(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(4)))
     app.calibrate()
-    app.gui.listbox.select_set(0, "end")
+    app.gui.listbox.selectAll()
     app.gui.del_single()
-    app.root.update()
+    app.update()
     assert app.gui.n_total.get() == 0
     assert app.gui.index.get() == -1
     assert not app.errors
@@ -460,12 +474,12 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path, monk
     button = app.open_calibration()
     app.gui.how_to_calibrate.set("Load from file")
     app.gui.modify_play_popup()
-    monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: (str(path),))
+    app.choose_files(path)
     app.gui.assign_filename(0)
-    app.gui.play(button)
+    button.click()
     assert app.gui.rms[0] > 0
-    assert app.gui.btn_export["state"] == "normal"
-    assert app.gui.btn_export2["state"] == "disabled"
+    assert app.gui.btn_export.isEnabled()
+    assert not app.gui.btn_export2.isEnabled()
 
 
 # results when the calibration popup is opened again
@@ -483,7 +497,7 @@ def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
     app.gui.how_to_calibrate.set(method)
     app.open_calibration()
     # only the selected method is shown
-    assert [bool(app.gui.m_frm[i].winfo_ismapped()) for i in (0, 1)] == [
+    assert [f.isVisible() for f in (app.gui.frm_load, app.gui.frm_clustering)] == [
         method == METHODS[1],
         method == METHODS[0],
     ]
@@ -491,7 +505,7 @@ def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
     assert np.array_equal(app.gui.camera_matrix[0], matrix)
     assert app.gui.rms[0] == rms and len(app.gui.r_error[0]) == 5
     assert app.gui.fx[0].get() != "-"
-    assert app.gui.btn_export["state"] == "normal"
+    assert app.gui.btn_export.isEnabled()
     app.choose_folders(tmp_path)
     app.gui.exportCalibrationParametersIteration()
     assert (tmp_path / "fx_cam_1.txt").exists()
@@ -507,7 +521,7 @@ def test_invalid_calibration_keeps_old_results(app, examples, method):
     app.gui.how_to_calibrate.set(method)
     button = app.open_calibration()
     app.gui.c_r.set(1)  # too small, no file is selected for the other method
-    app.gui.play(button)
+    button.click()
     app.close_popup()
     assert len(app.gui.r_error[0]) == 4
     # still from the calibration before deleting the image
@@ -523,15 +537,15 @@ def test_loading_parameters_replaces_results(app, examples, tmp_path, monkeypatc
     path.write_text(format_intrinsics(np.diag([500.0, 510.0, 1.0]), np.zeros((5, 1))))
     app.gui.how_to_calibrate.set("Load from file")
     app.open_calibration()
-    monkeypatch.setattr(filedialog, "askopenfilenames", lambda **kw: (str(path),))
+    app.choose_files(path)
     app.gui.assign_filename(0)
     # nothing of the previous calibration remains
     assert app.gui.camera_matrix[0][0][0] == 500
     assert not np.any(app.gui.camera_matrix[1])
     assert not np.any(app.gui.dev_camera_matrix)
     assert not np.any(app.gui.T_stereo)
-    assert app.gui.btn_export["state"] == "disabled"
-    assert app.gui.btn_export2["state"] == "disabled"
+    assert not app.gui.btn_export.isEnabled()
+    assert not app.gui.btn_export2.isEnabled()
     # a second file is added to the first one
     app.gui.assign_filename(1)
     assert [m[0][0] for m in app.gui.camera_matrix] == [500, 500]
@@ -546,7 +560,7 @@ def test_changing_the_method_deletes_results(app, examples):
     app.gui.how_to_calibrate.set("Load from file")
     app.gui.modify_play_popup()  # called by the option menu
     assert not np.any(app.gui.camera_matrix)
-    assert app.gui.btn_export["state"] == "disabled"
+    assert not app.gui.btn_export.isEnabled()
 
 
 # invalid input and errors
@@ -557,20 +571,20 @@ def test_empty_calibration_parameter(app, examples, variable, label):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(4)))
     button = app.open_calibration()
-    app.root.setvar(str(getattr(app.gui, variable)), "")
-    app.gui.play(button)
-    assert "can not be empty" in app.gui.label_msg[label].cget("text")
-    assert button["state"] != "disabled"
-    assert app.gui.btn_play["relief"] == "raised"
+    getattr(app.gui, variable).set("")
+    button.click()
+    assert "can not be empty" in app.gui.label_msg[label].text()
+    assert button.isEnabled()
+    assert not app.gui.btn_play.isDown()
 
 
 @pytest.mark.parametrize("variable, label", [("image_width", 3), ("image_height", 4)])
 def test_empty_image_size(app, variable, label):
     app.gui.pattern_load.set("Text")
     app.gui.modify_add_session_popup()
-    app.root.setvar(str(getattr(app.gui, variable)), "")
-    app.root.update()
-    assert "can not be empty" in app.gui.label_msg[label].cget("text")
+    getattr(app.gui, variable).set("")
+    app.update()
+    assert "can not be empty" in app.gui.label_msg[label].text()
     assert not app.errors
 
 
@@ -583,30 +597,49 @@ def test_opencv_error_during_calibration(app, examples, monkeypatch):
     button = app.open_calibration()
     with monkeypatch.context() as m:
         m.setattr(toolboxClass._Calibration, "run_clustering_calibration", fail)
-        app.gui.play(button)
-    assert app.gui.label_msg[1].cget("text") == "Calibration fails"
-    assert button["state"] == "normal"
-    assert app.gui.btn_play["relief"] == "raised"
-    assert app.gui.btn_export["state"] == "disabled"
+        button.click()
+    assert app.gui.label_msg[1].text() == "Calibration fails"
+    assert button.isEnabled()
+    assert not app.gui.btn_play.isDown()
+    assert not app.gui.btn_export.isEnabled()
     # the next try works
-    app.gui.play(button)
-    assert app.gui.label_msg[1].cget("text") == ""
+    button.click()
+    assert app.gui.label_msg[1].text() == ""
     assert app.gui.rms[0] > 0
 
 
-def test_popup_closed_during_calibration(app, examples, monkeypatch):
-    def close(*args, **kwargs):
-        app.gui.popup.destroy()
-        app.gui.progbar["value"] = 1  # raises TclError
-
+@pytest.mark.parametrize("calibrated", [False, True])
+def test_popup_closed_during_calibration(app, examples, monkeypatch, calibrated):
     app.start(MONO)
-    app.add_files(*files(examples(MONO)[0], *range(4)))
-    button = app.open_calibration()
-    monkeypatch.setattr(toolboxClass._Calibration, "run_clustering_calibration", close)
-    with pytest.raises(Exception, match="invalid command name"):
-        app.gui.play(button)
-    assert app.gui.btn_play["relief"] == "raised"
-    assert app.gui.btn_play["state"] == "normal"
+    app.add_files(*files(examples(MONO)[0], *range(5)))
+    if calibrated:
+        app.calibrate()
+    before = np.array(app.gui.camera_matrix)
+    app.open_calibration()
+    app.gui.c_k.set(5)
+    app.gui.c_r.set(3)
+    runs = []
+    update = app.gui.update_popup
+
+    def close_after_two_runs(*args, **kwargs):
+        runs.append(1)
+        if len(runs) == 3:
+            app.popup.close()
+        return update(*args, **kwargs)
+
+    monkeypatch.setattr(app.gui, "update_popup", close_after_two_runs)
+    app.gui.btn_calibrate.click()
+    # the calibration was stopped and the previous results are kept
+    assert len(runs) == 3
+    assert np.array_equal(app.gui.camera_matrix, before)
+    assert app.gui.btn_export.isEnabled() == calibrated
+    assert not app.gui.btn_play.isDown()
+    assert app.gui.btn_play.isEnabled()
+    assert not app.errors
+    # the next try works
+    monkeypatch.undo()
+    app.calibrate()
+    assert app.gui.rms[0] > 0
 
 
 # moving a feature
@@ -617,17 +650,14 @@ def test_move_feature(app, examples, zoom):
     name = "chessboard_1280x720"
     app.start(name)
     app.add_files(*files(examples(name)[0], 0))
-    app.gui.tabControl[0].select(1)
-    app.gui.move_feature()
-    app.root.update()
+    app.gui.tabControl[0].setCurrentIndex(1)
+    app.gui.btn_move_feature.click()
+    app.update()
     panel = app.gui.list_panel[0][1]
-    for _ in range(zoom):
-        panel.event_generate("<Button-4>", x=160, y=120)
-    app.root.update()
+    app.scroll(panel, 160, 120, zoom)
     # click on the position of the image point (400, 300) in the panel
     x, y = app.panel_position(400, 300)
-    panel.event_generate("<Button-1>", x=x, y=y)
-    app.root.update()
+    app.click_panel(panel, x, y)
     app.gui.popupmsg_changes()
     app.gui.change_position_feature()
     # one pixel of the panel corresponds to several pixels of the image
@@ -643,7 +673,7 @@ def test_start_from_another_folder(make_app, monkeypatch, tmp_path, language, ti
     monkeypatch.chdir(tmp_path)
     app = make_app(language)
     assert app.gui._("Cancel") == title
-    assert app.gui.icono_open.width() > 1
+    assert not app.gui.btn_start.icon().isNull()
 
 
 def test_original_tab_after_text_session(app):
@@ -651,12 +681,12 @@ def test_original_tab_after_text_session(app):
     app.gui.modify_add_session_popup()
     app.gui.object_pattern = np.ones((4, 1, 3), np.float32)
     app.gui.add_session()
-    assert str(app.gui.tabControl[0].tab(0, "state")) == "disabled"
+    assert not app.gui.tabControl[0].isTabEnabled(0)
     app.gui.popupmsg_deleting()
     app.gui.del_all()
     app.gui.add_session_popup()
     app.start(MONO)
-    assert str(app.gui.tabControl[0].tab(0, "state")) == "normal"
+    assert app.gui.tabControl[0].isTabEnabled(0)
     assert not app.errors
 
 
@@ -665,18 +695,16 @@ def test_scroll_to_zoom_limits(app, examples):
     app.add_files(*files(examples(MONO)[0], 0))
     panel = app.gui.list_panel[0][0]
 
-    def scroll(button, n):
-        for _ in range(n):
-            panel.event_generate("<Button-%d>" % button, x=50, y=50)
-        app.root.update()
+    def scroll(n):
+        app.scroll(panel, 50, 50, n)
         return app.gui.zoomhandler, app.gui.imscale, app.gui.image_offset[0]
 
-    maximum = scroll(4, 10)
+    maximum = scroll(10)
     assert maximum[0] == 10
-    assert scroll(4, 1) == maximum
-    assert scroll(4, 2) == maximum
-    assert scroll(5, 1)[0] == 9
-    assert scroll(5, 12)[0] == 0
+    assert scroll(1) == maximum
+    assert scroll(2) == maximum
+    assert scroll(-1)[0] == 9
+    assert scroll(-12)[0] == 0
     assert app.gui.imscale == pytest.approx(1)
     assert not app.errors
 
@@ -692,12 +720,11 @@ def test_resize_window(app, examples, name):
     app.wait(0.3)
 
     def sizes():
-        charts = [
-            app.gui.bar[i][j].get_tk_widget() for i in range(2) for j in range(app.gui.n_cameras)
-        ]
+        charts = [app.gui.bar[i][j] for i in range(2) for j in range(app.gui.n_cameras)]
         for j, camera in enumerate(ge.DATASETS[name].cameras):
-            image, panel = app.gui.img[j][0], app.gui.list_panel[j][0]
-            width, height = panel.winfo_width(), panel.winfo_height()
+            image = app.gui.img[j][0].deviceIndependentSize()
+            panel = app.gui.tabControl[j].currentWidget()
+            width, height = panel.width(), panel.height()
             # as large as possible with the proportions of the original image
             assert image.width() / image.height() == pytest.approx(
                 camera.size[0] / camera.size[1], rel=0.02
@@ -705,35 +732,32 @@ def test_resize_window(app, examples, name):
             assert image.width() == width or image.height() == height
             assert image.width() <= width and image.height() <= height
             # in the center
-            x, y = panel.coords("all")
+            x, y = panel.position
             assert abs(2 * x + image.width() - width) <= 1
             assert abs(2 * y + image.height() - height) <= 1
         # everything is inside of the window
         for widget in charts + [app.gui.tabControl[j] for j in range(app.gui.n_cameras)]:
-            assert (
-                widget.winfo_rootx() + widget.winfo_width()
-                <= app.root.winfo_rootx() + app.root.winfo_width()
-            )
-            assert (
-                widget.winfo_rooty() + widget.winfo_height()
-                <= app.root.winfo_rooty() + app.root.winfo_height()
-            )
-        return (
-            app.gui.img[0][0].height(),
-            charts[0].winfo_width(),
-            charts[0].winfo_height(),
-        )
+            corner = widget.mapTo(app.root, widget.rect().bottomRight())
+            assert app.root.rect().contains(corner)
+        return app.gui.img[0][0].height(), charts[0].width(), charts[0].height()
 
     # smaller than the minimum size
     app.resize(200, 200)
-    assert (app.root.winfo_width(), app.root.winfo_height()) == app.root.minsize()
+    minimum = app.root.minimumSize()
+    assert app.root.size() == minimum
     small = sizes()
-    app.resize(app.root.minsize()[0] + 700, app.root.minsize()[1] + 400)
+    app.resize(minimum.width() + 700, minimum.height() + 400)
     large = sizes()
     assert all(np.array(large) > small)
     app.resize(200, 200)
     assert sizes() == small
     assert not app.errors
+
+
+def grayscale(pixmap):
+    image = pixmap.toImage().convertToFormat(QImage.Format.Format_Grayscale8)
+    pixels = np.frombuffer(image.constBits(), np.uint8)
+    return pixels.reshape(image.height(), image.bytesPerLine())[:, : image.width()].astype(float)
 
 
 @pytest.mark.parametrize("position", [(0, 0), (150, 100), (500, 200)])
@@ -742,22 +766,23 @@ def test_zoomed_image(app, examples, position):
     app.add_files(*files(examples(MONO)[0], 0))
     app.wait(0.3)
     panel = app.gui.list_panel[0][0]
+    ratio = panel.devicePixelRatioF()
     original = Image.fromarray(app.gui.img_original[0][0])
     for step in range(10):
-        panel.event_generate("<Button-4>", x=position[0], y=position[1])
-        app.root.update()
+        app.scroll(panel, *position)
         # also visible after zooming to a point next to the image
         assert app.gui.img[0][0]
-        shown = np.asarray(ImageTk.getimage(app.gui.img[0][0]).convert("L"), float)
+        shown = grayscale(app.gui.img[0][0])
         # not larger than the panel
-        assert shown.shape[1] <= panel.winfo_width() and shown.shape[0] <= panel.winfo_height()
+        assert shown.shape[1] <= panel.width() * ratio
+        assert shown.shape[0] <= panel.height() * ratio
         if step not in (0, 4):
             continue
         # the same as the visible part of the complete enlarged image
-        w, h = [round(s * app.gui.imscale) for s in app.gui.image_size(0)]
+        w, h = [round(s * app.gui.imscale * ratio) for s in app.gui.image_size(0)]
         x0, y0 = app.gui.image_offset[0]
-        x, y = panel.coords(app.gui.list_image_on_panel[0][0])
-        left, top = max(round(x - x0), 0), max(round(y - y0), 0)
+        x, y = panel.position
+        left, top = [max(round((a - b) * ratio), 0) for a, b in ((x, x0), (y, y0))]
         complete = np.asarray(original.resize((w, h)), float)
         expected = complete[top : top + shown.shape[0], left : left + shown.shape[1]]
         shown = shown[: expected.shape[0], : expected.shape[1]]
@@ -772,12 +797,10 @@ def test_resize_keeps_zoom(app, examples):
     app.add_files(*files(examples(MONO)[0], 0))
     app.wait(0.3)
     panel = app.gui.list_panel[0][0]
-    for _ in range(3):
-        panel.event_generate("<Button-4>", x=150, y=60)
-    app.root.update()
+    app.scroll(panel, 150, 60, 3)
 
     def center():
-        return app.gui.panel_to_image(0, panel.winfo_width() / 2, panel.winfo_height() / 2)
+        return app.gui.panel_to_image(0, panel.width() / 2, panel.height() / 2)
 
     before, imscale, width = center(), app.gui.imscale, app.gui.image_size(0)[0]
     app.resize(1300, 1000)
@@ -793,38 +816,31 @@ def test_resize_without_images(app):
     app.resize(1500, 950)
     app.gui.del_all()
     app.resize(1000, 700)
-    assert not app.gui.frm[6].winfo_viewable()
+    assert not app.gui.tabControl[1].isVisible()
     assert not app.errors
 
 
 # tooltips, deprecated functions and language
 
 
-def test_hint_is_shown_and_removed(app, monkeypatch):
-    def wait(seconds):
-        end = time.time() + seconds
-        while time.time() < end:
-            app.root.update()
-            time.sleep(0.01)
+def show_hint(widget, x=2, y=2):
+    """Request the tooltip like a mouse waiting over the widget."""
+    position = QPoint(x, y)
+    event = QHelpEvent(QEvent.Type.ToolTip, position, widget.mapToGlobal(position))
+    QApplication.sendEvent(widget, event)
+    return QToolTip.text()
 
-    monkeypatch.setattr(hint_label.MyHintLabel, "POPUP_TIME", 100, raising=False)
-    threads = threading.active_count()
-    app.gui.entry_mouse_enter(None, "first")
-    # tkinter must only be used by the main thread, a waiting thread also
-    # delays the end of the program
-    assert threading.active_count() == threads
-    hint = app.gui.my_hint_label
-    app.root.update()
-    assert not hint.winfo_viewable()
-    wait(0.3)
-    assert hint.winfo_viewable()
-    assert hint.attributes("-alpha") == pytest.approx(0.85, abs=0.01)
-    # removed before it is shown
-    app.gui.entry_mouse_enter(None, "second")
-    assert not hint.winfo_exists()
-    app.gui.entry_mouse_leave(None)
-    assert app.gui.my_hint_label is None
-    wait(0.3)
+
+def test_hints_of_frames(app):
+    app.close_popup()
+    frame = app.gui.frm_intrinsics[0]
+    assert "first cameras intrinsics" in show_hint(frame)
+    # the widgets inside of the frame show the same hint
+    for label in frame.findChildren(QLabel):
+        QToolTip.hideText()
+        assert show_hint(label) == frame.toolTip()
+    assert "data browser" in show_hint(app.gui.listbox.viewport())
+    assert show_hint(app.gui.bar[0][0]) != show_hint(app.gui.bar[1][0]) != ""
     assert not app.errors
 
 
@@ -834,61 +850,17 @@ def test_all_toolbar_widgets_have_hints(make_app, examples, language):
     app.start(MONO)
     app.add_files(files(examples(MONO)[0], 0)[0])
     # also shows the widgets to select and change a feature
-    app.gui.btn_move_feature.invoke()
-    app.root.update()
-    widgets = app.gui.frm[0].winfo_children()
-    assert app.gui.select_feature in widgets
-    messages = set()
-    for widget in widgets:
-        assert widget.winfo_viewable()
-        app.gui.entry_mouse_leave(None)
-        widget.event_generate("<Enter>")
-        assert app.gui.my_hint_label is not None, widget
-        messages.add(app.gui.my_hint_label.message)
-    assert len(messages) == len(widgets)
-    assert not app.errors
-
-
-def test_hint_stays_inside_of_frame(app, monkeypatch):
-    monkeypatch.setattr(hint_label.MyHintLabel, "POPUP_TIME", 100)
-    app.close_popup()
-
-    def move(x, y):
-        app.root.event_generate("<Motion>", warp=True, x=x, y=y)
-        end = time.time() + 0.3
-        while time.time() < end:
-            app.root.update()
-            time.sleep(0.01)
-
-    def position(widget):
-        return (
-            widget.winfo_rootx() - app.root.winfo_rootx(),
-            widget.winfo_rooty() - app.root.winfo_rooty(),
-        )
-
-    # a frame with labels which do not cover it completely
-    frame = app.gui.frm[3]
-    x, y = position(frame)
-    label = next(
-        w for w in frame.winfo_children() if w.winfo_class() == "Label" and w.winfo_x() > 5
-    )
-    x_label, y_label = position(label)
-    y_label += label.winfo_height() // 2
-    move(x + 2, y_label)
-    hint = app.gui.my_hint_label
-    assert hint.winfo_viewable()
-    # from the frame to the label and back
-    move(x_label + 5, y_label)
-    assert app.gui.my_hint_label is hint
-    move(x + 2, y_label)
-    assert app.gui.my_hint_label is hint
-    # to another frame
-    move(*[p + 5 for p in position(app.gui.listbox)])
-    assert not hint.winfo_exists()
-    assert app.gui.my_hint_label.message != hint.message
-    # to a widget without hint
-    move(app.root.winfo_width() - 2, 2)
-    assert app.gui.my_hint_label is None
+    app.gui.btn_move_feature.click()
+    app.update()
+    layout = app.gui.toolbar_layout
+    widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
+    widgets = [w for w in widgets if w is not None]
+    assert app.gui.select_feature in widgets and len(widgets) == 15
+    # also when they are disabled
+    assert not app.gui.btn_start.isEnabled()
+    assert all(w.isVisible() for w in widgets)
+    messages = {show_hint(w) for w in widgets}
+    assert "" not in messages and len(messages) == len(widgets)
     assert not app.errors
 
 
@@ -908,11 +880,11 @@ def test_german_texts(make_app, examples):
     app.start(STEREO)
     app.add_folders(*examples(STEREO))
     app.calibrate()
-    assert app.gui.btn_change_feature["text"] == "Aendern"
+    assert app.gui.btn_change_feature.text() == "Aendern"
     assert app.gui.ax[0][0].get_ylabel() == "Pixel"
     app.gui.how_to_calibrate.set("Laden aus Datei")
     app.open_calibration()
-    texts = [w["text"] for w in app.gui.m_frm[0].winfo_children() if w.winfo_class() == "Button"]
+    texts = [b.text() for b in app.gui.frm_load.findChildren(QPushButton)]
     assert texts == ["Int. Parameter Kamera 1", "Int. Parameter Kamera 2", "Ext. Parameter"]
     assert not app.errors
 
@@ -947,12 +919,11 @@ def test_locate_image_of_second_camera(app, examples):
     # only visible for the second camera / another image for the first camera
     only_second = next(p for p in points if p[2] is None)
     different = next(p for p in points if isinstance(p[2], int) and p[2] != p[3])
-    app.gui.clickpoint_to_image()
+    app.gui.btn_locate.click()
     for x, y, _, expected in (only_second, different):
-        app.gui.list_panel[1][0].event_generate("<Button-1>", x=x, y=y)
-        app.root.update()
+        app.click_panel(app.gui.list_panel[1][0], x, y)
         assert app.gui.index.get() == expected
-        assert app.gui.listbox.curselection() == (expected,)
+        assert app.gui.listbox.selected_rows() == [expected]
     assert not app.errors
 
 
@@ -963,20 +934,20 @@ def test_click_and_shift_click(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(5)))
     app.click(1)
-    assert app.gui.listbox.curselection() == (1,)
-    app.click(3, state=0x1)
-    assert app.gui.listbox.curselection() == (1, 2, 3)
+    assert app.gui.listbox.selected_rows() == [1]
+    app.click(3, SHIFT)
+    assert app.gui.listbox.selected_rows() == [1, 2, 3]
 
 
 def test_control_click(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(5)))
     app.click(1)
-    app.click(3, state=CONTROL)
-    app.click(4, state=CONTROL)
-    assert app.gui.listbox.curselection() == (1, 3, 4)
-    app.click(3, state=CONTROL)
-    assert app.gui.listbox.curselection() == (1, 4)
+    app.click(3, CONTROL)
+    app.click(4, CONTROL)
+    assert app.gui.listbox.selected_rows() == [1, 3, 4]
+    app.click(3, CONTROL)
+    assert app.gui.listbox.selected_rows() == [1, 4]
     app.gui.del_single()
     assert app.names() == ["img_00.png", "img_02.png", "img_03.png"]
     assert not app.errors
@@ -1006,18 +977,15 @@ def test_scaled_sizes(make_app):
         # only one application can have an open popup
         app.close_popup()
         gui = app.gui
-        chart = gui.bar[0][0].get_tk_widget()
         return (
-            [gui.icono_open.width(), gui.list_panel[0][0].winfo_reqwidth()],
-            font.Font(app.root, name="TkDefaultFont", exists=True).metrics("linespace"),
-            [chart.winfo_reqwidth(), chart.winfo_reqheight()],
+            [gui.btn_start.iconSize().width(), gui.list_panel[0][0].sizeHint().width()],
+            gui.listbox.fontMetrics().height(),
+            [gui.bar[0][0].sizeHint().width(), gui.bar[0][0].sizeHint().height()],
         )
 
     (images, text, chart), (images_2, text_2, chart_2) = sizes(1), sizes(2)
     assert np.allclose(np.divide(images_2, images), 2, atol=0.05)
-    # some Python versions of uv only have a single font with a fixed size
-    if len(font.families()) > 1:
-        assert text_2 / text == pytest.approx(2, abs=0.25)
+    assert text_2 / text == pytest.approx(2, abs=0.25)
     # the charts depend on the screen size and are not scaled again
     assert np.allclose(chart_2, chart, rtol=0.02)
 
@@ -1027,12 +995,204 @@ def test_click_in_scaled_image(make_app, examples):
     name = "chessboard_1280x720"
     app.start(name)
     app.add_files(*files(examples(name)[0], 0))
-    app.gui.tabControl[0].select(1)
-    app.gui.move_feature()
-    app.root.update()
+    # the window can be limited by a small screen
+    app.resize(app.root.sizeHint().width(), app.root.sizeHint().height())
+    app.gui.tabControl[0].setCurrentIndex(1)
+    app.gui.btn_move_feature.click()
+    app.update()
     assert app.gui.img[0][1].width() > 600
     x, y = app.panel_position(400, 300)
-    app.gui.list_panel[0][1].event_generate("<Button-1>", x=x, y=y)
-    app.root.update()
+    app.click_panel(app.gui.list_panel[0][1], x, y)
     assert np.allclose(app.gui.new_coord_feature[0], [[400, 300]], atol=2)
     assert not app.errors
+
+
+# input by the user
+
+
+def test_typing_in_new_session(app):
+    # width, height and distance, the enter key must not click a button
+    width, height, distance = [
+        e for e in app.popup.findChildren(QLineEdit) if e.isVisible() and not e.isReadOnly()
+    ]
+    for entry, keys, text in (
+        (width, "a1-2.", "12"),
+        (height, "7", "7"),
+        (distance, "x2.5.", "2.5"),
+    ):
+        entry.selectAll()
+        QTest.keyClicks(entry, keys)
+        QTest.keyClick(entry, Qt.Key.Key_Return)
+        assert entry.text() == text
+    assert (app.gui.p_width, app.gui.p_height, app.gui.f_distance) == (12, 7, 2.5)
+    width.selectAll()
+    QTest.keyClick(width, Qt.Key.Key_Delete)
+    assert app.gui.label_msg[0].text() == "width parameter can not be empty"
+    app.gui.add_session()
+    assert app.popup.isVisible()
+    assert not app.errors
+
+
+def test_warning_for_even_pattern(app):
+    assert not app.gui.l_error.isVisible()
+    app.gui.pattern_width.set(8)
+    assert app.gui.l_error.isVisible()
+    app.gui.pattern_width.set(9)
+    assert not app.gui.l_error.isVisible()
+
+
+def test_select_file_type(app):
+    combobox = app.popup.findChildren(QComboBox)[0]
+    for key, text in ((Qt.Key.Key_Down, True), (Qt.Key.Key_Up, False)):
+        QTest.keyClick(combobox, key)
+        assert app.gui.frm_text.isVisible() == text
+        assert app.gui.frm_images.isVisible() != text
+    assert not app.errors
+
+
+def test_popup_closed_during_import(app, examples, monkeypatch):
+    detect = toolboxClass._Load.detect_features
+    calls = []
+
+    def detect_and_close(*args, **kwargs):
+        calls.append(1)
+        if len(calls) == 3:
+            app.popup.close()
+        return detect(*args, **kwargs)
+
+    monkeypatch.setattr(toolboxClass._Load, "detect_features", detect_and_close)
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(6)))
+    # the same as cancelling the import, the loaded images can be used
+    assert app.gui.n_total.get() == app.gui.listbox.count() == 3
+    assert app.gui.btn_play.isEnabled()
+    assert not app.errors
+
+
+def test_only_one_tool_is_active(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    for button in app.gui.tools:
+        button.click()
+        assert [b for b in app.gui.tools if b.isChecked()] == [button]
+        assert app.gui.select_feature.isVisible() == (button is app.gui.btn_move_feature)
+    app.gui.tools[-1].click()
+    assert not any(b.isChecked() for b in app.gui.tools)
+    assert not app.errors
+
+
+def test_zoom_buttons(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    panel = app.gui.list_panel[0][0]
+    app.gui.btn_zoom_more.click()
+    app.click_panel(panel, 100, 100)
+    app.click_panel(panel, 100, 100)
+    assert app.gui.zoomhandler == 2
+    app.gui.btn_zoom_less.click()
+    app.click_panel(panel, 100, 100)
+    assert app.gui.zoomhandler == 1
+    # small steps of a touchpad
+    app.scroll(panel, 100, 100, 7, angle=30)
+    assert app.gui.zoomhandler == 2
+    # a click on the same image resets the zoom
+    app.click(0)
+    assert app.gui.zoomhandler == 0 and app.gui.imscale == 1
+    assert not app.errors
+
+
+def test_click_on_bar(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    app.calibrate()
+    app.update()
+    for chart, variable in ((0, app.gui.index), (1, app.gui.index_corner)):
+        canvas = app.gui.bar[chart][0]
+        rect = app.gui.dr[chart][0][2]
+        x, y = rect.axes.transData.transform((2, rect.get_height() / 2))
+        ratio = canvas.devicePixelRatioF()
+        app.click_panel(canvas, round(x / ratio), round(canvas.height() - y / ratio))
+        assert variable.get() == 2
+    assert app.gui.listbox.selected_rows() == [2]
+    assert not app.errors
+
+
+def test_shortcuts(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    app.root.activateWindow()
+    app.update()
+    QTest.keyClick(app.gui.listbox, Qt.Key.Key_Down)
+    assert app.gui.index.get() == 1
+    QTest.keyClick(app.root, Qt.Key.Key_Delete)
+    assert app.names() == ["img_00.png", "img_02.png", "img_03.png"]
+    QTest.keyClick(app.root, Qt.Key.Key_F5)
+    assert app.popup.isVisible() and app.gui.btn_calibrate.isVisible()
+    assert not app.errors
+
+
+def test_delete_session(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate()
+    app.gui.btn_delete.click()
+    next(b for b in app.popup.findChildren(QPushButton) if b.text() == "Yes").click()
+    assert app.gui.listbox.count() == 0
+    # no old images and results are shown
+    assert all(panel.pixmap is None for panels in app.gui.list_panel for panel in panels)
+    assert app.gui.fx[0].get() == "-"
+    assert app.gui.btn_start.isEnabled() and not app.gui.btn_play.isEnabled()
+    # a new session can be started
+    app.gui.btn_start.click()
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(3)))
+    app.calibrate()
+    assert app.gui.rms[0] > 0
+    assert not app.errors
+
+
+def test_export_parameters(app, examples, tmp_path):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate()
+    names = []
+
+    def save():
+        dialog = QApplication.activeModalWidget()
+        assert isinstance(dialog, QFileDialog)
+        names.append(os.path.basename(dialog.selectedFiles()[0]))
+        # without extension, it is added by the dialog
+        entry = dialog.findChild(QLineEdit)
+        assert entry is not None
+        entry.setText(str(tmp_path / ("file_%d" % len(names))))
+        if len(names) < 3:
+            QTimer.singleShot(100, save)
+        dialog.accept()
+
+    QTimer.singleShot(100, save)
+    app.gui.btn_export.click()
+    assert not app.errors
+    assert [os.path.splitext(n)[0] for n in names] == [
+        "intrinsics_first_camera",
+        "intrinsics_second_camera",
+        "extrinsics",
+    ]
+    matrix, _ = toolboxClass._Load.parse_intrinsics((tmp_path / "file_2.txt").read_text())
+    assert np.allclose(matrix, app.gui.camera_matrix[1])
+    R, T = toolboxClass._Load.parse_extrinsics((tmp_path / "file_3.txt").read_text())
+    assert np.allclose(R, app.gui.R_stereo) and np.allclose(T, app.gui.T_stereo)
+
+
+def test_export_cancelled(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(3)))
+    app.calibrate()
+    QTimer.singleShot(100, lambda: QApplication.activeModalWidget().reject())
+    app.gui.btn_export.click()
+    assert not app.errors
+
+
+def test_opencv_qt_paths_are_removed():
+    # they are set by importing cv2 and would prevent the start on Linux
+    for name in ("QT_QPA_PLATFORM_PLUGIN_PATH", "QT_QPA_FONTDIR"):
+        assert "cv2" not in os.environ.get(name, "")

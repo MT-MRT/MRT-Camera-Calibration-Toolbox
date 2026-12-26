@@ -312,8 +312,9 @@ def test_report_button(app):
     (button,) = [a for a in app.gui.toolbar.actions() if a.iconText() == "Report"]
     assert button is app.gui.act_export_report
     # the other exports are in the menu
-    menu = next(a.menu() for a in app.gui.menus[0].actions() if a.text() == "Export")
-    assert menu.actions() == [
+    # with older versions of PySide6 the menu is only valid as long as its action
+    export = next(a for a in app.gui.menus[0].actions() if a.text() == "Export")
+    assert export.menu().actions() == [
         app.gui.act_export_report,
         app.gui.act_export,
         app.gui.act_export_all,

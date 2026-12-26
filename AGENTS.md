@@ -63,6 +63,7 @@ uv run --with-requirements requirements.txt --with pytest python -m pytest tests
 | `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets for the 3D view |
+| `tests/test_docs.py` | menus and images mentioned in the user manual |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | fixtures `examples`, `app` and `make_app`, class `App` controls the GUI |
@@ -104,6 +105,7 @@ uvx ty check
 main.py             # Start of the application, language and scaling
 Makefile            # Run and test the toolbox
 ruff.toml, ty.toml  # Rules for linting and type checking
+docs/               # User manual, create_docs.py creates its images and the PDF
 tests/              # Tests, see above
   distros/          # Library versions of Linux distributions
 toolboxClass/
@@ -312,6 +314,7 @@ VariableEntry(variable, INTEGER)
 
 - Maintain backward compatibility with Python 3.10+ (oldest tested version)
 - Only use Qt modules included in `PySide6_Essentials`
-- Document new features in `README.md`
+- Document new features in `README.md` and `docs/UserManual.md`, then run `make docs`. It creates
+  the screenshots, the animation and the PDF with `docs/create_docs.py`, do not edit them by hand
 - Ensure i18n strings are added to translation files and compiled
 - Run `ruff format`, `ruff check`, `ty check` and `make test` before finishing a change

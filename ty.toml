@@ -3,6 +3,8 @@
 python-version = "3.10"
 # the installed packages, created with: make create_venv
 python = ".venv"
+# imported by the script creating the manual
+extra-paths = ["tests"]
 
 [rules]
 # the mixins use attributes defined in other classes

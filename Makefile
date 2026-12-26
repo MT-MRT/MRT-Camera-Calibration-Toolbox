@@ -24,7 +24,7 @@ EXAMPLES = examples/.created
 # the tests run in parallel, more threads for each only make them slower
 THREADS = OPENCV_FOR_THREADS_NUM=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
-.PHONY: help run create_venv test create_examples test_all_py_versions test_all_distros
+.PHONY: help run create_venv test create_examples docs test_all_py_versions test_all_distros
 .DEFAULT_GOAL := help
 
 help:
@@ -32,6 +32,7 @@ help:
 	@echo "make create_venv           create or repair the virtual environment ($(VENV))"
 	@echo "make test                  run the tests, e.g. make test ARGS=\"-k stereo\""
 	@echo "make create_examples       create the example images"
+	@echo "make docs                  create the images and the PDF of the user manual"
 	@echo "make test_all_py_versions  run the tests with Python $(PY_VERSIONS)"
 	@echo "                           and with the versions of the Linux distributions"
 	@echo "make test_all_distros      only $(DISTROS)"
@@ -52,6 +53,12 @@ $(VENV)/.installed: requirements.txt Makefile
 
 test: $(VENV)/.installed $(EXAMPLES)
 	$(THREADS) $(PYTHON) -m pytest tests -n $(WORKERS) --dist worksteal $(ARGS)
+
+# WeasyPrint is only needed for the PDF, it is not installed in the environment
+docs: $(VENV)/.installed $(EXAMPLES)
+	$(PYTHON) docs/create_docs.py images
+	uv run --no-project --with weasyprint --with markdown --with matplotlib \
+		python docs/create_docs.py pdf
 
 create_examples: $(VENV)/.installed
 	$(THREADS) $(PYTHON) tests/generate_examples.py

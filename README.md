@@ -127,7 +127,9 @@ Images can also be used when they only show a part of the target, e.g. to get fe
 
 ## Documentation
 
-Further information on the use of the Toolbox and the underlying calculations can be found in [this pdf](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf).
+The [user manual](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/docs/UserManual.pdf) describes the use of the toolbox, the underlying calculations and the file formats. It can also be opened with `Help > User Manual`.
+
+The text of the manual is in `docs/UserManual.md`. After changing it or the interface run `make docs`. This creates the screenshots, the animation and the PDF, needs `uv` and the libraries of [WeasyPrint](https://doc.courtbouillon.org/weasyprint/stable/first_steps.html), e.g. Pango.
 
 ## Tests
 
@@ -145,6 +147,7 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | `make test_all_distros` | run all tests only with the versions of the Linux distributions |
 | `make test_distro_debian-13` | run all tests with the versions of one distribution |
 | `make test_py3.12` | run all tests with one Python version |
+| `make docs` | create the images and the PDF of the user manual |
 | `make create_examples` | create all example images again |
 | `make create_venv` | create or repair the virtual environment `.venv` |
 
@@ -195,6 +198,7 @@ python3 -m pytest tests -x                    # stop at the first failure
 | `tests/test_target.py` | detection of the type and size of the target |
 | `tests/test_partial.py` | detection of partially visible targets |
 | `tests/test_scene.py` | positions of the cameras and targets in the 3D view |
+| `tests/test_docs.py` | menus and images mentioned in the user manual |
 | `tests/test_gui.py` | the complete application, only the file dialogs are replaced |
 | `tests/test_translations.py` | complete and compiled translations |
 | `tests/conftest.py` | helpers to control the GUI in the tests |

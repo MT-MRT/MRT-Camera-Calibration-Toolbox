@@ -9,8 +9,9 @@ PY_VERSIONS ?= 3.10 3.11 3.12 3.13 3.14 3.15
 DISTROS ?= $(sort $(patsubst tests/distros/%.txt,%,$(wildcard tests/distros/*.txt)))
 # number of environments tested at the same time, two cores for each
 JOBS ?= $(shell echo $$((($$(getconf _NPROCESSORS_ONLN) + 1) / 2)))
-# number of tests running at the same time for make test, two cores for each
-WORKERS ?= $(JOBS)
+# number of tests running at the same time for make test, more were slower with
+# 8 cores and 16 threads
+WORKERS ?= 6
 # additional arguments for pytest, e.g. make test ARGS="-k stereo"
 ARGS ?=
 

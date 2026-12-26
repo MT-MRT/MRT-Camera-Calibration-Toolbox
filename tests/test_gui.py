@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
-from PySide6.QtGui import QDesktopServices, QHelpEvent, QImage
+from PySide6.QtGui import QDesktopServices, QHelpEvent, QIcon, QImage, QPainter, QPixmap
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -30,7 +30,8 @@ import toolboxClass._Load
 from toolboxClass.export_functions import format_intrinsics
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 from toolboxClass.miscTools.scaling import automatic_scaling
-from toolboxClass.miscTools.settings import load_settings, open_settings
+from toolboxClass.miscTools.settings import load_settings, load_theme, open_settings
+from toolboxClass.miscTools.theme import background_color, is_dark
 from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
 
@@ -1377,6 +1378,7 @@ def test_enabled_actions(app, examples):
     gui = app.gui
     always = {gui.act_new, gui.act_settings, gui.act_quit, gui.act_manual, gui.act_about}
     always |= {gui.act_show_browser, gui.act_show_results, gui.act_show_charts, *gui.act_views}
+    always |= set(gui.act_themes.values())
 
     def enabled():
         return {a for a in all_actions(app) if a.isEnabled()} - always
@@ -1473,6 +1475,49 @@ def test_settings(make_app):
     assert load_settings() == ("de", None)
     # arguments of the program are preferred
     assert make_app("en", 1).gui.language == "en"
+    assert not app.errors
+
+
+def icon_contrast(action, mode):
+    """Return the largest difference between the icon and the background."""
+    image = QImage(32, 32, QImage.Format.Format_RGB32)
+    image.fill(background_color())
+    painter = QPainter(image)
+    action.icon().paint(painter, 0, 0, 32, 32, Qt.AlignmentFlag.AlignCenter, mode)
+    painter.end()
+    lightness = grayscale(QPixmap.fromImage(image))
+    return np.abs(lightness - lightness[0, 0]).max()
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_themes(make_app, examples, language):
+    app = make_app(language)
+    gui = app.gui
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    app.calibrate()
+    assert gui.act_themes["system"].isChecked()
+    before = background_color()
+    for theme in ("dark", "light", "dark"):
+        gui.act_themes[theme].trigger()
+        app.wait(0.1)
+        assert is_dark() == (theme == "dark")
+        assert load_theme() == theme
+        for action in gui.icons:
+            # also visible when the action is disabled
+            assert icon_contrast(action, QIcon.Mode.Normal) > 150
+            assert 60 < icon_contrast(action, QIcon.Mode.Disabled) < 150
+        background = gui.f[0][0].get_facecolor()
+        assert (sum(background[:3]) < 1.5) == (theme == "dark")
+        # the results are still shown
+        assert len(gui.dr[0][0]) == ge.N_IMAGES
+        assert "mean" in gui.ax[0][0].get_title() or language == "de"
+    # used after the next start
+    app = make_app(language)
+    assert is_dark() and app.gui.act_themes["dark"].isChecked()
+    app.gui.act_themes["system"].trigger()
+    app.wait(0.1)
+    assert background_color() == before
     assert not app.errors
 
 

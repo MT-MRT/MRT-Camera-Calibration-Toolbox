@@ -787,3 +787,24 @@ msgstr 'Cameras'
 
 msgid 'Options'
 msgstr 'Options'
+
+msgid 'System'
+msgstr 'System'
+
+msgid 'Use the colors of the system.'
+msgstr 'Use the colors of the system.'
+
+msgid 'Light'
+msgstr 'Light'
+
+msgid 'Use a light background.'
+msgstr 'Use a light background.'
+
+msgid 'Dark'
+msgstr 'Dark'
+
+msgid 'Use a dark background.'
+msgstr 'Use a dark background.'
+
+msgid 'Theme'
+msgstr 'Theme'

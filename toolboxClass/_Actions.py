@@ -2,9 +2,20 @@ import logging
 import os
 
 from PySide6.QtCore import QSize, Qt, QUrl
-from PySide6.QtGui import QAction, QActionGroup, QDesktopServices, QIcon, QKeySequence, QPixmap
+from PySide6.QtGui import (
+    QAction,
+    QActionGroup,
+    QColor,
+    QDesktopServices,
+    QIcon,
+    QKeySequence,
+    QPainter,
+    QPixmap,
+)
 from PySide6.QtWidgets import QHBoxLayout, QLabel, QToolBar, QWidget
 
+from toolboxClass.miscTools.settings import load_theme, save_theme
+from toolboxClass.miscTools.theme import apply_theme, text_color
 from toolboxClass.miscTools.widgets import VariableComboBox, push_button
 
 logging.basicConfig(level=logging.ERROR)
@@ -12,14 +23,16 @@ logging.basicConfig(level=logging.ERROR)
 # independent of the folder in which the toolbox is started
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ICONS = os.path.join(ROOT, "icons")
+# visibility of the icons of disabled actions, between 0 and 255
+DISABLED_ALPHA = 110
 MANUAL = os.path.join(ROOT, "docs", "UserManual.pdf")
 
 
 class Mixin:
     """Menus, toolbar and status bar, the menus and the toolbar use the same actions."""
 
-    def load_icon(self, name):
-        """Function to load an icon in the size of the scaled GUI."""
+    def load_icon(self, name, color):
+        """Function to load an icon in the size of the scaled GUI with the given color."""
         ratio = self.master.devicePixelRatioF()
         pixmap = QPixmap(os.path.join(ICONS, name + ".png"))
         pixmap = pixmap.scaled(
@@ -27,8 +40,35 @@ class Mixin:
             Qt.AspectRatioMode.KeepAspectRatio,
             Qt.TransformationMode.SmoothTransformation,
         )
+        # the files are black, which is invisible in a dark theme
+        painter = QPainter(pixmap)
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+        painter.fillRect(pixmap.rect(), color)
+        painter.end()
         pixmap.setDevicePixelRatio(ratio)
         return pixmap
+
+    def update_icons(self):
+        """Function to draw the icons with the colors of the theme."""
+        color = text_color()
+        disabled = QColor(color)
+        disabled.setAlpha(DISABLED_ALPHA)
+        for action, name in self.icons.items():
+            icon = QIcon(self.load_icon(name, color))
+            # some styles draw disabled icons nearly invisible
+            icon.addPixmap(self.load_icon(name, disabled), QIcon.Mode.Disabled)
+            action.setIcon(icon)
+
+    def update_theme(self):
+        """Function to use the colors of the theme where Qt does not do it."""
+        self.update_icons()
+        self.frm_intrinsics.update_colors()
+        self.update_chart_colors()
+
+    def select_theme(self, theme):
+        """Function to change the theme immediately and for the next start."""
+        save_theme(theme)
+        apply_theme(theme)
 
     def create_action(
         self,
@@ -56,7 +96,7 @@ class Mixin:
         action = QAction(text, self.master)
         action.setMenuRole(role)
         if icon:
-            action.setIcon(QIcon(self.load_icon(icon)))
+            self.icons[action] = icon
         if short_text:
             action.setIconText(short_text)
         action.setShortcuts([QKeySequence(s) for s in shortcuts])
@@ -70,6 +110,8 @@ class Mixin:
 
     def create_actions(self):
         """Function to create all actions, update_actions() enables them."""
+        # names of the icons
+        self.icons = {}
         # file
         self.act_new = self.create_action(
             self._("New Session..."),
@@ -129,6 +171,19 @@ class Mixin:
             shortcuts=["Ctrl+,"],
             role=QAction.MenuRole.PreferencesRole,
         )
+        group = QActionGroup(self.master)
+        self.act_themes = {}
+        for theme, text, hint in (
+            ("system", self._("System"), self._("Use the colors of the system.")),
+            ("light", self._("Light"), self._("Use a light background.")),
+            ("dark", self._("Dark"), self._("Use a dark background.")),
+        ):
+            action = self.create_action(
+                text, lambda theme=theme: self.select_theme(theme), hint, checkable=True
+            )
+            group.addAction(action)
+            self.act_themes[theme] = action
+        self.act_themes[load_theme()].setChecked(True)
         self.act_quit = self.create_action(
             self._("Quit"),
             self.master.close,
@@ -228,6 +283,7 @@ class Mixin:
             self.act_move_feature,
             self.act_locate,
         ]
+        self.update_icons()
 
     def create_view_actions(self):
         """Function to create the actions to select a tab and to show or hide an area."""
@@ -310,6 +366,7 @@ class Mixin:
                     None,
                     self.act_close,
                     None,
+                    (self._("Theme"), list(self.act_themes.values())),
                     self.act_settings,
                     None,
                     self.act_quit,
@@ -358,7 +415,7 @@ class Mixin:
         self.toolbar = QToolBar(self._("Toolbar"))
         self.toolbar.setMovable(False)
         self.toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextUnderIcon)
-        size = self.load_icon("plus").deviceIndependentSize().toSize()
+        size = self.load_icon("plus", text_color()).deviceIndependentSize().toSize()
         self.toolbar.setIconSize(QSize(size))
         # there is no menu to show a hidden toolbar again
         self.master.setContextMenuPolicy(Qt.ContextMenuPolicy.PreventContextMenu)

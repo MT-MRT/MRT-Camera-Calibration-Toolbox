@@ -5,6 +5,7 @@ from matplotlib.path import Path
 from PIL import Image
 from PySide6.QtGui import QImage, QPixmap
 
+from toolboxClass.miscTools.theme import highlight_color, style_axes, text_color
 from toolboxClass.plot_functions import (
     create_feature_image,
     create_heat_map,
@@ -347,7 +348,7 @@ class Mixin:
             if self.r_error[j]:
                 for i in range(len(self.dr[k][j])):
                     if i == index:
-                        self.dr[k][j][i].set_color("#9a1046")
+                        self.dr[k][j][i].set_color(highlight_color())
                     else:
                         self.dr[k][j][i].set_color("#5095c8")
                 self.bar[k][j].draw()
@@ -361,6 +362,7 @@ class Mixin:
             self.dr[k] = []
             for j in range(self.n_cameras):
                 self.ax[k][j].clear()
+                style_axes(self.ax[k][j])
                 self.dr[k].append([])
                 data = None
                 m_error = None
@@ -388,7 +390,7 @@ class Mixin:
                     for rect, i in zip(rects, ind):
                         rect.set_label(i + 1)
                         if i == index:
-                            rect.set_color("#9a1046")
+                            rect.set_color(highlight_color())
                         else:
                             rect.set_color("#5095c8")
                         self.dr[k][j].append(rect)
@@ -409,7 +411,9 @@ class Mixin:
                         )
                     # create dashed line for RMS reprojection mean
                     if k == 0:
-                        self.ax[k][j].axhline(y=m_error, color="k", linestyle="--", label="z")
+                        self.ax[k][j].axhline(
+                            y=m_error, color=text_color().name(), linestyle="--", label="z"
+                        )
                     title = title_names[k]
                     if k == 0:
                         title += self._(", mean %.3f") % m_error
@@ -418,7 +422,7 @@ class Mixin:
                         self.ax[k][j].set_title(title, fontsize=10)
                     else:
                         self.ax[k][j].set_title(
-                            title + self._(" (Not Updated)"), color="#9a1046", fontsize=10
+                            title + self._(" (Not Updated)"), color=highlight_color(), fontsize=10
                         )
                 # for empty error data, only set the chart titles
                 else:
@@ -430,6 +434,15 @@ class Mixin:
                 self.ax[k][j].autoscale(tight=True)
                 self.f[k][j].tight_layout()  # Adjust size
                 self.bar[k][j].draw()
+
+    def update_chart_colors(self):
+        """Function to draw the charts with the colors of the theme."""
+        for axes, canvases in zip(self.ax, self.bar):
+            for ax, canvas in zip(axes, canvases):
+                style_axes(ax)
+                canvas.draw_idle()
+        if self.n_cameras:
+            self.loadBarError([0, 1])
 
     def on_press(self, event, i, j):
         """Function to update the selected pose after a click on a bar of a chart.

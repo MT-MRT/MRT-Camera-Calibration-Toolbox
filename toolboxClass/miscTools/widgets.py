@@ -33,6 +33,7 @@ from PySide6.QtWidgets import (
 )
 
 from toolboxClass.miscTools.scaling import scaled_font
+from toolboxClass.miscTools.theme import highlight_color, is_dark
 from toolboxClass.miscTools.variables import Variable
 
 # allowed texts of entries
@@ -44,8 +45,6 @@ WHEEL_STEP = 120
 TITLE_FONT = 1.2
 # reserves space for the parameters
 WIDEST_NUMBER = "-0000.000"
-# color of the standard deviations
-HIGHLIGHT = "#9a1046"
 
 
 # widgets linked to a variable
@@ -126,6 +125,8 @@ def small_label(factor, color=None):
 def set_text(label, text, color=None):
     """Set the text and its color, without color the default one is used."""
     label.setText(text)
+    if is_dark():
+        color = {"red": "#ff7b72", "green": "#6fcf7c"}.get(color, color)
     label.setStyleSheet("color: %s;" % color if color else "")
 
 
@@ -240,11 +241,16 @@ class ParameterTable(QWidget):
             else:
                 continue
             label.setFont(self.bold_font if bold else self.normal_font)
-            if column in self.highlighted:
-                label.setStyleSheet("color: %s;" % HIGHLIGHT)
             self.grid.addWidget(label, self.row, column)
             self.columns.setdefault(column, []).append(label)
         self.row += 1
+        self.update_colors()
+
+    def update_colors(self):
+        """Use the colors of the theme."""
+        for column in self.highlighted:
+            for label in self.columns.get(column, []):
+                label.setStyleSheet("color: %s;" % highlight_color())
 
     def show_columns(self, columns, visible):
         for column in columns:

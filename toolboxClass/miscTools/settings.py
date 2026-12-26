@@ -2,6 +2,8 @@
 
 from PySide6.QtCore import QSettings
 
+from toolboxClass.miscTools.theme import THEMES
+
 LANGUAGES = {"en": "English", "de": "Deutsch"}
 
 
@@ -27,6 +29,18 @@ def load_settings():
     except ValueError:
         scaling = None
     return language, scaling
+
+
+def load_theme():
+    """Return the name of the theme, by default the one of the system."""
+    theme = open_settings().value("theme")
+    return theme if theme in THEMES else THEMES[0]
+
+
+def save_theme(theme):
+    settings = open_settings()
+    settings.setValue("theme", theme)
+    settings.sync()
 
 
 def save_settings(language, scaling):

@@ -13,6 +13,7 @@ from PySide6.QtWidgets import (
 )
 
 from toolboxClass.miscTools.scaling import REFERENCE_DPI, scaled_font
+from toolboxClass.miscTools.theme import ThemeWatcher, style_axes
 from toolboxClass.miscTools.variables import FloatVariable, IntVariable, Variable
 from toolboxClass.miscTools.widgets import (
     ChartCanvas,
@@ -437,6 +438,7 @@ class Mixin:
                 self.ax[i].append(figure.add_subplot(111))
                 canvas = ChartCanvas(figure, *[round(m * self.scaling) for m in MIN_CHART_SIZE])
                 self.bar[i].append(canvas)
+                style_axes(self.ax[i][j])
                 self.ax[i][j].set_title(title_names[i], fontsize=10)
                 self.ax[i][j].set_xlabel(xlabel_names[i], fontsize=7)
                 self.ax[i][j].set_ylabel(self._("Pixels"), fontsize=7)
@@ -517,6 +519,7 @@ class Mixin:
         # set GUI for one camera
         self.show_second_camera(False)
         self.update_actions()
+        self.theme_watcher = ThemeWatcher(self.master, self.update_theme)
 
     def show_second_camera(self, visible):
         """Function to adjust the main window to one or two cameras."""

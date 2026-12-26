@@ -131,6 +131,7 @@ toolboxClass/
     variables.py            # Values which inform widgets about changes
     widgets.py              # Widgets of the main window and the popups
     settings.py             # Settings saved for the next start
+    theme.py                # Light and dark theme
     qt_plugins.py           # Use OpenCV and Qt in the same program
     scaling.py              # Scaling of the GUI for high resolutions
   locales/                  # Translations and compile_translations.py
@@ -237,6 +238,8 @@ QLabel(self._("Settings calibration"))
 ### GUI Patterns
 - Create functions of the menus and the toolbar with `create_action()` in `_Actions.py`, each one
   needs a hint. `update_actions()` enables them depending on the session, do not do it elsewhere
+- Do not use fixed colors for texts and lines, see `miscTools/theme.py`. `update_theme()` is called
+  after the theme was changed. Icons are black and drawn with the color of the text
 - Show results with `ParameterTable`, its numbers are linked to variables
 - Create popups with `layout = self.create_popup(title)` and show them with `self.show_popup()`
 - Close popups with `self.popup.close()`, their widgets exist until the next popup is created

@@ -63,7 +63,7 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` th
 make run
 ```
 
-The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, use `File > Settings`, where the language can be changed as well. The images and charts also adapt to the size of the window.
+The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, use `File > Settings`, where the language can be changed as well. `File > Theme` selects a light or dark theme, by default the colors of the system are used. The images and charts also adapt to the size of the window.
 
 ## Getting Started
 

@@ -12,7 +12,8 @@ from toolboxClass import (
 )
 from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths
 from toolboxClass.miscTools.scaling import apply_scaling, automatic_scaling
-from toolboxClass.miscTools.settings import LANGUAGES, load_settings
+from toolboxClass.miscTools.settings import LANGUAGES, load_settings, load_theme
+from toolboxClass.miscTools.theme import apply_theme
 
 remove_opencv_qt_paths()
 
@@ -56,6 +57,7 @@ class MRTCalibrationToolbox(
         self.screen_height = h
         # size of the GUI, None to adapt it to the screen
         self.scaling = scaling or automatic_scaling(w, h)
+        apply_theme(load_theme())
         apply_scaling(master, self.scaling, keep_larger_fonts=not scaling)
         master.setWindowTitle(self._("MRT Camera Calibration Toolbox"))
         self.initialize_GUI_variables()

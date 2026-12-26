@@ -6,7 +6,7 @@ import cv2
 import numpy as np
 
 import toolboxClass.miscTools.datastring as datastring
-from toolboxClass.target_functions import find_asymmetric_grid
+from toolboxClass.target_functions import find_asymmetric_grid, find_symmetric_grid
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -63,6 +63,10 @@ def detect_features(
         # OpenCV returns a wrong order for an even width
         if pattern_width % 2 == 0:
             return False, None
+    elif is_symmetric:
+        features = find_symmetric_grid(image, pattern_width, pattern_height)
+        if features is not None:
+            return True, to_opencv4_shape(features.astype(np.float32))
 
     pre_processing = 4
     if is_symmetric:

@@ -177,6 +177,57 @@ def order_asymmetric_grid(points, grid, width, height):
     return best
 
 
+def find_symmetric_grid(image, width, height):
+    """Find the circles of a symmetric grid.
+
+    cv2.findCirclesGrid() often fails when there are other dots next to the target.
+
+    Args:
+        image: Grayscale image.
+        width, height: Number of circles in both directions.
+
+    Returns:
+        numpy.ndarray or None: Centers with shape (width * height, 2) in the order
+            of create_symmetric_grid_pattern(), None if the grid is not found.
+    """
+    for points, grid in find_circle_grids(image):
+        keep = without_sparse_borders(grid)
+        if np.count_nonzero(keep) != width * height:
+            continue
+        features = order_symmetric_grid(points[keep], grid[keep], width, height)
+        if features is not None:
+            return features
+    return None
+
+
+def order_symmetric_grid(points, grid, width, height):
+    """Sort the circles of a complete symmetric grid in the same way as OpenCV.
+
+    Args:
+        points: Centers of the circles with shape (width * height, 2).
+        grid: Integer positions of the circles in the grid.
+        width, height: Number of circles in both directions.
+
+    Returns:
+        numpy.ndarray or None: Sorted centers, None if the size is different.
+    """
+    size = tuple(np.ptp(grid, axis=0) + 1)
+    if size not in ((width, height), (height, width)):
+        return None
+    rows = points[np.lexsort(grid.T[::-1])].reshape(*size, 2)
+    if size != (width, height):
+        rows = rows.transpose(1, 0, 2)
+    # start at the corner in the upper left
+    if (rows[-1, 0] - rows[0, 0]).sum() < 0:
+        rows = rows[::-1]
+    if (rows[0, -1] - rows[0, 0]).sum() < 0:
+        rows = rows[:, ::-1]
+    # both directions of a square grid are possible, start with the horizontal one
+    if width == height and rows[-1, 0, 1] < rows[0, -1, 1]:
+        rows = rows.transpose(1, 0, 2)
+    return rows.reshape(-1, 2)
+
+
 def find_circle_grids(image):
     """Find grids of circles, which can be incomplete or have additional dots.
 

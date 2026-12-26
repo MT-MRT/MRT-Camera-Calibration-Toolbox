@@ -31,11 +31,12 @@ EXAMPLES = examples/.created
 # the tests run in parallel, more threads for each only make them slower
 THREADS = OPENCV_FOR_THREADS_NUM=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 
-.PHONY: help run create_venv test test_versions create_examples docs test_all_py_versions test_all_distros
+.PHONY: help run exe create_venv test test_versions create_examples docs test_all_py_versions test_all_distros
 .DEFAULT_GOAL := help
 
 help:
 	@echo "make run                   start the toolbox"
+	@echo "make exe                   create a single executable file for this system in dist/"
 	@echo "make create_venv           create or repair the virtual environment ($(VENV))"
 	@echo "make test                  run the tests, e.g. make test ARGS=\"-k stereo\""
 	@echo "make test_versions         run the tests with the most important versions in parallel:"
@@ -48,6 +49,12 @@ help:
 
 run: $(VENV)/.installed
 	$(PYTHON) main.py
+
+# PyInstaller is only needed here, it is not installed in the environment. The
+# version is also defined in .github/workflows/executables.yml
+exe:
+	uv run --no-project --python 3.13 --with-requirements requirements.txt \
+		--with pyinstaller==6.22.3 pyinstaller --noconfirm toolbox.spec
 
 # Existing environments are kept, only missing packages are installed. Without
 # the same Python version the installed packages would not be found.

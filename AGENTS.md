@@ -113,6 +113,8 @@ uvx ty check
 ```
 main.py             # Start of the application, language and scaling
 Makefile            # Run and test the toolbox
+toolbox.spec        # Files included in the executable, see make exe
+.github/workflows/  # Creates the executables and publishes them for tags like v2.0
 ruff.toml, ty.toml  # Rules for linting and type checking
 docs/               # User manual, create_docs.py creates its images and the PDF
 tests/              # Tests, see above
@@ -338,6 +340,12 @@ VariableEntry(variable, INTEGER)
 - It is independent of the theme and only uses matplotlib, do not use colors of `miscTools/theme.py`
 - `self.calibration_info` are the settings of the shown results, the user can change the current ones.
   Call `remember_calibration()` together with new results
+
+## Executable
+
+- Find files with paths relative to `__file__`, this also works in the executable
+- Add new files used by the program, e.g. a language, to `toolbox.spec`
+- `main.py --check` starts the program, tests the included files and closes it again
 
 ## Contributing
 

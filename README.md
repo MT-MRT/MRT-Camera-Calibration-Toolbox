@@ -52,6 +52,20 @@ On Linux, Qt needs some libraries of the system to show windows with X11, e.g. `
 
 ## Installation
 
+### Executable
+
+Starting with version 2.0, the [releases](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases) contain executables for Windows and Linux (64 bit, x86). They include Python and all modules, nothing has to be installed. The start takes some seconds, as the file is unpacked each time.
+
+- **Windows**: `MRT-Camera-Calibration-Toolbox-<version>-windows-x64.exe`. The file is not signed, so Windows can show a warning when it is started for the first time.
+- **Linux**: `MRT-Camera-Calibration-Toolbox-<version>-linux-x64`. It needs glibc 2.35 or newer, e.g. Ubuntu 22.04 or Debian 12, but not RHEL 9. The OpenGL libraries of the system are used, they are included in all common desktops (`libegl1` and `libgl1` on Debian and Ubuntu). Allow to execute the file after the download:
+
+```bash
+chmod +x MRT-Camera-Calibration-Toolbox-*-linux-x64
+./MRT-Camera-Calibration-Toolbox-*-linux-x64
+```
+
+### Source code
+
 You can download the source code and execute the toolbox [main.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/main.py) directly on your computer through the Linux or Windows terminal:
 
 ```bash
@@ -159,6 +173,7 @@ This needs [uv](https://docs.astral.sh/uv/getting-started/installation/) and `ma
 | `make test_all_distros` | run all tests only with the versions of the Linux distributions |
 | `make test_distro_debian-13` | run all tests with the versions of one distribution |
 | `make test_py3.12` | run all tests with one Python version |
+| `make exe` | create a single executable file for the current system in the folder `dist` |
 | `make docs` | create the images and the PDF of the user manual |
 | `make create_examples` | create all example images again |
 | `make create_venv` | create or repair the virtual environment `.venv` |
@@ -246,13 +261,20 @@ python3 toolboxClass/locales/compile_translations.py
 
 `tests/test_translations.py` checks that all texts are translated and compiled.
 
+## Publishing a version
+
+1. Set the version in `toolboxClass/version.py` and `docs/UserManual.md`, run `make docs` and `make test_all_py_versions`.
+2. Push the commit and a tag with the same version, e.g. `git tag v2.0` and `git push origin v2.0`.
+
+The GitHub action `.github/workflows/executables.yml` then creates the executables for Windows and Linux, tests their start and publishes them in the release of this tag. A missing release is created, the text of an existing one is kept. The action can also be started by hand on GitHub, then the executables are only saved as artifacts of the run.
+
 ## Contributing 
 
 Contributions are very welcome. Open a fresh issue to start a discussion around a feature idea or a bug.
 
 ## Acknowledgments
 
-For [quaternions.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/quaternions.py) code based on: Christoph Hagen. "averaging quaternions". Available here: [https://github.com/christophhagen/averaging-quaternions](https://github.com/christophhagen/averaging-quaternions)
+For [quaternions.py](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/blob/master/toolboxClass/miscTools/quaternions.py) code based on: Christoph Hagen. "averaging quaternions". Available here: [https://github.com/christophhagen/averaging-quaternions](https://github.com/christophhagen/averaging-quaternions)
 
 Toolbar icons obtain from: [https://www.iconfinder.com](https://www.iconfinder.com)
 

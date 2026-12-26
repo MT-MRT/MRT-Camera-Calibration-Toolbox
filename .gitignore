@@ -1,3 +1,5 @@
 examples/*
+build/
+dist/
 *.pyc
 *.json

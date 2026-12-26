@@ -1,0 +1,115 @@
+name: Executables
+
+# A tag like v2.0 publishes the executables in the GitHub release of this tag.
+# Started by hand they are only created, see "Artifacts" of the run.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - system: windows
+            runner: windows-latest
+            extension: .exe
+          # The executable needs the glibc of this version or a newer one, so
+          # use the oldest one supported by PySide6
+          - system: linux
+            runner: ubuntu-22.04
+            extension: ""
+    name: ${{ matrix.system }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    env:
+      BUILT: dist/MRT-Camera-Calibration-Toolbox${{ matrix.extension }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Check the version
+        id: version
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' toolboxClass/version.py)
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version in toolboxClass/version.py"
+            exit 1
+          fi
+          echo "file=MRT-Camera-Calibration-Toolbox-$version-${{ matrix.system }}-x64${{ matrix.extension }}" >> "$GITHUB_OUTPUT"
+
+      # libraries of Qt which are missing on many systems, they are included
+      - name: Install the libraries for Qt
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb xauth \
+            libegl1 libgl1 libglib2.0-0 libdbus-1-3 libfontconfig1 libxkbcommon-x11-0 \
+            libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-randr0 \
+            libxcb-render-util0 libxcb-shape0 libxcb-sync1 libxcb-xfixes0 libxcb-xinerama0 \
+            libxcb-xkb1
+
+      # the same command as make exe
+      - name: Create the executable
+        run: >
+          uv run --no-project --python 3.13 --with-requirements requirements.txt
+          --with pyinstaller==6.22.3 pyinstaller --noconfirm toolbox.spec
+
+      # an error at the start opens a dialog, the program does not end
+      - name: Start the executable on Windows
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $exe = Start-Process $env:BUILT -ArgumentList "--check" -PassThru
+          $null = $exe.Handle
+          if (-not $exe.WaitForExit(120000)) {
+            taskkill /F /T /PID $exe.Id
+            throw "The executable did not start"
+          }
+          if ($exe.ExitCode -ne 0) { throw "Exit code $($exe.ExitCode)" }
+
+      - name: Start the executable on Linux
+        if: runner.os == 'Linux'
+        run: QT_QPA_PLATFORM=xcb timeout 120 xvfb-run -a "$BUILT" --check
+
+      - name: Add the version to the name
+        run: mv "$BUILT" "dist/${{ steps.version.outputs.file }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: executable-${{ matrix.system }}
+          path: dist/${{ steps.version.outputs.file }}
+          if-no-files-found: error
+
+  # only when all executables were created
+  release:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: executable-*
+          path: files
+          merge-multiple: true
+
+      # a release created by hand keeps its text
+      - name: Publish the executables
+        run: |
+          if ! gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --generate-notes
+          fi
+          gh release upload "$GITHUB_REF_NAME" files/* --clobber

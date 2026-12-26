@@ -222,7 +222,7 @@ class ParameterTable(QWidget):
         self.row += 2
 
     def add_row(self, cells, bold=False):
-        """Add a row of names, variables and empty texts."""
+        """Add a row of names, variables and empty texts, the first name uses empty cells."""
         right = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         for column, content in enumerate(cells):
             if isinstance(content, Variable):
@@ -241,7 +241,11 @@ class ParameterTable(QWidget):
             else:
                 continue
             label.setFont(self.bold_font if bold else self.normal_font)
-            self.grid.addWidget(label, self.row, column)
+            span = 1
+            if column == 0:
+                while span < len(cells) and cells[span] == "":
+                    span += 1
+            self.grid.addWidget(label, self.row, column, 1, span)
             self.columns.setdefault(column, []).append(label)
         self.row += 1
         self.update_colors()

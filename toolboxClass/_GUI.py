@@ -193,6 +193,8 @@ class Mixin:
             [Variable(), Variable(), Variable()],
         ]
         self.T_text = [Variable(), Variable(), Variable()]
+        # shortest distance between the cameras
+        self.distance_text = Variable()
         # the same rotation as angles around the x, y and z axis
         self.euler_text = [Variable(), Variable(), Variable()]
         # largest distance shown in the 3D view and whether targets are shown at the markers
@@ -407,6 +409,7 @@ class Mixin:
         table.add_heading(self._("Translation vector (mm)"))
         table.add_row(["x", "y", "z"], bold=True)
         table.add_row(self.T_text)
+        table.add_row([self._("Camera distance |T|"), "", self.distance_text])
         table.add_heading(self._("Reprojection error (px)"))
         table.add_row(["RMS", "", self.rms_text[2]])
         self.frm_extrinsics = table

@@ -898,6 +898,26 @@ def test_rotation_to_euler_gimbal_lock(y):
     assert np.allclose(rotation(*angles), R)
 
 
+def test_camera_distance(app, examples):
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    assert app.gui.distance_text.get() == "-"
+    app.calibrate()
+    vector = [float(v.get()) for v in app.gui.T_text]
+    distance = float(app.gui.distance_text.get())
+    assert distance == pytest.approx(np.linalg.norm(vector), abs=0.002)
+    # the distance used to create the images
+    d = ge.DATASETS[STEREO]
+    r, t = ge.poses(STEREO, "perfect")[0]
+    (r1, t1), (r2, t2) = [ge.camera_pose(d, r, t, j) for j in range(2)]
+    R1, R2 = [m if np.shape(m) == (3, 3) else cv2.Rodrigues(np.asarray(m))[0] for m in (r1, r2)]
+    centers = [-R.T @ np.ravel(t) for R, t in ((R1, t1), (R2, t2))]
+    assert distance == pytest.approx(np.linalg.norm(centers[0] - centers[1]), rel=0.02)
+    app.gui.del_all()
+    assert app.gui.distance_text.get() == "-"
+    assert not app.errors
+
+
 def test_euler_angles(app, examples):
     app.start(STEREO)
     app.add_folders(*examples(STEREO))

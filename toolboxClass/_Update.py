@@ -69,6 +69,9 @@ class Mixin:
         # zeros are valid, e.g. for parallel cameras
         available = bool(np.any(self.R_stereo))
         angles = rotation_to_euler(self.R_stereo)
+        if r_cameras2:
+            distance = np.linalg.norm(self.T_stereo)
+            set_number(self.distance_text, distance, LENGTH_DECIMALS, available)
         for j in range(r_cameras2):
             if j == 2:
                 set_number(self.rms_text[j], self.rms[j])

@@ -89,7 +89,7 @@ The images of both cameras are shown side by side. The borders between the image
 
 The table on the right shows the mean and the standard deviation (SD) of the parameters. The standard deviation is only available when several groups of images are used.
 
-For two cameras, the rotation matrix `R` and the translation vector `T` transform a point from the coordinate system of camera 1 to camera 2: `X2 = R X1 + T`. The Euler angles are another description of the same rotation, in degrees. The rotations are done around the fixed axes, first `x`, then `y`, then `z`: `R = Rz(z) Ry(y) Rx(x)`. They are only shown as a reference, the exported files contain the rotation matrix.
+For two cameras, the rotation matrix `R` and the translation vector `T` transform a point from the coordinate system of camera 1 to camera 2: `X2 = R X1 + T`. The camera distance `|T|` is the length of this vector, the shortest distance between the optical centers of both cameras. The Euler angles are another description of the same rotation, in degrees. The rotations are done around the fixed axes, first `x`, then `y`, then `z`: `R = Rz(z) Ry(y) Rx(x)`. They are only shown as a reference, the exported files contain the rotation matrix.
 
 ### 3D view
 

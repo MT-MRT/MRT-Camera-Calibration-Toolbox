@@ -850,3 +850,6 @@ msgstr 'difference between the cameras %.2f mm'
 
 msgid 'The positions of the targets can not be calculated.'
 msgstr 'The positions of the targets can not be calculated.'
+
+msgid 'Camera distance |T|'
+msgstr 'Camera distance |T|'

@@ -29,12 +29,12 @@ import toolboxClass._Calibration
 import toolboxClass._Export
 import toolboxClass._Load
 from toolboxClass.calibration_functions import run_clustering_calibration
-from toolboxClass.export_functions import format_intrinsics
+from toolboxClass.export_functions import format_extrinsics, format_intrinsics
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 from toolboxClass.miscTools.plot_patterns import pre_plot
 from toolboxClass.miscTools.scaling import automatic_scaling
 from toolboxClass.miscTools.settings import load_settings, load_theme, open_settings
-from toolboxClass.miscTools.theme import background_color, is_dark
+from toolboxClass.miscTools.theme import apply_theme, background_color, fixed_color, is_dark
 from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
 
@@ -1026,7 +1026,8 @@ def test_layout_of_parameters(app, examples):
     assert app.gui.n_total.get() == ge.N_IMAGES
     app.calibrate(k=3, r=5)
     app.update()
-    labels = results.findChildren(QLabel)
+    # without the explanation of fixed values
+    labels = [w for w in results.findChildren(QLabel) if not w.isHidden()]
     numbers = [w for w in labels if isinstance(w, VariableLabel)]
     # the size does not change when the results are shown
     results.adjust_width()
@@ -1564,17 +1565,171 @@ def test_options_in_both_dialogs(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(6)))
     app.gui.act_options.trigger()
-    # the last ones fix k1, k2 and k3
-    app.popup.findChildren(QCheckBox)[-1].click()
+    # the last options fix k1, k2 and k3, followed by the fixed values
+    app.popup.findChildren(QCheckBox)[6].click()
     app.close_popup()
     button = app.open_calibration()
     boxes = app.popup.findChildren(QCheckBox)
-    assert [b.isChecked() for b in boxes] == [False] * 6 + [True]
+    assert [b.isChecked() for b in boxes] == [False] * 6 + [True] + [False] * 6
     boxes[3].click()
     assert app.gui.p_zero_tangent_distance.get()
     button.click()
     # p1, p2 and k3 are not calculated
     assert [app.gui.dist_coefs[0][i][0] == 0 for i in range(5)] == [False, False, True, True, True]
+    assert not app.errors
+
+
+# fixed intrinsic parameters
+
+
+def write_intrinsics(path, camera, distortion=(0, 0, 0, 0, 0)):
+    path.write_text(format_intrinsics(ge.camera_matrix(camera), np.reshape(distortion, (5, 1))))
+    return path
+
+
+def fixed_labels(app):
+    """Return the texts of the results with the color of fixed values."""
+    labels = app.gui.frm_results.findChildren(VariableLabel)
+    return [w.text() for w in labels if fixed_color() in w.styleSheet()]
+
+
+def test_only_extrinsics(app, examples, tmp_path):
+    d = ge.DATASETS[STEREO]
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    button = app.open_calibration()
+    for j in range(2):
+        app.choose_files(write_intrinsics(tmp_path / ("%d.txt" % j), d.cameras[j]))
+        [b for b in app.popup.findChildren(QPushButton) if b.text() == "Load file"][j].click()
+        assert all(v.get() for v in app.gui.fix_group[j].values())
+    app.gui.c_k.set(3)
+    app.gui.c_r.set(6)
+    button.click()
+    app.close_popup()
+    gui = app.gui
+    for j in range(2):
+        # exactly the values of the file, also for the smaller image
+        assert np.allclose(gui.camera_matrix[j], ge.camera_matrix(d.cameras[j]), atol=1e-6)
+        assert not np.any(gui.dist_coefs[j])
+        assert gui.fx[j].get() == "%.3f" % d.cameras[j].fx
+        assert gui.k1[j].get() == "0.00000"
+        assert gui.sd_fx[j].get() == gui.sd_k5[j].get() == "fixed"
+    assert np.allclose(gui.R_stereo, d.stereo.R, atol=0.005)
+    assert np.allclose(gui.T_stereo, d.stereo.T, atol=1)
+    # mean and deviation of nine parameters of both cameras, the extrinsics are calculated
+    assert len(fixed_labels(app)) == 36
+    assert not gui.frm_intrinsics.notes[0].isHidden()
+    assert gui.frm_extrinsics.notes[0].isHidden()
+    assert 0 < gui.rms[2] < 0.5
+    # a new session has other cameras
+    gui.act_close.trigger()
+    app.popup.findChildren(QPushButton)[0].click()
+    assert not any(v.get() for f in gui.fix_group for v in f.values())
+    assert not fixed_labels(app)
+    assert not app.errors
+
+
+def test_fixed_values_of_one_camera(app, examples):
+    d = ge.DATASETS[STEREO]
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    button = app.open_calibration()
+    entry = next(
+        e
+        for e in app.popup.findChildren(QLineEdit)
+        if getattr(e, "variable", None) is app.gui.fixed_values[1]["fx"]
+    )
+    assert not entry.isEnabled()
+    boxes = app.popup.findChildren(QCheckBox)[7:]
+    # focal length of the second camera
+    boxes[6].click()
+    assert entry.isEnabled()
+    button.click()
+    assert "Camera 2" in app.gui.label_fixed.text() and "fx" in app.gui.label_fixed.text()
+    assert not np.any(app.gui.camera_matrix[0])
+    QTest.keyClicks(entry, "350.5")
+    app.gui.fixed_values[1]["fy"].set("351")
+    button.click()
+    assert not app.gui.label_fixed.text()
+    app.close_popup()
+    assert app.gui.camera_matrix[1][0][0] == 350.5 and app.gui.camera_matrix[1][1][1] == 351
+    assert abs(app.gui.camera_matrix[0][0][0] / d.cameras[0].fx - 1) < 0.02
+    assert np.allclose(app.gui.T_stereo, d.stereo.T, atol=5)
+    assert fixed_labels(app) == ["350.500", "fixed", "351.000", "fixed"]
+    # without fixed values nothing is marked
+    app.gui.fix_group[1]["fx", "fy"].set(False)
+    app.calibrate()
+    assert not fixed_labels(app) and app.gui.frm_intrinsics.notes[0].isHidden()
+    assert app.gui.sd_fx[1].get() != "fixed"
+    assert not app.errors
+
+
+def test_fixed_by_options(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(6)))
+    app.gui.p_fix_k3.set(True)
+    app.gui.p_zero_tangent_distance.set(True)
+    app.calibrate()
+    assert fixed_labels(app) == ["0.00000", "fixed"] * 3
+    # the color depends on the theme
+    before = fixed_color()
+    apply_theme("dark")
+    app.update()
+    assert fixed_color() != before and len(fixed_labels(app)) == 6
+    apply_theme("system")
+    assert not app.errors
+
+
+@pytest.mark.parametrize("name, value", [("cx", "700"), ("cy", ""), ("fx", "0"), ("k1", "-")])
+def test_invalid_fixed_values(app, examples, name, value):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    button = app.open_calibration()
+    for n, v in (("fx", 700), ("fy", 700), ("cx", 320), ("cy", 240)):
+        app.gui.fixed_values[0][n].set(v)
+    app.gui.fixed_values[0][name].set(value)
+    for variable in app.gui.fix_group[0].values():
+        variable.set(True)
+    button.click()
+    assert "value of %s is missing" % name in app.gui.label_fixed.text()
+    assert not np.any(app.gui.camera_matrix[0])
+    assert not app.errors
+
+
+def test_invalid_file_for_fixed_values(app, examples, tmp_path):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    app.open_calibration()
+    (tmp_path / "a.txt").write_text("nothing")
+    app.choose_files(tmp_path / "a.txt")
+    app.gui.load_fixed_values(0)
+    assert "no intrinsic parameters" in app.gui.label_fixed.text()
+    assert not any(v.get() for v in app.gui.fix_group[0].values())
+    app.choose_files()
+    app.gui.load_fixed_values(0)
+    assert not app.errors
+
+
+def test_loaded_parameters_are_marked(app, examples, tmp_path):
+    d = ge.DATASETS[STEREO]
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    button = app.open_calibration()
+    app.gui.how_to_calibrate.set("Load from file")
+    app.gui.modify_play_popup()
+    assert not app.gui.frm_fixed.isVisible()
+    for j in range(2):
+        app.choose_files(write_intrinsics(tmp_path / ("%d.txt" % j), d.cameras[j]))
+        app.gui.assign_filename(j)
+    button.click()
+    # the missing extrinsics are calculated
+    assert len(fixed_labels(app)) == 36
+    path = tmp_path / "extrinsics.txt"
+    path.write_text(format_extrinsics(d.stereo.R, d.stereo.T))
+    app.choose_files(path)
+    app.gui.assign_filename(2)
+    button.click()
+    assert len(fixed_labels(app)) == 36 + 9 + 3 + 3 + 1
     assert not app.errors
 
 

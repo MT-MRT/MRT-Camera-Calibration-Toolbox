@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from toolboxClass.fixed_functions import PARAMETERS
 from toolboxClass.miscTools.plot_patterns import (
     find_square,
     plot_chessboard,
@@ -32,6 +33,7 @@ from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import (
     FLOAT,
     INTEGER,
+    SIGNED_FLOAT,
     IconLabel,
     PatternCanvas,
     VariableCheckBox,
@@ -168,10 +170,49 @@ class Mixin:
             if variable is not None:
                 grid.addWidget(VariableCheckBox(variable), i, 1)
 
+    def add_fixed_values(self, layout):
+        """Function to add the fixed intrinsic parameters of each camera."""
+        grid = QGridLayout()
+        layout.addLayout(grid)
+        n_cameras = self.n_cameras or 2
+        names = {"p1": "k3 (p1)", "p2": "k4 (p2)", "k3": "k5 (k3)"}
+        for row, name in enumerate(PARAMETERS):
+            grid.addWidget(QLabel(names.get(name, name)), row + 1, 0)
+        for j in range(n_cameras):
+            grid.addWidget(QLabel(self._("Camera %d") % (j + 1)), 0, 2 * j + 1, 1, 2)
+            row = 1
+            for group, fix in self.fix_group[j].items():
+                check = VariableCheckBox(fix)
+                # one checkbox for all parameters of the group
+                grid.addWidget(check, row, 2 * j + 1, len(group), 1)
+                for name in group:
+                    entry = VariableEntry(self.fixed_values[j][name], SIGNED_FLOAT)
+                    entry.setEnabled(fix.get())
+                    check.toggled.connect(entry.setEnabled)
+                    grid.addWidget(entry, row, 2 * j + 2)
+                    row += 1
+            button = push_button(self._("Load file"), lambda j=j: self.load_fixed_values(j))
+            grid.addWidget(button, row, 2 * j + 1, 1, 2)
+        self.label_fixed = self.add_message(layout, "red")
+
+    def add_fixed_group(self, layout):
+        """Function to add the group with the fixed intrinsic parameters."""
+        self.frm_fixed, frm_layout = self.add_frame(layout)
+        self.add_fixed_values(self.add_group(frm_layout, self._("Fixed intrinsics")))
+        self.add_hint(
+            self.frm_fixed,
+            self._(
+                "The selected parameters keep the entered value. When all parameters are fixed, "
+                "only the position\nof the cameras is calculated. A file with exported "
+                "intrinsics selects and fills all parameters."
+            ),
+        )
+
     def popup_configuration(self):
         """Function to create popup for the options of the calibration."""
         layout = self.create_popup(self._("Settings calibration"))
-        self.add_options(layout)
+        self.add_options(self.add_group(layout, self._("Options")))
+        self.add_fixed_group(layout)
         layout.addWidget(push_button(self._("Exit"), self.popup.close))
         self.show_popup()
 
@@ -555,6 +596,8 @@ class Mixin:
             self.lb_time.setText("")
         self.frm_clustering.setVisible(clustering)
         self.frm_load.setVisible(not clustering)
+        # all loaded parameters are fixed
+        self.frm_fixed.setVisible(clustering)
 
     def popupmsg(self):
         """Function to show popup with information about the importing images process."""
@@ -609,6 +652,7 @@ class Mixin:
         options = QVBoxLayout()
         columns.addLayout(options)
         self.add_options(self.add_group(options, self._("Options")))
+        self.add_fixed_group(options)
         options.addStretch(1)
 
         frm_method, frm_layout = self.add_frame(layout)

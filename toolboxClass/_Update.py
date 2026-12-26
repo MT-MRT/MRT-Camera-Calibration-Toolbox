@@ -2,6 +2,7 @@ import logging
 
 import numpy as np
 
+from toolboxClass.fixed_functions import MATRIX, parameters_from_matrices
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 
 logging.basicConfig(level=logging.ERROR)
@@ -46,26 +47,36 @@ class Mixin:
         else:
             r_cameras1 = self.n_cameras
             r_cameras2 = int(self.m_stereo) * 3
+        fixed = []
         for j in range(r_cameras1):
-            set_number(self.fx[j], self.camera_matrix[j][0][0], PIXEL_DECIMALS)
-            set_number(self.fy[j], self.camera_matrix[j][1][1], PIXEL_DECIMALS)
-            set_number(self.cx[j], self.camera_matrix[j][0][2], PIXEL_DECIMALS)
-            set_number(self.cy[j], self.camera_matrix[j][1][2], PIXEL_DECIMALS)
-            set_number(self.sd_fx[j], self.dev_camera_matrix[j][0][0], PIXEL_DECIMALS)
-            set_number(self.sd_fy[j], self.dev_camera_matrix[j][1][1], PIXEL_DECIMALS)
-            set_number(self.sd_cx[j], self.dev_camera_matrix[j][0][2], PIXEL_DECIMALS)
-            set_number(self.sd_cy[j], self.dev_camera_matrix[j][1][2], PIXEL_DECIMALS)
-            set_number(self.k1[j], self.dist_coefs[j][0][0])
-            set_number(self.k2[j], self.dist_coefs[j][1][0])
-            set_number(self.k3[j], self.dist_coefs[j][2][0])
-            set_number(self.k4[j], self.dist_coefs[j][3][0])
-            set_number(self.k5[j], self.dist_coefs[j][4][0])
-            set_number(self.sd_k1[j], self.dev_dist_coefs[j][0][0])
-            set_number(self.sd_k2[j], self.dev_dist_coefs[j][1][0])
-            set_number(self.sd_k3[j], self.dev_dist_coefs[j][2][0])
-            set_number(self.sd_k4[j], self.dev_dist_coefs[j][3][0])
-            set_number(self.sd_k5[j], self.dev_dist_coefs[j][4][0])
+            shown = {
+                "fx": (self.fx, self.sd_fx),
+                "fy": (self.fy, self.sd_fy),
+                "cx": (self.cx, self.sd_cx),
+                "cy": (self.cy, self.sd_cy),
+                "k1": (self.k1, self.sd_k1),
+                "k2": (self.k2, self.sd_k2),
+                "p1": (self.k3, self.sd_k3),
+                "p2": (self.k4, self.sd_k4),
+                "k3": (self.k5, self.sd_k5),
+            }
+            values = parameters_from_matrices(self.camera_matrix[j], self.dist_coefs[j])
+            deviations = parameters_from_matrices(self.dev_camera_matrix[j], self.dev_dist_coefs[j])
+            # fx is zero only when reset
+            calibrated = values["fx"] != 0
+            for name, variables in shown.items():
+                mean, sd = [v[j] for v in variables]
+                decimals = PIXEL_DECIMALS if name in MATRIX else 5
+                if calibrated and name in self.fixed_names[j]:
+                    # zero is a valid value
+                    set_number(mean, values[name], decimals, True)
+                    sd.set(self._("fixed"))
+                    fixed += [mean, sd]
+                else:
+                    set_number(mean, values[name], decimals)
+                    set_number(sd, deviations[name], decimals)
             set_number(self.rms_text[j], self.rms[j])
+        self.frm_intrinsics.set_fixed(fixed)
         # zeros are valid, e.g. for parallel cameras
         available = bool(np.any(self.R_stereo))
         angles = rotation_to_euler(self.R_stereo)
@@ -79,5 +90,7 @@ class Mixin:
             set_number(self.euler_text[j], angles[j], ANGLE_DECIMALS, available)
             for i in range(3):
                 set_number(self.R_text[i][j], self.R_stereo[i][j], available=available)
+        extrinsics = [self.distance_text, *self.T_text, *self.euler_text, *sum(self.R_text, [])]
+        self.frm_extrinsics.set_fixed(extrinsics if available and self.fixed_extrinsics else [])
         self.update_status()
         self.update_scene()

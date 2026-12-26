@@ -119,6 +119,7 @@ toolboxClass/
   _Update.py        # Mixin for updating GUI
   _Language.py      # Mixin for i18n with gettext
   calibration_functions.py  # Core calibration algorithms
+  fixed_functions.py        # Intrinsic parameters with fixed values
   load_functions.py         # File loading utilities
   target_functions.py       # Detection of the type and size of the target
   partial_functions.py      # Detection of partially visible radon targets
@@ -299,6 +300,13 @@ VariableEntry(variable, INTEGER)
   ones are NaN. Use `visible_points()` before calling OpenCV with them and `np.nanmean()` for errors
 - OpenCV only finds the first corners, `extend_grid()` adds the other visible ones
 - `self.target_dots` are the squares `(column, row)` with a dot, they define the visible part
+
+## Fixed intrinsic parameters
+
+- `GROUPS` in `fixed_functions.py` are the parameters which OpenCV can only fix together
+- The names are `p1`, `p2` and `k3`, the results and exports call them `k3`, `k4` and `k5`
+- `self.fixed_names` are the parameters of the shown results which were not optimized, set it
+  together with new results
 
 ## Contributing
 

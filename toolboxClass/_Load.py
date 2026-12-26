@@ -4,6 +4,7 @@ import cv2
 import numpy as np
 from PySide6.QtWidgets import QFileDialog
 
+from toolboxClass.fixed_functions import PARAMETERS, parameters_from_matrices
 from toolboxClass.load_functions import (
     detect_features,
     get_file_list,
@@ -160,8 +161,10 @@ class Mixin:
             a = f.read()
             if j <= 1:
                 self.camera_matrix[j], self.dist_coefs[j] = parse_intrinsics(a)
+                self.fixed_names[j] = set(PARAMETERS)
             else:
                 self.R_stereo, self.T_stereo = parse_extrinsics(a)
+                self.fixed_extrinsics = True
             # update status check
             self.label_status_l[j + 1][1].setText("\u2714")
             if j == 2:
@@ -170,6 +173,25 @@ class Mixin:
             self.reset_error()
             self.updateCameraParametersGUI()
             self.loadBarError([0, 1])
+
+    def load_fixed_values(self, j):
+        """Function to fix all intrinsic parameters of a camera to the values of a file."""
+        file_names = self.ask_text_file()
+        if not file_names:
+            return
+        try:
+            with open(file_names[0], encoding="utf-8") as f:
+                values = parameters_from_matrices(*parse_intrinsics(f.read()))
+        except (ValueError, IndexError, OSError) as e:
+            logging.debug("%s: %s", file_names[0], e)
+            self.label_fixed.setText(self._("The file contains no intrinsic parameters"))
+            return
+        self.label_fixed.setText("")
+        for name, value in values.items():
+            # without the rounding error of 32 bit
+            self.fixed_values[j][name].set("%.8g" % value)
+        for variable in self.fix_group[j].values():
+            variable.set(True)
 
     def load_2D_points(self, file_name, j):
         """Function to load the 2D points of one file for camera j.

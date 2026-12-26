@@ -12,6 +12,7 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
+from toolboxClass.fixed_functions import DISTORTION, GROUPS, PARAMETERS
 from toolboxClass.miscTools.scaling import REFERENCE_DPI, scaled_font
 from toolboxClass.miscTools.theme import ThemeWatcher, style_axes
 from toolboxClass.miscTools.variables import FloatVariable, IntVariable, Variable
@@ -135,6 +136,12 @@ class Mixin:
         self.samples_paths = [[], []]
         # coordinates variable for moving features
         self.new_coord_feature = [[], []]
+        # the fixed values belong to the cameras of a session
+        for j in range(2):
+            for name, variable in self.fixed_values[j].items():
+                variable.set("0" if name in DISTORTION else "")
+            for variable in self.fix_group[j].values():
+                variable.set(False)
 
     def initialize_GUI_variables(self):
         """Function to initialize GUI related variables at the beginning."""
@@ -180,6 +187,9 @@ class Mixin:
         self.p_fix_k1 = Variable(False)
         self.p_fix_k2 = Variable(False)
         self.p_fix_k3 = Variable(False)
+        # fixed intrinsic parameters of each camera, "" for a missing value
+        self.fixed_values = [{n: FloatVariable("") for n in PARAMETERS} for _ in range(2)]
+        self.fix_group = [{g: Variable(False) for g in GROUPS} for _ in range(2)]
         # Variables for intrinsic and extrinsic parameters visualization
         # camera parameters
         self.fx = [Variable(), Variable()]
@@ -405,6 +415,7 @@ class Mixin:
         )
         table.add_heading(self._("Reprojection error (px)"))
         table.add_row(["RMS", self.rms_text[0], "", self.rms_text[1], ""])
+        table.add_note(self._("fixed: not changed by the calibration"))
         self.frm_intrinsics = table
         self.add_hint(
             table, self._("Mean results and the standard deviation (SD) of the intrinsics.")
@@ -426,6 +437,7 @@ class Mixin:
         table.add_row([self._("Camera distance |T|"), "", self.distance_text])
         table.add_heading(self._("Reprojection error (px)"))
         table.add_row(["RMS", "", self.rms_text[2]])
+        table.add_note(self._("fixed: not changed by the calibration"))
         self.frm_extrinsics = table
         self.add_hint(
             table,

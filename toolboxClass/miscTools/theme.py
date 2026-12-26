@@ -76,6 +76,11 @@ def highlight_color():
     return "#ff7aa8" if is_dark() else "#9a1046"
 
 
+def fixed_color():
+    """Return the name of the color for parameters which were not calibrated."""
+    return "#5fd3b0" if is_dark() else "#00705a"
+
+
 def style_axes(axes):
     """Use the colors of the theme for a chart."""
     text = text_color().name()

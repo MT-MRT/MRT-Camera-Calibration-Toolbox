@@ -9,6 +9,7 @@ from toolboxClass.calibration_functions import (
     calculate_projection,
     run_clustering_calibration,
 )
+from toolboxClass.fixed_functions import fixed_by_flags
 from toolboxClass.miscTools.time_tools import chronometer
 from toolboxClass.miscTools.widgets import set_text
 from toolboxClass.partial_functions import visible_points
@@ -72,12 +73,13 @@ class Mixin:
             + int(self.p_fix_k3.get()) * cv2.CALIB_FIX_K3
         )
 
+        fixed = self.get_fixed_values()
         logging.debug("%s", self.how_to_calibrate.get())
         if self._("Clustering") in self.how_to_calibrate.get():
             c_r = 0
             c_k = 0
 
-            b_continue = True
+            b_continue = fixed is not None
             try:
                 c_r = self.c_r.get()
                 if c_r < 3:
@@ -141,6 +143,7 @@ class Mixin:
                 c_r,
                 c_k,
                 progress_callback=clustering_progress,
+                fixed=fixed,
             )
 
             self.label_status[1][1].setText("\u2714")
@@ -171,6 +174,10 @@ class Mixin:
                 # the samples refer to the current images, keep their names
                 # because images can be deleted or added later
                 self.samples_paths = [list(p) for p in self.paths]
+                # the options are the same for both cameras
+                names = fixed_by_flags(flags_parameters)
+                self.fixed_names = [names | set(f) for f in fixed]
+                self.fixed_extrinsics = False
             else:
                 self.reset_camera_parameters()
 
@@ -251,6 +258,7 @@ class Mixin:
                             if rms != 0:
                                 self.R_stereo = R
                                 self.T_stereo = T
+                                self.fixed_extrinsics = False
                                 self.label_status_l[3][0].setText(
                                     self._("3. Calculating Extrinsics")
                                 )
@@ -303,6 +311,41 @@ class Mixin:
 
         self.updateCameraParametersGUI()
         self.loadBarError([0, 1])
+
+    def get_fixed_values(self):
+        """Function to get the fixed intrinsic parameters of each camera.
+
+        Returns:
+            list or None: Dictionary with the names and values for each camera, None if a value
+                is missing or invalid.
+        """
+        fixed = [{}, {}]
+        for j in range(self.n_cameras):
+            for group, variable in self.fix_group[j].items():
+                if not variable.get():
+                    continue
+                for name in group:
+                    try:
+                        value = self.fixed_values[j][name].get()
+                    except ValueError:
+                        value = None
+                    height, width = self.size[j]
+                    limits = {
+                        "fx": (1, np.inf),
+                        "fy": (1, np.inf),
+                        "cx": (0, width - 1),
+                        "cy": (0, height - 1),
+                    }
+                    low, high = limits.get(name, (-np.inf, np.inf))
+                    if value is None or not low <= value <= high:
+                        self.label_fixed.setText(
+                            self._("Camera %d: the value of %s is missing or invalid")
+                            % (j + 1, name)
+                        )
+                        return None
+                    fixed[j][name] = value
+        self.label_fixed.setText("")
+        return fixed
 
     def calculate_projection(self, r=None, t=None):
         """Function to calculate projections for all cameras."""

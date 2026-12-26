@@ -9,6 +9,12 @@ import numpy as np
 import pytest
 
 from toolboxClass.calibration_functions import run_clustering_calibration
+from toolboxClass.fixed_functions import (
+    GROUPS,
+    PARAMETERS,
+    fixed_by_flags,
+    parameters_from_matrices,
+)
 from toolboxClass.load_functions import get_file_list
 
 
@@ -78,6 +84,88 @@ def test_intrinsics_guess_with_fixed_principal_point():
     c = result["camera_matrix"][0]
     assert (c[0, 2], c[1, 2]) == (319.5, 239.5)
     assert abs(c[0, 0] - 700) < 30
+
+
+DISTORTED = {"k1": 0.01, "k2": -0.02, "p1": 0.001, "p2": -0.002, "k3": 0.03}
+
+
+def values(result, camera):
+    return parameters_from_matrices(result["camera_matrix"][camera], result["dist_coefs"][camera])
+
+
+@pytest.mark.parametrize("group", list(GROUPS))
+@pytest.mark.parametrize("flags", [0, cv2.CALIB_USE_INTRINSIC_GUESS + cv2.CALIB_ZERO_TANGENT_DIST])
+def test_fixed_group(group, flags):
+    start = {"fx": 690.0, "fy": 710.0, "cx": 330.0, "cy": 230.0, **DISTORTED}
+    fixed = {name: start[name] for name in group}
+    result = run("chessboard_640x480", 8, 6, 3, flags, fixed=(fixed, {}))
+    found = values(result, 0)
+    for name in PARAMETERS:
+        if name in fixed:
+            assert found[name] == pytest.approx(start[name], abs=1e-9)
+        elif name not in ("p1", "p2") or not flags:
+            # all other ones are optimized
+            assert found[name] not in (0, start[name])
+
+
+def test_fixed_values_improve_the_result():
+    """The distortion is unknown for few images, the true values help."""
+    name = "chessboard_640x480"
+    camera = ge.DATASETS[name].cameras[0]
+    true = parameters_from_matrices(ge.camera_matrix(camera), np.zeros(5))
+    fixed = {n: v for n, v in true.items() if n not in ("fx", "fy")}
+    free, better = [
+        np.abs(run(name, 30, 4, 100, noise=1, fixed=(f, {}))["fx_array"][0] - camera.fx).mean()
+        for f in ({}, fixed)
+    ]
+    assert better < 0.8 * free
+
+
+STEREO_NAMES = ["stereo_radon_converging", "stereo_640x480_320x240"]
+
+
+@pytest.mark.parametrize("name", STEREO_NAMES)
+@pytest.mark.parametrize("cameras", [(0,), (1,), (0, 1)])
+def test_only_extrinsics(name, cameras):
+    """All parameters of one or both cameras are fixed."""
+    d = ge.DATASETS[name]
+    true = [parameters_from_matrices(ge.camera_matrix(c), np.zeros(5)) for c in d.cameras]
+    fixed = [true[j] if j in cameras else {} for j in range(2)]
+    result = run(name, 8, 6, 3, fixed=fixed)
+    for j in cameras:
+        # the smaller image is moved during the calibration
+        assert values(result, j) == pytest.approx(true[j], abs=1e-9)
+    for j in {0, 1} - set(cameras):
+        assert abs(values(result, j)["fx"] - true[j]["fx"]) < 15
+        assert values(result, j)["k1"] != 0
+    assert np.allclose(result["R_stereo"], d.stereo.R, atol=0.02)
+    assert np.allclose(result["T_stereo"], d.stereo.T, atol=8)
+    assert result["RMS_array"].max() < 1
+
+
+@pytest.mark.parametrize("name", STEREO_NAMES)
+def test_same_parameters_of_both_cameras(name):
+    """The other parameters are optimized together with the extrinsics."""
+    d = ge.DATASETS[name]
+    fixed = [{"cx": 300.0 / (j + 1), "cy": 230.0 / (j + 1), "k3": 0.0} for j in range(2)]
+    fixed = [f if d.cameras[1].size[0] == 320 else {**f, "cx": 310.0} for f in fixed]
+    result = run(name, 8, 8, 1, fixed=fixed)
+    for j in range(2):
+        found = values(result, j)
+        assert {n: found[n] for n in fixed[j]} == pytest.approx(fixed[j], abs=1e-9)
+        assert found["k1"] != 0 and abs(found["fx"] / d.cameras[j].fx - 1) < 0.15
+
+
+def test_fixed_aspect_ratio_with_fixed_focal_length():
+    fixed = {"fx": 690.0, "fy": 710.0}
+    result = run("chessboard_640x480", 8, 8, 1, cv2.CALIB_FIX_ASPECT_RATIO, fixed=(fixed, {}))
+    assert values(result, 0)["fx"] == 690 and values(result, 0)["fy"] == 710
+
+
+def test_fixed_by_flags():
+    assert fixed_by_flags(cv2.CALIB_USE_INTRINSIC_GUESS + cv2.CALIB_FIX_ASPECT_RATIO) == set()
+    flags = cv2.CALIB_ZERO_TANGENT_DIST + cv2.CALIB_FIX_K1 + cv2.CALIB_FIX_PRINCIPAL_POINT
+    assert fixed_by_flags(flags) == {"p1", "p2", "k1", "cx", "cy"}
 
 
 @pytest.mark.parametrize("smaller", [0, 1])

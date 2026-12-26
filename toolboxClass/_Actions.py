@@ -65,6 +65,7 @@ class Mixin:
         """Function to use the colors of the theme where Qt does not do it."""
         self.update_icons()
         self.frm_intrinsics.update_colors()
+        self.frm_extrinsics.update_colors()
         self.update_chart_colors()
         self.update_scene()
 

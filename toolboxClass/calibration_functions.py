@@ -4,6 +4,7 @@ import math
 import cv2
 import numpy as np
 
+from toolboxClass.fixed_functions import PARAMETERS, fixed_flags, set_fixed_values
 from toolboxClass.miscTools.misc_tools import (
     get_all_combinations,
     get_indices_to_average,
@@ -13,6 +14,9 @@ from toolboxClass.miscTools.quaternions import averageMatrix
 from toolboxClass.partial_functions import visible_points
 
 logging.basicConfig(level=logging.ERROR)
+
+# end of the optimization with start values, which can be far away from the result
+CRITERIA = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 100, 1e-9)
 
 
 def guess_camera_matrix(size, image_size):
@@ -34,8 +38,35 @@ def guess_camera_matrix(size, image_size):
     )
 
 
+def calibrate_camera(op, ip, size, image_size, offset, flags, fixed):
+    """Calibrate one camera with start values, used for guessed and fixed parameters.
+
+    Args:
+        op, ip: Object and image points of each image.
+        size: Size (h, w) of the camera image.
+        image_size: Size (h, w) used for the calibration.
+        offset: Position (x, y) of the camera image in the image used for the calibration.
+        flags: OpenCV calibration flags.
+        fixed: Dictionary with the fixed parameters.
+
+    Returns:
+        tuple: (rms, camera_matrix, dist_coefs)
+    """
+    c, d = set_fixed_values(guess_camera_matrix(size, image_size), np.zeros((5, 1)), fixed, offset)
+    return cv2.calibrateCamera(
+        op, ip, image_size[::-1], c, d, flags=fixed_flags(fixed, flags), criteria=CRITERIA
+    )[:3]
+
+
 def run_single_calibration(
-    objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, sample_indices
+    objpoints,
+    imgpoints,
+    size,
+    n_cameras,
+    m_stereo,
+    flags_parameters,
+    sample_indices,
+    fixed=({}, {}),
 ):
     """Run a single calibration (mono or stereo) on a sample of images.
 
@@ -47,74 +78,72 @@ def run_single_calibration(
         m_stereo: Whether stereo mode is enabled.
         flags_parameters: OpenCV calibration flags.
         sample_indices: Indices of images to use for this calibration.
+        fixed: Dictionary with the names and values of the fixed parameters per camera.
 
     Returns:
         tuple: (rms, camera_matrices, dist_coefs, R, T) or None on failure.
                camera_matrices and dist_coefs are lists of length n_cameras.
     """
-    op = []
-    ip = [[] for _ in range(n_cameras)]
-    for i in sample_indices:
-        # for two cameras only the points seen by both of them
-        points, *features = visible_points(
-            objpoints[i], *[imgpoints[j][i] for j in range(n_cameras)]
-        )
-        op.append(points)
-        for j in range(n_cameras):
-            ip[j].append(features[j])
-    c = []
-    d = []
-    for j in range(n_cameras):
-        c.append(np.eye(3, dtype=np.float32))
-        d.append(np.zeros((5, 1), dtype=np.float32))
+    use_guess = flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS
+    if not m_stereo:
+        op, ip = zip(*[visible_points(objpoints[i], imgpoints[0][i]) for i in sample_indices])
+        if use_guess or fixed[0]:
+            rms, c, d = calibrate_camera(
+                op, ip, size[0], size[0], (0, 0), flags_parameters, fixed[0]
+            )
+        else:
+            rms, c, d, _, _ = cv2.calibrateCamera(
+                op,
+                ip,
+                size[0][::-1],
+                np.eye(3, dtype=np.float32),
+                np.zeros((5, 1), dtype=np.float32),
+                flags=flags_parameters,
+            )
+        return rms, [c], [d], None, None
 
-    R = None
-    T = None
-
-    if m_stereo:
-        if size[0] != size[1]:
-            logging.debug("Different camera resolution")
-            index_min = size.index(min(size))
-            index_max = size.index(max(size))
-            w_max, h_max = size[index_max]
-            w_min, h_min = size[index_min]
-            w_adj = (w_max - w_min) / 2
-            h_adj = (h_max - h_min) / 2
-            offset = np.array([[h_adj, w_adj]], np.float32)
-            ip[index_min] = [p + offset for p in ip[index_min]]
-        width = max(size[0][1], size[1][1])
-        height = max(size[0][0], size[1][0])
-        if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
-            # the stereo optimization stops too early with a rough guess, so
-            # improve it for each camera first (default without this flag)
-            guesses = [
-                cv2.calibrateCamera(
-                    op,
-                    ip[j],
-                    (width, height),
-                    guess_camera_matrix(size[j], (height, width)),
-                    d[j],
-                    flags=flags_parameters,
-                )
-                for j in range(2)
-            ]
-            c = [guess[1] for guess in guesses]
-            d = [guess[2] for guess in guesses]
-        rms, c_0, d_0, c_1, d_1, R, T, _, _ = cv2.stereoCalibrate(
-            op, ip[0], ip[1], c[0], d[0], c[1], d[1], (width, height), flags=flags_parameters
-        )
-        c, d = [c_0, c_1], [d_0, d_1]
+    height = max(size[0][0], size[1][0])
+    width = max(size[0][1], size[1][1])
+    offsets = [(0, 0), (0, 0)]
+    if size[0] != size[1]:
+        logging.debug("Different camera resolution")
+        # the smaller image is centered in the larger one
+        (h_min, w_min), (h_max, w_max) = min(size), max(size)
+        offsets[size.index(min(size))] = ((w_max - w_min) / 2, (h_max - h_min) / 2)
+    imgpoints = [
+        [p + np.array([offset], np.float32) for p in points] if any(offset) else points
+        for points, offset in zip(imgpoints, offsets)
+    ]
+    # only the points seen by both cameras
+    op, ip_0, ip_1 = zip(
+        *[visible_points(objpoints[i], imgpoints[0][i], imgpoints[1][i]) for i in sample_indices]
+    )
+    c = [np.eye(3, dtype=np.float32) for _ in range(2)]
+    d = [np.zeros((5, 1), dtype=np.float32) for _ in range(2)]
+    # OpenCV can only fix the same parameters of both cameras
+    same = set(fixed[0]) == set(fixed[1])
+    if use_guess or any(fixed):
+        # the stereo optimization stops too early with a rough guess, so
+        # improve it for each camera first (default without this flag)
+        for j in range(2):
+            # with all points of this camera when it is the final result
+            points = (
+                [(o, p) for o, p in zip(op, (ip_0, ip_1)[j])]
+                if same
+                else [visible_points(objpoints[i], imgpoints[j][i]) for i in sample_indices]
+            )
+            _, c[j], d[j] = calibrate_camera(
+                *zip(*points), size[j], (height, width), offsets[j], flags_parameters, fixed[j]
+            )
+    if not same or len(fixed[0]) == len(PARAMETERS):
+        # only the rotation and translation between the cameras
+        flags = cv2.CALIB_FIX_INTRINSIC
     else:
-        width = size[0][1]
-        height = size[0][0]
-        if flags_parameters & cv2.CALIB_USE_INTRINSIC_GUESS:
-            c = [guess_camera_matrix(size[0], size[0])]
-        rms, c_0, d_0, _, _ = cv2.calibrateCamera(
-            op, ip[0], (width, height), c[0], d[0], flags=flags_parameters
-        )
-        c, d = [c_0], [d_0]
-
-    return rms, c, d, R, T
+        flags = fixed_flags(fixed[0], flags_parameters)
+    rms, c_0, d_0, c_1, d_1, R, T, _, _ = cv2.stereoCalibrate(
+        op, ip_0, ip_1, c[0], d[0], c[1], d[1], (width, height), flags=flags
+    )
+    return rms, [c_0, c_1], [d_0, d_1], R, T
 
 
 def run_clustering_calibration(
@@ -128,6 +157,7 @@ def run_clustering_calibration(
     c_r,
     c_k,
     progress_callback=None,
+    fixed=({}, {}),
 ):
     """Run clustering-based calibration with multiple subsamples.
 
@@ -143,6 +173,7 @@ def run_clustering_calibration(
         c_k: Number of groups.
         progress_callback: Optional callback(counter, k, elapsed_time)
                            for progress updates.
+        fixed: Dictionary with the names and values of the fixed parameters per camera.
 
     Returns:
         dict: Dictionary containing:
@@ -199,7 +230,7 @@ def run_clustering_calibration(
             s = samples[n_runs]
 
         rms, c, d, R, T = run_single_calibration(
-            objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, s
+            objpoints, imgpoints, size, n_cameras, m_stereo, flags_parameters, s, fixed
         )
 
         C_array.append(c)

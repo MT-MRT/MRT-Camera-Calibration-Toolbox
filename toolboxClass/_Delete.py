@@ -25,6 +25,9 @@ class Mixin:
             self.T_stereo,
             self.rms,
         ) = create_empty_camera_parameters()
+        # names of the parameters of each camera which were not optimized
+        self.fixed_names = [set(), set()]
+        self.fixed_extrinsics = False
 
     def find_max_error_image(self):
         """Find the image with the highest reprojection error.

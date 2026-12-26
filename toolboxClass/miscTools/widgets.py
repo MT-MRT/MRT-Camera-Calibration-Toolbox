@@ -33,12 +33,13 @@ from PySide6.QtWidgets import (
 )
 
 from toolboxClass.miscTools.scaling import scaled_font
-from toolboxClass.miscTools.theme import highlight_color, is_dark
+from toolboxClass.miscTools.theme import fixed_color, highlight_color, is_dark
 from toolboxClass.miscTools.variables import Variable
 
 # allowed texts of entries
 INTEGER = "[0-9]*"
 FLOAT = r"([0-9]+(\.[0-9]*)?)?"
+SIGNED_FLOAT = r"-?([0-9]+(\.[0-9]*)?(e-?[0-9]*)?)?"
 # rotation of the mouse wheel for one step
 WHEEL_STEP = 120
 # font size of the titles above the parameters compared to the parameters
@@ -194,6 +195,9 @@ class ParameterTable(QWidget):
         self.row = 0
         # widgets of each column, without the ones of the complete width
         self.columns = {}
+        # variables with fixed values and the notes explaining them
+        self.fixed = set()
+        self.notes = []
         self.grid = QGridLayout(self)
         self.grid.setContentsMargins(0, 0, 0, 0)
         self.grid.setHorizontalSpacing(space)
@@ -250,11 +254,35 @@ class ParameterTable(QWidget):
         self.row += 1
         self.update_colors()
 
+    def add_note(self, text):
+        """Add a text about the fixed values, only visible when there are some."""
+        label = QLabel(text)
+        label.setFont(self.normal_font)
+        label.hide()
+        self.grid.addWidget(label, self.row, 0, 1, -1)
+        self.notes.append(label)
+        self.row += 1
+        return label
+
+    def set_fixed(self, variables):
+        """Mark the variables with fixed values, all other ones are not marked."""
+        self.fixed = set(variables)
+        for label in self.notes:
+            label.setVisible(bool(self.fixed))
+        self.update_colors()
+
     def update_colors(self):
         """Use the colors of the theme."""
-        for column in self.highlighted:
-            for label in self.columns.get(column, []):
-                label.setStyleSheet("color: %s;" % highlight_color())
+        for label in self.notes:
+            label.setStyleSheet("color: %s;" % fixed_color())
+        for column, labels in self.columns.items():
+            for label in labels:
+                if getattr(label, "variable", None) in self.fixed:
+                    label.setStyleSheet("color: %s;" % fixed_color())
+                elif column in self.highlighted:
+                    label.setStyleSheet("color: %s;" % highlight_color())
+                else:
+                    label.setStyleSheet("")
 
     def show_columns(self, columns, visible):
         for column in columns:

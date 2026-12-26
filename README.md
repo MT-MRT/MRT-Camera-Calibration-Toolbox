@@ -12,6 +12,7 @@ The application provides intrinsics, extrinsics and lens distortion parameters f
 -   Calibration of camera systems with different resolutions
 -   Visualization of the reprojection error
 -   Calibration with partially visible targets
+-   Fixed intrinsic parameters, e.g. to calculate only the position of the cameras
 -   Image Cover Visibility
 -   Statistical validation by means of calibration with subsets
 -   Import and export of data
@@ -103,6 +104,16 @@ The tab `3D View` shows the cameras, their fields of view and all targets in spa
 ### Target
 
 The target of the active session can be checked at any time with `View > Show Target`. It shows the pattern type, the size and a drawing of the target.
+
+### Fixed intrinsic parameters
+
+Known intrinsic parameters of a camera can be fixed in the calibration dialog or with `Calibration > Options`. They keep the entered value, all other parameters are calculated.
+
+- Select the parameters and enter their values separately for each camera. `Load file` fills and selects all of them with the intrinsics exported from another calibration, afterwards they can be changed.
+- The focal lengths `fx` and `fy`, the principal point `cx` and `cy` and the tangential distortion `p1` and `p2` can only be fixed together.
+- When all parameters of both cameras are fixed, only the rotation and translation between the cameras are calculated.
+- When different parameters are fixed for both cameras, each camera is calibrated on its own first, and then the rotation and translation with these results. Otherwise all parameters are optimized together.
+- Fixed values have another color in the results and `fixed` instead of the standard deviation. This includes parameters fixed by the options, e.g. `k3`, and parameters loaded with `Load from file`.
 
 ### Partially visible targets
 

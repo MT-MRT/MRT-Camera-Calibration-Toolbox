@@ -877,3 +877,24 @@ msgstr 'The position of the three dots is known'
 
 msgid 'The dots must not be in one line'
 msgstr 'The dots must not be in one line'
+
+msgid 'fixed'
+msgstr 'fixed'
+
+msgid 'Camera %d: the value of %s is missing or invalid'
+msgstr 'Camera %d: the value of %s is missing or invalid'
+
+msgid 'The file contains no intrinsic parameters'
+msgstr 'The file contains no intrinsic parameters'
+
+msgid 'The selected parameters keep the entered value. When all parameters are fixed, only the position\nof the cameras is calculated. A file with exported intrinsics selects and fills all parameters.'
+msgstr 'The selected parameters keep the entered value. When all parameters are fixed, only the position\nof the cameras is calculated. A file with exported intrinsics selects and fills all parameters.'
+
+msgid 'Load file'
+msgstr 'Load file'
+
+msgid 'Fixed intrinsics'
+msgstr 'Fixed intrinsics'
+
+msgid 'fixed: not changed by the calibration'
+msgstr 'fixed: not changed by the calibration'

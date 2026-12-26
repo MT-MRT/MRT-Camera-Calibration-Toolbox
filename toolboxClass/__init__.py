@@ -13,12 +13,13 @@ from toolboxClass import (
     _Session,
     _Update,
 )
-from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths
+from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths, restore_library_path
 from toolboxClass.miscTools.scaling import apply_scaling, automatic_scaling
 from toolboxClass.miscTools.settings import LANGUAGES, load_settings, load_theme
 from toolboxClass.miscTools.theme import apply_theme
 
 remove_opencv_qt_paths()
+restore_library_path()
 
 
 class MRTCalibrationToolbox(

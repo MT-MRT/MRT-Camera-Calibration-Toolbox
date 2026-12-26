@@ -15,6 +15,19 @@ a = Analysis(
     datas=datas,
     excludes=["tkinter", "pytest"],
 )
+# Fonts are configured by the system. Older versions of these libraries can not
+# read its files, so use those of the system together with their dependencies.
+SYSTEM_LIBRARIES = (
+    "libfontconfig.so",
+    "libfreetype.so",
+    "libexpat.so",
+    "libpng16.so",
+    "libbrotlicommon.so",
+    "libbrotlidec.so",
+    "libuuid.so",
+    "libz.so",
+)
+a.binaries = [b for b in a.binaries if not os.path.basename(b[0]).startswith(SYSTEM_LIBRARIES)]
 exe = EXE(
     PYZ(a.pure),
     a.scripts,

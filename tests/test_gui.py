@@ -3,6 +3,7 @@
 import os
 import re
 import shutil
+import sys
 import warnings
 
 import cv2
@@ -41,6 +42,7 @@ from toolboxClass.calibration_functions import run_clustering_calibration
 from toolboxClass.export_functions import format_extrinsics, format_intrinsics
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
 from toolboxClass.miscTools.plot_patterns import chessboard_layout
+from toolboxClass.miscTools.qt_plugins import restore_library_path
 from toolboxClass.miscTools.scaling import automatic_scaling
 from toolboxClass.miscTools.settings import load_settings, load_theme, open_settings
 from toolboxClass.miscTools.theme import apply_theme, background_color, fixed_color, is_dark
@@ -2303,3 +2305,20 @@ def test_names_of_distortion_coefficients(app):
     start = texts.index("k1")
     names = [t for t in texts[start:] if t in ("k1", "k2", "p1", "p2", "k3", "k4", "k5")]
     assert names == ["k1", "k2", "p1", "p2", "k3"]
+
+
+@pytest.mark.parametrize("original", [None, "/opt/lib"])
+def test_library_path_of_other_programs(monkeypatch, original):
+    # set by the executable for Linux, see toolbox.spec
+    monkeypatch.setattr(sys, "platform", "linux")
+    monkeypatch.setenv("LD_LIBRARY_PATH", "/tmp/_MEI123")
+    if original is None:
+        monkeypatch.delenv("LD_LIBRARY_PATH_ORIG", raising=False)
+    else:
+        monkeypatch.setenv("LD_LIBRARY_PATH_ORIG", original)
+    # nothing to do when running from source
+    restore_library_path()
+    assert os.environ["LD_LIBRARY_PATH"] == "/tmp/_MEI123"
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    restore_library_path()
+    assert os.environ.get("LD_LIBRARY_PATH") == original

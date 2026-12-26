@@ -6,6 +6,8 @@ import re
 import pytest
 from conftest import ROOT
 
+from toolboxClass.version import __version__
+
 DOCS = os.path.join(ROOT, "docs")
 
 
@@ -23,6 +25,10 @@ def menu_paths(menu, start=()):
         if action.menu():
             paths += menu_paths(action.menu(), path)
     return paths
+
+
+def test_version():
+    assert "describes version %s " % __version__ in manual()
 
 
 def test_images_exist():

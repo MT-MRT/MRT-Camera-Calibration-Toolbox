@@ -44,6 +44,7 @@ from toolboxClass.miscTools.widgets import (
     small_label,
 )
 from toolboxClass.partial_functions import N_DOTS, are_valid_dots
+from toolboxClass.version import __version__
 
 logging.basicConfig(level=logging.ERROR)
 
@@ -812,7 +813,7 @@ class Mixin:
         """Function to create popup with information about the program."""
         layout = self.create_popup(self._("About"))
         name = small_label(1.2)
-        name.setText("<b>%s</b>" % self._("MRT Camera Calibration Toolbox"))
+        name.setText("<b>%s %s</b>" % (self._("MRT Camera Calibration Toolbox"), __version__))
         layout.addWidget(name)
         link = QLabel('<a href="{0}">{0}</a>'.format(WEBSITE))
         link.setOpenExternalLinks(True)

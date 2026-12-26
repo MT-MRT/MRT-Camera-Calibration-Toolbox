@@ -8,7 +8,7 @@ Supervisors: Sebastian Schramm, M. Sc. (sebastian.schramm@mrt.uni-kassel.de) and
 
 University of Kassel, Mechanical Engineering, Institute for System Analytics and Control, Department of Measurement and Control, Univ.-Prof. Dr.-Ing. Andreas Kroll
 
-*Version 1.0 was published in 2019. This version describes the interface with Qt.*
+*Version 1.0 was published in 2019. This manual describes version 2.0 with the Qt interface.*
 
 ## 1 General Information
 

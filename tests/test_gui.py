@@ -37,6 +37,7 @@ from toolboxClass.miscTools.settings import load_settings, load_theme, open_sett
 from toolboxClass.miscTools.theme import apply_theme, background_color, fixed_color, is_dark
 from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
+from toolboxClass.version import __version__
 
 MONO = "chessboard_640x480"
 STEREO = "stereo_640x480_320x240"
@@ -2014,6 +2015,7 @@ def test_help(app, monkeypatch):
     assert any("can not be opened" in t for t in popup_texts(app))
     app.gui.act_about.trigger()
     assert any(cv2.__version__ in t for t in popup_texts(app))
+    assert any("Toolbox %s<" % __version__ in t for t in popup_texts(app))
     assert not app.errors
 
 

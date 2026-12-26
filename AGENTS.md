@@ -109,6 +109,7 @@ docs/               # User manual, create_docs.py creates its images and the PDF
 tests/              # Tests, see above
   distros/          # Library versions of Linux distributions
 toolboxClass/
+  version.py        # Version of the toolbox, also mentioned in docs/UserManual.md
   _GUI.py           # Main GUI initialization and layout
   _Actions.py       # Mixin for menus, toolbar and status bar
   _Load.py          # Mixin for loading images and files

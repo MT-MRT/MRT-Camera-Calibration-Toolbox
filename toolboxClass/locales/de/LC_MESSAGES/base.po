@@ -56,17 +56,8 @@ msgstr 'Gruppenanzahl von '
 msgid '%d to %d (maximum possible)'
 msgstr '%d auf %d reduziert (Maximalwert)'
 
-msgid 'Transforming coordinates for camera %s'
-msgstr 'Koordinatentransformation auf Kamera %s'
-
-msgid 'this is stereo rms error: %s'
-msgstr 'Das ist der RMS: %s'
-
 msgid 'Estimated time left: %d seconds'
 msgstr 'Kalkulierte Restdauer: %d Sekunden'
-
-msgid 'Correcting cx an cy for camera {0}'
-msgstr 'Korrektur von cx und cy fuer Kamera {0}'
 
 msgid 'Missing Extrinsics'
 msgstr 'Fehlende Extrinsische Parameter'
@@ -146,38 +137,14 @@ msgstr 'Bitte den Ordner mit den Bildern von Kamera %d auswaehlen'
 msgid 'Please select the folder with the 2D points of camera %d'
 msgstr 'Bitte den Ordner mit den 2D-Punkten von Kamera %d auswaehlen'
 
-msgid 'non-indexable filenames'
-msgstr 'nicht-indizierbare Dateinamen'
-
 msgid 'Please select text files with 2D points'
 msgstr 'Bitte Textdateien mit 2D-Punkten auswaehlen'
-
-msgid 'Cycle... %d'
-msgstr 'Durchgang... %d'
-
-msgid 'Inverting image'
-msgstr 'Bildinvertierung'
 
 msgid 'height - width'
 msgstr 'Hoehe - Breite'
 
 msgid 'width - height'
 msgstr 'Breite - Hoehe'
-
-msgid 'Imported images: {0} of {1}\n'
-msgstr 'Importierte Bilder: {0} von {1}\n'
-
-msgid 'Rejected images: {0}\n'
-msgstr 'Verworfene Bilder: {0}\n'
-
-msgid 'Repeated images: {0}\n'
-msgstr 'Bildwiederholungen: {0}\n'
-
-msgid 'Rejected: \n {0}\n'
-msgstr 'Verworfen: \n {0}\n'
-
-msgid 'Repeated: \n {0}'
-msgstr 'Wiederholung: \n {0}'
 
 msgid 'intrinsics_first_camera'
 msgstr 'intrinsisch_erste_kamera'

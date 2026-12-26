@@ -37,7 +37,7 @@ A calibration target with known dimensions is required, so that every image prov
 | Pattern type | Features | Width and height |
 | --- | --- | --- |
 | Chessboard | inner corners of the squares | number of inner corners |
-| Chessboard SB | the same, with a detection which is more robust against noise. Also for radon targets, which have three dots near the center | number of inner corners |
+| Radon Chessboard | the same, for radon targets with a round border and three dots near the center. The detection is more robust against noise and also works for normal chessboards. It was called `Chessboard SB` before version 2.0 | number of inner corners |
 | Asymmetric Grid | centers of the circles, every second row is shifted | number of rows and number of circles in each row |
 | Symmetric Grid | centers of the circles, e.g. LEDs | number of circles |
 
@@ -236,7 +236,7 @@ Known intrinsic parameters can be fixed in the calibration dialog or with `Calib
 
 ### 5.3 Partially visible targets
 
-To get features close to the border of the image, the target often has to be cut off. This is possible with a radon target, a chessboard with three dots near its center. Select the pattern type `Chessboard SB` and `Partially visible target?` in the dialog for a new session. The width and height are always those of the complete target.
+To get features close to the border of the image, the target often has to be cut off. This is possible with a radon target, a chessboard with three dots near its center. Select the pattern type `Radon Chessboard` and `Partially visible target?` in the dialog for a new session. The width and height are always those of the complete target.
 
 ![Selected dots and detected features of a partially visible target](images/partial.png)
 

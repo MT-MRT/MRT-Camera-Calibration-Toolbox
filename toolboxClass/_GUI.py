@@ -255,7 +255,7 @@ class Mixin:
             # creates object from Chessboard pattern
             if (
                 self._("Chessboard") in self.pattern_type.get()
-                or self._("Chessboard SB") in self.pattern_type.get()
+                or self._("Radon Chessboard") in self.pattern_type.get()
             ):
                 self.object_pattern = create_chessboard_pattern(
                     self.p_width, self.p_height, self.f_distance

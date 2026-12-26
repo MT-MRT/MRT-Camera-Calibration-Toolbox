@@ -74,7 +74,7 @@ class Mixin:
         pattern_type, width, height = target
         names = {
             "Chessboard": self._("Chessboard"),
-            "Chessboard SB": self._("Chessboard SB"),
+            "Radon Chessboard": self._("Radon Chessboard"),
             "Asymmetric Grid": self._("Asymmetric Grid"),
             "Symmetric Grid": self._("Symmetric Grid"),
         }
@@ -85,7 +85,7 @@ class Mixin:
         self.pattern_width.set(width)
         self.pattern_height.set(height)
         self.feature_distance.set(distance)
-        if pattern_type == "Chessboard SB":
+        if pattern_type == "Radon Chessboard":
             self.target_dots = self.find_dots_in_files(file_names, width, height) or set()
             self.check_errors_and_plot()
         set_text(label, self._("Detected in {0} of {1} images, please check").format(n_found, n))
@@ -223,7 +223,7 @@ class Mixin:
             return ("rejected" if features is None else "ok"), size, im, features
 
         is_chessboard = self._("Chessboard") in self.pattern_type.get()
-        is_chessboard_sb = self._("Chessboard SB") in self.pattern_type.get()
+        is_chessboard_sb = self._("Radon Chessboard") in self.pattern_type.get()
         is_asymmetric = self._("Asymmetric Grid") in self.pattern_type.get()
         is_symmetric = self._("Symmetric Grid") in self.pattern_type.get()
         ret, features = detect_features(

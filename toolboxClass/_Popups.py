@@ -52,7 +52,7 @@ logging.basicConfig(level=logging.ERROR)
 # largest side of the drawing of the configured target in pixels
 TARGET_SIZE = 300
 # size of the preview of the pattern in pixels
-PREVIEW_SIZE = 150
+PREVIEW_SIZE = 230
 # size of the details about the imported images in pixels
 DETAILS_SIZE = (500, 250)
 # font size of messages compared to other texts
@@ -246,7 +246,7 @@ class Mixin:
         """Function to set default pattern parameters when the pattern type is changed."""
         if (
             self._("Chessboard") in self.pattern_type.get()
-            or self._("Chessboard SB") in self.pattern_type.get()
+            or self._("Radon Chessboard") in self.pattern_type.get()
         ):
             self.feature_distance.set(50)
             self.pattern_width.set(9)
@@ -265,7 +265,7 @@ class Mixin:
         return (
             self.partial_target.get()
             and self._("Images") in self.pattern_load.get()
-            and self._("Chessboard SB") in self.pattern_type.get()
+            and self._("Radon Chessboard") in self.pattern_type.get()
         )
 
     def clear_dots(self, *args):
@@ -289,7 +289,7 @@ class Mixin:
         """Function to show how the position of the dots is defined."""
         if self.c_pattern is None:
             return
-        self.frm_partial.setVisible(self._("Chessboard SB") in self.pattern_type.get())
+        self.frm_partial.setVisible(self._("Radon Chessboard") in self.pattern_type.get())
         for widget in (self.btn_dots, self.label_dots):
             widget.setVisible(self.is_partial_selected())
         n = len(self.target_dots)
@@ -312,8 +312,11 @@ class Mixin:
     def plot_pattern(self, canvas, width, height):
         """Function to draw the selected pattern type on a canvas of the given size."""
         if self._("Chessboard") in self.pattern_type.get():
-            dots = self.target_dots if self.is_partial_selected() else ()
-            plot_chessboard(canvas, self.p_width, self.p_height, width, height, dots)
+            radon = self._("Radon Chessboard") in self.pattern_type.get()
+            # while they are entered or when they are known
+            known = self.is_partial_selected() or are_valid_dots(self.target_dots)
+            dots = self.target_dots if radon and known else ()
+            plot_chessboard(canvas, self.p_width, self.p_height, width, height, dots, radon)
         else:
             plot_circle_grid(
                 canvas,
@@ -487,16 +490,22 @@ class Mixin:
         parameters = QVBoxLayout()
         columns.addLayout(parameters)
         parameters.addWidget(QLabel(self._("Pattern type ")))
-        parameters.addWidget(
-            VariableComboBox(
-                self.pattern_type,
-                [
-                    self._("Chessboard"),
-                    self._("Chessboard SB"),
-                    self._("Asymmetric Grid"),
-                    self._("Symmetric Grid"),
-                ],
-            )
+        pattern_types = VariableComboBox(
+            self.pattern_type,
+            [
+                self._("Chessboard"),
+                self._("Radon Chessboard"),
+                self._("Asymmetric Grid"),
+                self._("Symmetric Grid"),
+            ],
+        )
+        parameters.addWidget(pattern_types)
+        self.add_hint(
+            pattern_types,
+            self._(
+                "Radon Chessboard: target with a round border and three dots. Its detection is\n"
+                "more robust against noise and can also be used for normal chessboards."
+            ),
         )
         self.btn_detect = push_button(self._("Detect from images"), self.detect_pattern)
         parameters.addWidget(self.btn_detect)

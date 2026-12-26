@@ -8,6 +8,7 @@ from PySide6.QtGui import (
     QFont,
     QFontMetrics,
     QPainter,
+    QPainterPath,
     QPen,
     QRegularExpressionValidator,
 )
@@ -465,7 +466,7 @@ class ChartCanvas(FigureCanvasQTAgg):
 
 
 class PatternCanvas(QGraphicsView):
-    """White area with a fixed size to draw lines and ovals."""
+    """White area with a fixed size to draw squares and ovals."""
 
     # position of a click
     clicked = Signal(int, int)
@@ -490,10 +491,25 @@ class PatternCanvas(QGraphicsView):
     def clear(self):
         self.pattern_scene.clear()
 
-    def add_line(self, x0, y0, x1, y1):
-        self.pattern_scene.addLine(x0, y0, x1, y1, QPen(QColor("black")))
+    def add_square(self, x, y, size, dx=0, dy=0):
+        """Draw a black square.
+
+        Args:
+            x, y: Upper left corner.
+            size: Length of its sides.
+            dx, dy: Direction of a round side: -1 for left or up, 1 for right or down.
+        """
+        path = QPainterPath()
+        path.setFillRule(Qt.FillRule.WindingFill)
+        # the half on the other side of the round one
+        x0, x1 = x + (size / 2 if dx < 0 else 0), x + (size / 2 if dx > 0 else size)
+        y0, y1 = y + (size / 2 if dy < 0 else 0), y + (size / 2 if dy > 0 else size)
+        path.addRect(x0, y0, x1 - x0, y1 - y0)
+        if dx or dy:
+            path.addEllipse(x, y, size, size)
+        self.pattern_scene.addPath(path, QPen(Qt.PenStyle.NoPen), QBrush(QColor("black")))
 
     def add_oval(self, x0, y0, x1, y1, color):
-        """Draw an oval inside of a box, always above the lines."""
+        """Draw an oval inside of a box, always above the squares."""
         pen, brush = QPen(QColor("black")), QBrush(QColor(color))
         self.pattern_scene.addEllipse(x0, y0, x1 - x0, y1 - y0, pen, brush).setZValue(1)

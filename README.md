@@ -128,7 +128,7 @@ Known intrinsic parameters of a camera can be fixed in the calibration dialog or
 
 ### Partially visible targets
 
-Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Chessboard SB` and `Partially visible target?` when adding a session.
+Images can also be used when they only show a part of the target, e.g. to get features close to the border of the image. This needs a radon target, a chessboard with three dots. Select the pattern type `Radon Chessboard` and `Partially visible target?` when adding a session.
 
 - The three dots have to be visible in every image, as they define which part of the target is seen. Images without them or with less than 12 visible corners are rejected.
 - The position of the dots on the target has to be known before the session can be started. `Detect dots` searches up to 20 images of the selected folders for one which shows the complete target, `Detect from images` finds them as well. Without such an image click on the three squares in the drawing of the target. Rotating the target by 180 degrees makes no difference.
@@ -232,7 +232,7 @@ python3 tests/generate_examples.py --update              # only missing or outda
 
 The images are saved as `examples/<quality>/<dataset>/cam<1|2>/img_XX.png`. The pattern type, size and feature distance to enter in the toolbox are listed in `DATASETS` in `tests/generate_examples.py`.
 
-The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Chessboard SB` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees. In the `partial` datasets the target is cut off by the border of the image, except in `img_02.png`.
+The `radon` datasets show a chessboard with round outer squares and three markers near the center, use the pattern type `Radon Chessboard` for them. In `stereo_radon_converging` the optical axes of the cameras are not parallel, but intersect at an angle of about 30 degrees. In the `partial` datasets the target is cut off by the border of the image, except in `img_02.png`.
 
 Existing images are not updated by `pytest`. After changing `tests/generate_examples.py` run it again with `--update`, `make test` does this automatically. Changes of the formatting or comments do not create the images again.
 

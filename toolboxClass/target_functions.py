@@ -64,7 +64,7 @@ def detect_chessboard(image):
         if markers is None:
             continue
         # a radon target has three markers, one can be hidden by a reflection
-        name = "Chessboard SB" if 2 <= np.count_nonzero(markers) <= 4 else "Chessboard"
+        name = "Radon Chessboard" if 2 <= np.count_nonzero(markers) <= 4 else "Chessboard"
         return name, max(rows, columns), min(rows, columns)
     return None
 

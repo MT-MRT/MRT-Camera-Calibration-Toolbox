@@ -79,7 +79,7 @@ DATASETS = {
         PARALLEL,
     ),
     "radon_1280x720": Dataset(
-        "Chessboard SB",
+        "Radon Chessboard",
         14,
         9,
         17.0,
@@ -88,7 +88,7 @@ DATASETS = {
         RADON_MARKERS,
     ),
     "stereo_radon_converging": Dataset(
-        "Chessboard SB",
+        "Radon Chessboard",
         14,
         9,
         17.0,
@@ -97,7 +97,7 @@ DATASETS = {
         RADON_MARKERS,
     ),
     "radon_partial_1280x720": Dataset(
-        "Chessboard SB",
+        "Radon Chessboard",
         14,
         9,
         17.0,
@@ -107,7 +107,7 @@ DATASETS = {
         True,
     ),
     "stereo_radon_partial": Dataset(
-        "Chessboard SB",
+        "Radon Chessboard",
         14,
         9,
         17.0,

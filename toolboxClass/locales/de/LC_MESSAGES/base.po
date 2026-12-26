@@ -461,8 +461,8 @@ msgstr 'Waehle bitte einen Ordner fuer die Objektpunkte'
 msgid 'Please select a folder for image points of each pose for camera '
 msgstr 'Waehle bitte einen Ordner fuer die Bildpunkte aller Posen von Kamera '
 
-msgid 'Chessboard SB'
-msgstr 'Schachbrett SB'
+msgid 'Radon Chessboard'
+msgstr 'Radon-Schachbrett'
 
 msgid 'Change'
 msgstr 'Aendern'
@@ -1222,3 +1222,6 @@ msgstr 'Optional, die Dateien koennen auch spaeter hinzugefuegt werden.'
 
 msgid '%s (%d files)'
 msgstr '%s (%d Dateien)'
+
+msgid 'Radon Chessboard: target with a round border and three dots. Its detection is\nmore robust against noise and can also be used for normal chessboards.'
+msgstr 'Radon-Schachbrett: Target mit rundem Rand und drei Punkten. Die Erkennung ist\nrobuster gegen Rauschen und funktioniert auch bei normalen Schachbrettern.'

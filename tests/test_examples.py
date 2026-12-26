@@ -46,7 +46,7 @@ def calibrate(name, folders):
                 is_chessboard=d.pattern == "Chessboard",
                 is_asymmetric=d.pattern == "Asymmetric Grid",
                 is_symmetric=d.pattern == "Symmetric Grid",
-                is_chessboard_sb=d.pattern == "Chessboard SB",
+                is_chessboard_sb=d.pattern == "Radon Chessboard",
             )
             assert found, path
             imgpoints[j].append(features)

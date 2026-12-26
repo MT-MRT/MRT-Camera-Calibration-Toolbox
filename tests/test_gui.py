@@ -31,7 +31,7 @@ import toolboxClass._Load
 from toolboxClass.calibration_functions import run_clustering_calibration
 from toolboxClass.export_functions import format_extrinsics, format_intrinsics
 from toolboxClass.miscTools.misc_tools import rotation_to_euler, set_number
-from toolboxClass.miscTools.plot_patterns import pre_plot
+from toolboxClass.miscTools.plot_patterns import chessboard_layout
 from toolboxClass.miscTools.scaling import automatic_scaling
 from toolboxClass.miscTools.settings import load_settings, load_theme, open_settings
 from toolboxClass.miscTools.theme import apply_theme, background_color, fixed_color, is_dark
@@ -84,7 +84,7 @@ def test_partial_target(app, examples, tmp_path, name):
     d = ge.DATASETS[name]
     gui = app.gui
     app.select_session_folders(*examples(name))
-    gui.pattern_type.set("Chessboard SB")
+    gui.pattern_type.set("Radon Chessboard")
     gui.partial_target.set(True)
     gui.pattern_width.set(d.width)
     gui.pattern_height.set(d.height)
@@ -135,7 +135,7 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
     app.gui.add_session_popup()
     d = ge.DATASETS[name]
     gui = app.gui
-    gui.pattern_type.set("Chessboard SB")
+    gui.pattern_type.set("Radon Chessboard")
     gui.partial_target.set(True)
     gui.pattern_width.set(d.width)
     gui.pattern_height.set(d.height)
@@ -148,8 +148,8 @@ def test_partial_target_with_entered_dots(app, examples, tmp_path, name):
 
     def click(column, row):
         size = gui.c_pattern.width()
-        w_step, w_down, _, h_step, h_down, _ = pre_plot(d.width + 1, d.height + 1, size, size)
-        x, y = w_down + (column + 1.5) * w_step, h_down + (row + 1.5) * h_step
+        step, left, top = chessboard_layout(d.width, d.height, size, size)
+        x, y = left + (column + 1.5) * step, top + (row + 1.5) * step
         app.click_panel(gui.c_pattern.viewport(), round(x), round(y))
 
     # the outer squares have no dots
@@ -184,7 +184,7 @@ def test_partial_target_with_unknown_dots(app, examples, tmp_path):
     folder = copy(examples(PARTIAL)[0], tmp_path / "a", 0, 1)
     gui = app.gui
     app.select_session_folders(folder)
-    gui.pattern_type.set("Chessboard SB")
+    gui.pattern_type.set("Radon Chessboard")
     gui.partial_target.set(True)
     gui.pattern_width.set(14)
     gui.pattern_height.set(9)
@@ -224,7 +224,7 @@ def test_partial_target_only_for_radon(app):
     gui.add_session_popup()
     app.update()
     assert not gui.frm_partial.isVisible()
-    gui.pattern_type.set("Chessboard SB")
+    gui.pattern_type.set("Radon Chessboard")
     assert gui.frm_partial.isVisible()
     gui.partial_target.set(True)
     gui.target_dots = set(ge.RADON_MARKERS)
@@ -297,12 +297,12 @@ def test_portrait_images_are_rotated(app, examples, tmp_path):
 
 
 @pytest.mark.parametrize("language", ["en", "de"])
-def test_chessboard_sb(make_app, examples, monkeypatch, language):
+def test_radon_chessboard_for_normal_target(make_app, examples, monkeypatch, language):
     def classic(*args, **kwargs):
         raise AssertionError("classic chessboard detector used")
 
     app = make_app(language)
-    app.start(MONO, pattern=app.gui._("Chessboard SB"))
+    app.start(MONO, pattern=app.gui._("Radon Chessboard"))
     monkeypatch.setattr(cv2, "findChessboardCorners", classic)
     app.add_files(*files(examples(MONO)[0], *range(6)))
     app.calibrate()
@@ -313,6 +313,46 @@ def test_chessboard_sb(make_app, examples, monkeypatch, language):
 
 def ovals(canvas):
     return [i for i in canvas.scene().items() if isinstance(i, QGraphicsEllipseItem)]
+
+
+def drawing(canvas):
+    """Return the gray values of a drawing."""
+    image = canvas.grab().toImage().convertToFormat(QImage.Format.Format_Grayscale8)
+    # copied, as the memory belongs to the image
+    rows = np.frombuffer(image.constBits(), np.uint8).reshape(image.height(), -1)
+    return rows[:, : image.width()].copy()
+
+
+@pytest.mark.parametrize("pattern", ["Chessboard", "Radon Chessboard"])
+def test_drawing_of_chessboards(app, pattern):
+    """The drawing looks like the printed target."""
+    gui = app.gui
+    width, height = 14, 9
+    gui.pattern_type.set(pattern)
+    gui.pattern_width.set(width)
+    gui.pattern_height.set(height)
+    gui.target_dots = set(ge.RADON_MARKERS)
+    gui.check_errors_and_plot()
+    app.update()
+    image = drawing(gui.c_pattern)
+    step, left, top = chessboard_layout(width, height, *image.shape[::-1])
+    # between the circles at the corners
+    for column in range(1, width):
+        for row in range(1, height):
+            x, y = left + (column + 0.5) * step, top + (row + 0.1) * step
+            assert image[int(y), int(x)] == (255 if (column + row) % 2 else 0)
+    # the border is round for the radon target
+    radon = pattern == "Radon Chessboard"
+    assert image[top + 1, left + 1] == (255 if radon else 0)
+    assert image[top + step // 2, left + step // 2] == 0
+    # white dots on black squares and a black one on the white square
+    colors = [
+        image[int(top + (row + 1.5) * step), int(left + (column + 1.5) * step)]
+        for column, row in sorted(ge.RADON_MARKERS)
+    ]
+    squares = [0 if (column + row) % 2 == 0 else 255 for column, row in sorted(ge.RADON_MARKERS)]
+    assert [bool(c) for c in colors] == [bool(s) != radon for s in squares]
+    assert not app.errors
 
 
 @pytest.mark.parametrize("pattern", ["Chessboard", "Asymmetric Grid", "Symmetric Grid"])
@@ -374,14 +414,14 @@ def test_popup_closed_during_detection(app, examples, monkeypatch, button):
     monkeypatch.setattr(toolboxClass._Load, "detect_target", lambda im: ("Symmetric Grid", 7, 6))
     monkeypatch.setattr(toolboxClass._Load, "find_dots", lambda im, w, h: None)
     app.select_session_folders(examples(MONO)[0])
-    app.gui.pattern_type.set("Chessboard SB")
+    app.gui.pattern_type.set("Radon Chessboard")
     app.gui.partial_target.set(True)
     # is executed as soon as the detection updates the GUI
     QTimer.singleShot(0, app.popup.close)
     getattr(app.gui, button).click()
     app.update()
     assert not app.popup.isVisible() and not app.gui.detecting
-    assert app.gui.pattern_type.get() == "Chessboard SB"
+    assert app.gui.pattern_type.get() == "Radon Chessboard"
     assert not app.errors
 
 

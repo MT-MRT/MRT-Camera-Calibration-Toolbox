@@ -57,7 +57,7 @@ On Linux, Qt needs some libraries of the system to show windows with X11, e.g. `
 Starting with version 2.0, the [releases](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases) contain executables for Windows and Linux (64 bit, x86). They include Python and all modules, nothing has to be installed. The start takes some seconds, as the file is unpacked each time.
 
 - **Windows**: `MRT-Camera-Calibration-Toolbox-<version>-windows-x64.exe`. The file is not signed, so Windows can show a warning when it is started for the first time.
-- **Linux**: `MRT-Camera-Calibration-Toolbox-<version>-linux-x64`. It needs glibc 2.35 or newer, e.g. Ubuntu 22.04 or Debian 12, but not RHEL 9. The OpenGL libraries of the system are used, they are included in all common desktops (`libegl1` and `libgl1` on Debian and Ubuntu). Allow to execute the file after the download:
+- **Linux**: `MRT-Camera-Calibration-Toolbox-<version>-linux-x64`. It needs glibc 2.35 or newer, e.g. Ubuntu 22.04 or Debian 12, but not RHEL 9. The OpenGL and font libraries of the system are used, they are included in all common desktops (`libegl1`, `libgl1` and `libfontconfig1` on Debian and Ubuntu). Allow to execute the file after the download:
 
 ```bash
 chmod +x MRT-Camera-Calibration-Toolbox-*-linux-x64
@@ -261,9 +261,22 @@ python3 toolboxClass/locales/compile_translations.py
 
 `tests/test_translations.py` checks that all texts are translated and compiled.
 
+## Versions
+
+**Version 1.2 is the last version with tkinter.** Since version 2.0 the interface uses Qt (PySide6). Use [version 1.2](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v1.2) if Qt can not be installed on your system.
+
+| Version | Date | Interface | Changes |
+| --- | --- | --- | --- |
+| [2.0.1](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v2.0.1) | December 2026 | Qt | Fixes the Linux executable on newer distributions: it uses the font libraries of the system, and other programs, e.g. to open a PDF, are no longer started with the libraries of the executable. |
+| [2.0](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v2.0) | December 2026 | Qt | New interface with menus, settings and a light and dark theme. Adds the calibration report, the 3D view, partially visible targets, fixed intrinsic parameters and the first executables for Windows and Linux. |
+| [1.2](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v1.2) | December 2026 | tkinter | Last version with tkinter. Detects the type and size of the target, supports OpenCV 5, radon targets (called `Chessboard SB`) and high-resolution screens. Fixes many errors, including some which changed the results: too high reprojection errors of flat targets, mixed up image pairs in stereo mode and wrong exported principal points for different resolutions. |
+| [1.1.1](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v1.1.1) | May 2024 | tkinter | Released to get a DOI from Zenodo, contains all changes since 1.1: move detected features, locate images by a click in the chart, a list of rejected images after an import, a better detection of symmetric grids and averaging only the 75 % of the calibrations with the smallest errors. |
+| [1.1](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v1.1) | October 2019 | tkinter | Adds the languages English and German and hints for the elements of the interface. Fixes some errors, e.g. the window size with two screens. |
+| [1.0](https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox/releases/tag/v1.0) | September 2019 | tkinter | First complete version. |
+
 ## Publishing a version
 
-1. Set the version in `toolboxClass/version.py` and `docs/UserManual.md`, run `make docs` and `make test_all_py_versions`.
+1. Describe the version in the section [Versions](#versions). Set it in `toolboxClass/version.py` and `docs/UserManual.md`, run `make docs` and `make test_all_py_versions`.
 2. Push the commit and a tag with the same version, e.g. `git tag v2.0` and `git push origin v2.0`.
 
 The GitHub action `.github/workflows/executables.yml` then creates the executables for Windows and Linux, tests their start and publishes them in the release of this tag. A missing release is created, the text of an existing one is kept. The action can also be started by hand on GitHub, then the executables are only saved as artifacts of the run.

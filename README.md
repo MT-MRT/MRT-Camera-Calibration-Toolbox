@@ -63,7 +63,7 @@ With [uv](https://docs.astral.sh/uv/getting-started/installation/) and `make` th
 make run
 ```
 
-The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, set `scaling` in `main.py`, e.g. to `1.5`. The images and charts also adapt to the size of the window.
+The size of the program is adapted to the screen, e.g. twice as large on a 4K screen. To choose it yourself, use `File > Settings`, where the language can be changed as well. The images and charts also adapt to the size of the window.
 
 ## Getting Started
 
@@ -73,7 +73,17 @@ Check this animation of a running example of the MRT Camera Calibration Toolbox.
 
 When adding a session, the button `Detect from images` sets the pattern type, width and height from some images of the target. Select several images, up to 20 of them are used and the most frequent result is taken. Check the result, as the target has to be completely visible in most of the images. The feature distance can not be detected and has to be entered. A few asymmetric grids can be described by two sizes, e.g. 14x5 and 10x7, in this case the wider one is set.
 
-The target of the active session can be checked at any time with the button ![target](icons/target.png) in the toolbar. It shows the pattern type, the size and a drawing of the target.
+All functions are in the menus, the toolbar only contains the most frequent ones. The status bar describes the active session and explains the entries of the menus.
+
+| Menu | Content |
+| --- | --- |
+| File | start and close a session, add images, export the results and features, settings |
+| Edit | move a feature, remove images |
+| View | zoom, find an image, show the target |
+| Calibration | run the calibration and set its options |
+| Help | user manual and versions |
+
+The target of the active session can be checked at any time with `View > Show Target`. It shows the pattern type, the size and a drawing of the target.
 
 ## Documentation
 

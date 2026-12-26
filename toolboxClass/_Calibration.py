@@ -23,7 +23,6 @@ class Mixin:
     def play(self):
         """Function to calibrate, the buttons are disabled meanwhile."""
         self.btn_calibrate.setEnabled(False)
-        self.btn_play.setDown(True)
         try:
             self.run_calibration()
         except CalibrationCancelled:
@@ -35,13 +34,11 @@ class Mixin:
             self.reset_error()
             self.updateCameraParametersGUI()
             self.loadBarError([0, 1])
-            self.btn_export.setEnabled(False)
-            self.btn_export2.setEnabled(False)
+            self.enable_export(False, False)
             # show the error for both calibration methods
             self.label_msg[1].setText(self._("Calibration fails"))
             self.label_status_l[4][1].setText("\u2718")
         finally:
-            self.btn_play.setDown(False)
             self.btn_calibrate.setEnabled(True)
 
     def update_or_cancel(self):
@@ -202,8 +199,7 @@ class Mixin:
                 self.label_status[4][2].setText("%0.5f" % (elapsed_time_4 - elapsed_time_3))
                 self.label_status[5][2].setText("%0.5f" % (elapsed_time_1 + elapsed_time_4))
                 # enable export parameters buttons
-                self.btn_export.setEnabled(True)
-                self.btn_export2.setEnabled(True)
+                self.enable_export(True, True)
                 for e in self.rms:
                     if e == float("inf") or e == float("-inf"):
                         logging.warning(self._("Error is too high"))
@@ -213,8 +209,7 @@ class Mixin:
                         self.reset_camera_parameters()
                         self.reset_error()
                         # disable export parameters button
-                        self.btn_export.setEnabled(False)
-                        self.btn_export2.setEnabled(False)
+                        self.enable_export(False, False)
                         break
 
         elif self._("Load") in self.how_to_calibrate.get():
@@ -286,7 +281,7 @@ class Mixin:
                     self.calculate_error()
                     # enable export parameters button, there are no
                     # results per calibration for loaded parameters
-                    self.btn_export.setEnabled(True)
+                    self.enable_export(True, False)
 
             for e in self.rms:
                 if e == float("inf") or e == float("-inf"):
@@ -295,8 +290,7 @@ class Mixin:
                     self.reset_error()
                     self.label_status_l[4][1].setText("\u2718")
                     # disable export parameters button
-                    self.btn_export.setEnabled(False)
-                    self.btn_export2.setEnabled(False)
+                    self.enable_export(False, False)
                     break
                 else:
                     self.label_status_l[4][1].setText("\u2714")

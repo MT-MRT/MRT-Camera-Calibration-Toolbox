@@ -129,8 +129,7 @@ class Mixin:
             # do not mix the loaded parameters with previous results
             if first_file:
                 self.reset_camera_parameters()
-            self.btn_export.setEnabled(False)
-            self.btn_export2.setEnabled(False)
+            self.enable_export(False, False)
             f = open(self.load_files[j][0], "r")
             a = f.read()
             if j <= 1:
@@ -292,20 +291,6 @@ class Mixin:
 
         # update total of images
         self.n_total.set(len(self.paths[0]))
-        # enable and disable buttons depending of the succeed of the
-        # importing process
-        if self.n_total.get() > 0:
-            self.btn_zoom_more.setEnabled(True)  # enable zoom in button
-            self.btn_zoom_less.setEnabled(True)  # enable zoom out button
-            self.btn_move_feature.setEnabled(True)  # enable move feature button
-            self.btn_locate.setEnabled(True)  # enable locate button
-            self.btn_play.setEnabled(True)  # enable run calib button
-        else:
-            self.btn_zoom_more.setEnabled(False)  # disable zoom in button
-            self.btn_zoom_less.setEnabled(False)  # disable zoom out button
-            self.btn_move_feature.setEnabled(False)  # disable move feature button
-            self.btn_locate.setEnabled(False)  # disable locate button
-            self.btn_play.setEnabled(False)  # disable run calib button
 
         # mark existing results as not updated
         if n_imported and self.r_error[0]:

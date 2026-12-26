@@ -377,12 +377,6 @@ msgstr 'TOTAL'
 msgid 'Calibrate'
 msgstr 'Kalibriere'
 
-msgid 'Delete session'
-msgstr 'Loesche Sitzung'
-
-msgid '\nAre you sure you want to delete the session?\n'
-msgstr '\nSitzung wirklich loeschen?\n'
-
 msgid 'Yes'
 msgstr 'Ja'
 
@@ -442,9 +436,6 @@ msgstr 'Aktiviert die Funktion zum Zoom-Out der Bilder.'
 
 msgid 'Start a calibration run.'
 msgstr 'Starte die Kalibrierung.'
-
-msgid 'Delete the active session.'
-msgstr 'Beende die aktive Sitzung.'
 
 msgid 'Set different calibration flags.'
 msgstr 'Setze allgemeine Kalibriereinstellungen.'
@@ -598,3 +589,174 @@ msgstr 'Mittel'
 
 msgid 'Camera 1 → camera 2'
 msgstr 'Kamera 1 → Kamera 2'
+
+msgid 'Close session'
+msgstr 'Sitzung schliessen'
+
+msgid 'Settings'
+msgstr 'Einstellungen'
+
+msgid 'Automatic'
+msgstr 'Automatisch'
+
+msgid 'Changes are used after the next start.'
+msgstr 'Aenderungen werden nach dem naechsten Start verwendet.'
+
+msgid 'About'
+msgstr 'Info'
+
+msgid '\nDo you want to close the session? Results which were not exported are lost.\nThe image files are not changed.\n'
+msgstr '\nSitzung schliessen? Nicht exportierte Ergebnisse gehen verloren.\nDie Bilddateien werden nicht veraendert.\n'
+
+msgid 'Language'
+msgstr 'Sprache'
+
+msgid 'Size of the program'
+msgstr 'Groesse des Programms'
+
+msgid 'Save'
+msgstr 'Speichern'
+
+msgid 'License: GNU General Public License, version 3'
+msgstr 'Lizenz: GNU General Public License, Version 3'
+
+msgid 'New Session...'
+msgstr 'Neue Sitzung...'
+
+msgid 'Add Images...'
+msgstr 'Bilder hinzufuegen...'
+
+msgid 'Add Folder...'
+msgstr 'Ordner hinzufuegen...'
+
+msgid 'Mean Parameters...'
+msgstr 'Gemittelte Parameter...'
+
+msgid 'Parameters of Every Subsample...'
+msgstr 'Parameter jeder Einzelkalibrierung...'
+
+msgid 'Features...'
+msgstr 'Merkmale...'
+
+msgid 'Export the features of the target and the images.'
+msgstr 'Export der Merkmale des Targets und der Bilder.'
+
+msgid 'Close Session'
+msgstr 'Sitzung schliessen'
+
+msgid 'Close the active session.'
+msgstr 'Schliesst die aktive Sitzung.'
+
+msgid 'Settings...'
+msgstr 'Einstellungen...'
+
+msgid 'Set the language and the size of the program.'
+msgstr 'Sprache und Groesse des Programms einstellen.'
+
+msgid 'Quit'
+msgstr 'Beenden'
+
+msgid 'Quit the program.'
+msgstr 'Beendet das Programm.'
+
+msgid 'Move Feature'
+msgstr 'Merkmal verschieben'
+
+msgid 'Apply New Position...'
+msgstr 'Neue Position uebernehmen...'
+
+msgid 'Remove Selected Images'
+msgstr 'Ausgewaehlte Bilder entfernen'
+
+msgid 'Remove the images selected in the data browser from the session.'
+msgstr 'Entfernt die im Datei-Browser ausgewaehlten Bilder aus der Sitzung.'
+
+msgid 'Zoom In by Click'
+msgstr 'Vergroessern per Klick'
+
+msgid 'Zoom Out by Click'
+msgstr 'Verkleinern per Klick'
+
+msgid 'Reset Zoom'
+msgstr 'Zoom zuruecksetzen'
+
+msgid 'Show the complete images.'
+msgstr 'Zeigt die vollstaendigen Bilder.'
+
+msgid 'Locate Image by Click'
+msgstr 'Bild per Klick finden'
+
+msgid 'Show Target...'
+msgstr 'Target anzeigen...'
+
+msgid 'Run...'
+msgstr 'Starten...'
+
+msgid 'Options...'
+msgstr 'Optionen...'
+
+msgid 'User Manual'
+msgstr 'Benutzerhandbuch'
+
+msgid 'Open the user manual.'
+msgstr 'Oeffnet das Benutzerhandbuch.'
+
+msgid 'Show the versions of the program.'
+msgstr 'Zeigt die Versionen des Programms.'
+
+msgid 'Toolbar'
+msgstr 'Werkzeugleiste'
+
+msgid 'New'
+msgstr 'Neu'
+
+msgid 'Folder'
+msgstr 'Ordner'
+
+msgid 'Export'
+msgstr 'Export'
+
+msgid 'Zoom In'
+msgstr 'Vergroessern'
+
+msgid 'Zoom Out'
+msgstr 'Verkleinern'
+
+msgid 'Locate'
+msgstr 'Finden'
+
+msgid '&File'
+msgstr '&Datei'
+
+msgid '&Edit'
+msgstr '&Bearbeiten'
+
+msgid '&View'
+msgstr '&Ansicht'
+
+msgid '&Calibration'
+msgstr '&Kalibrierung'
+
+msgid '&Help'
+msgstr '&Hilfe'
+
+msgid 'No session'
+msgstr 'Keine Sitzung'
+
+msgid '%d 3D points'
+msgstr '%d 3D-Punkte'
+
+msgid 'Stereo'
+msgstr 'Stereo'
+
+msgid 'One camera'
+msgstr 'Eine Kamera'
+
+msgid '%d image pairs'
+msgstr '%d Bildpaare'
+
+msgid '%d images'
+msgstr '%d Bilder'
+
+msgid 'The manual can not be opened:\n%s'
+msgstr 'Das Handbuch kann nicht geoeffnet werden:\n%s'

@@ -1,9 +1,8 @@
 import logging
-import os
 
 from matplotlib.figure import Figure
 from PySide6.QtCore import QSize, Qt, QTimer
-from PySide6.QtGui import QFont, QFontMetrics, QIcon, QKeySequence, QPixmap, QShortcut
+from PySide6.QtGui import QFont, QFontMetrics
 from PySide6.QtWidgets import (
     QApplication,
     QFrame,
@@ -11,7 +10,6 @@ from PySide6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QTabWidget,
-    QToolButton,
     QVBoxLayout,
     QWidget,
 )
@@ -22,9 +20,7 @@ from toolboxClass.miscTools.widgets import (
     ChartCanvas,
     ImageList,
     ImagePanel,
-    VariableComboBox,
     VariableLabel,
-    push_button,
 )
 from toolboxClass.pattern_functions import (
     create_asymmetric_grid_pattern,
@@ -55,8 +51,6 @@ SD_COLUMN = 2
 HIGHLIGHT = "#9a1046"
 # waiting time before the images are drawn in a new size, in ms
 RESIZE_DELAY = 50
-# independent of the folder in which the toolbox is started
-ICONS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "icons")
 
 
 class Mixin:
@@ -64,6 +58,9 @@ class Mixin:
         """Function to define variables to reinitialize when a session is deleted."""
         # total number of cameras
         self.n_cameras = 0
+        # results which can be exported
+        self.can_export = False
+        self.can_export_all = False
         # size for each camera, used for internal functions
         self.size = [None, None]
         # 3d points in real world space
@@ -274,22 +271,8 @@ class Mixin:
 
         self.popup.close()
 
-        self.btn_start.setEnabled(False)  # disable add session button
-        self.btn_add_folder.setEnabled(True)  # enable adding images per folder
-        self.btn_zoom_more.setEnabled(False)  # disable zoom in button
-        self.btn_zoom_less.setEnabled(False)  # disable zoom out button
-        self.btn_locate.setEnabled(False)  # disable locate button
-        self.btn_play.setEnabled(False)  # disable run calibration button
-        self.btn_delete.setEnabled(True)  # enable delete session button
-        self.btn_settings.setEnabled(True)  # enable settings button
-        self.btn_target.setEnabled(True)  # enable show target button
-        self.btn_export.setEnabled(False)  # disable export button
-        self.btn_export2.setEnabled(False)  # disable export button
-
         if self.m_stereo:
             self.n_cameras = 2
-            # disable adding images per file button
-            self.btn_add_file.setEnabled(False)
             # set GUI for two camera
             self.show_second_camera(True)
             # Enable tab for extrinsic Reprojection
@@ -298,14 +281,15 @@ class Mixin:
             self.n_cameras = 1
             # set GUI for one camera
             self.show_second_camera(False)
-            self.btn_add_file.setEnabled(True)  # enable adding per file
             # Disable tab for extrinsic Reprojection
             self.tabControl[0].setTabEnabled(len(self.list_panel[0]) - 1, False)
+        self.update_actions()
 
     def traces_GUI(self):
         """Function to trace all the changes of the variables."""
         # link changes in number of poses for updating function
         self.n_total.changed.connect(self.update_added_deleted)
+        self.n_total.changed.connect(self.update_actions)
         # link changes in width and height to plotting function
         self.pattern_type.changed.connect(self.pattern_default)
         for variable in (
@@ -322,112 +306,6 @@ class Mixin:
         self.fx[0].changed.connect(self.updatePicture)
         # link changes when selecting index
         self.select_feature.textActivated.connect(self.update_index_corner)
-
-    def load_icon(self, name):
-        """Function to load an icon in the size of the scaled GUI."""
-        ratio = self.master.devicePixelRatioF()
-        pixmap = QPixmap(os.path.join(ICONS, name + ".png"))
-        pixmap = pixmap.scaled(
-            pixmap.size() * self.scaling * ratio,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        pixmap.setDevicePixelRatio(ratio)
-        return pixmap
-
-    def add_tool_button(self, icon, command, hint, enabled=False, checkable=False):
-        """Function to add a button with an icon to the toolbar."""
-        button = QToolButton()
-        pixmap = self.load_icon(icon)
-        button.setIcon(QIcon(pixmap))
-        button.setIconSize(pixmap.deviceIndependentSize().toSize())
-        button.setEnabled(enabled)
-        button.setCheckable(checkable)
-        button.clicked.connect(lambda: command())
-        self.add_hint(button, hint)
-        self.toolbar_layout.addWidget(button)
-        return button
-
-    def create_toolbar(self):
-        """Function to create the buttons above the images."""
-        self.toolbar = QWidget()
-        layout = QHBoxLayout(self.toolbar)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        self.toolbar_layout = layout
-
-        self.btn_start = self.add_tool_button(
-            "plus", self.add_session_popup, self._("Start a new session."), enabled=True
-        )
-        self.btn_add_file = self.add_tool_button(
-            "open", lambda: self.add_file("p"), self._("Adding single image files.")
-        )
-        self.btn_add_folder = self.add_tool_button(
-            "folder", lambda: self.add_file("f"), self._("Adding image files of a folder.")
-        )
-        self.btn_zoom_more = self.add_tool_button(
-            "zoommore",
-            lambda: self.select_tool(self.btn_zoom_more),
-            self._("Activate zoom-in function for images."),
-            checkable=True,
-        )
-        self.btn_zoom_less = self.add_tool_button(
-            "zoomless",
-            lambda: self.select_tool(self.btn_zoom_less),
-            self._("Activate zoom-out function for images."),
-            checkable=True,
-        )
-        self.btn_move_feature = self.add_tool_button(
-            "movefeature",
-            lambda: self.select_tool(self.btn_move_feature),
-            self._("Activate moving a feature of the selected image."),
-            checkable=True,
-        )
-        # both are only visible while moving a feature
-        self.select_feature = VariableComboBox(self.index_corner)
-        self.add_hint(
-            self.select_feature,
-            self._("Number of the feature to move. Click on its new position in the image."),
-        )
-        self.btn_change_feature = push_button(self._("Change"), self.popupmsg_changes)
-        self.add_hint(self.btn_change_feature, self._("Apply the new position of the feature."))
-        for widget in (self.select_feature, self.btn_change_feature):
-            widget.hide()
-            layout.addWidget(widget)
-        self.btn_locate = self.add_tool_button(
-            "locate",
-            lambda: self.select_tool(self.btn_locate),
-            self._("Activate locating image by click"),
-            checkable=True,
-        )
-        self.btn_play = self.add_tool_button(
-            "play", self.play_popup, self._("Start a calibration run.")
-        )
-        self.btn_delete = self.add_tool_button(
-            "delete", self.popupmsg_deleting, self._("Delete the active session.")
-        )
-        self.btn_settings = self.add_tool_button(
-            "settings", self.popup_configuration, self._("Set different calibration flags.")
-        )
-        self.btn_target = self.add_tool_button(
-            "target", self.target_popup, self._("Show the configured target.")
-        )
-        self.btn_export = self.add_tool_button(
-            "export", self.exportCalibrationParameters, self._("Export the mean parameters.")
-        )
-        self.btn_export2 = self.add_tool_button(
-            "exportall",
-            self.exportCalibrationParametersIteration,
-            self._("Export the parameters of every subsample."),
-        )
-        layout.addStretch(1)
-        # only one of them can be active
-        self.tools = [
-            self.btn_zoom_more,
-            self.btn_zoom_less,
-            self.btn_move_feature,
-            self.btn_locate,
-        ]
 
     def create_browser(self):
         """Function to create the list of the images."""
@@ -655,7 +533,10 @@ class Mixin:
         self.resize_timer.setInterval(RESIZE_DELAY)
         self.resize_timer.timeout.connect(self.redraw_resized)
 
+        self.create_actions()
+        self.create_menus()
         self.create_toolbar()
+        self.create_status_bar()
         self.create_browser()
         # tabs with the panels of each camera, the panels are
         # original, features, cloud map, intrinsic and extrinsic
@@ -702,21 +583,12 @@ class Mixin:
         central = QWidget()
         layout = QVBoxLayout(central)
         layout.setContentsMargins(4, 4, 4, 4)
-        layout.addWidget(self.toolbar)
         layout.addLayout(content, 1)
         self.master.setCentralWidget(central)
 
         # set GUI for one camera
         self.show_second_camera(False)
-        # Binding keyboard events with toolbar functions
-        for key, command in (
-            ("Del", self.del_single),
-            ("Alt+F4", self.master.close),
-            ("F5", self.btn_play.click),
-            ("Ctrl+F", self.export_features),  # functionality not in toolbar
-        ):
-            shortcut = QShortcut(QKeySequence(key), self.master)
-            shortcut.activated.connect(lambda command=command: command())
+        self.update_actions()
 
     def show_second_camera(self, visible):
         """Function to adjust the main window to one or two cameras."""

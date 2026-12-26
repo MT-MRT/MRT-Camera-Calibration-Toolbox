@@ -69,3 +69,4 @@ class Mixin:
             set_number(self.T_text[j], self.T_stereo[j][0], LENGTH_DECIMALS)
             for i in range(3):
                 set_number(self.R_text[i][j], self.R_stereo[i][j])
+        self.update_status()

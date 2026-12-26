@@ -42,18 +42,18 @@ class Mixin:
         self.y = y
         # check if the zoom in button is active and current zoom is less than
         # maximum
-        if self.btn_zoom_more.isChecked() and self.zoomhandler < 10:
+        if self.act_zoom_more.isChecked() and self.zoomhandler < 10:
             self.scale /= self.delta
             self.imscale /= self.delta
             self.zoomhandler += 1
         # check if the zoom out button is active and current zoom is less than
         # minimum
-        elif self.btn_zoom_less.isChecked() and self.zoomhandler > 0:
+        elif self.act_zoom_less.isChecked() and self.zoomhandler > 0:
             self.scale *= self.delta
             self.imscale *= self.delta
             self.zoomhandler -= 1
         # check if there are loaded images and if the locate button is active
-        elif self.paths[camera] and self.btn_locate.isChecked():
+        elif self.paths[camera] and self.act_locate.isChecked():
             selection = 1
             position = self.panel_to_image(camera, self.x, self.y)
             for poly in self.polygons[camera]:
@@ -67,7 +67,7 @@ class Mixin:
                 selection += 1
         elif (
             self.paths[camera]
-            and self.btn_move_feature.isChecked()
+            and self.act_move_feature.isChecked()
             and self.tabControl[camera].currentIndex() == 1
         ):
             width = self.size[camera][1]
@@ -176,17 +176,17 @@ class Mixin:
             self.zoomhandler -= 1
         self.updatePicture()
 
-    def select_tool(self, button):
-        """Function called after a click on the button of a tool, only one can be active."""
+    def select_tool(self, action):
+        """Function called after a tool was switched on or off, only one can be active."""
         for tool in self.tools:
-            if tool is not button:
+            if tool is not action:
                 tool.setChecked(False)
-        moving = self.btn_move_feature.isChecked()
+        moving = self.act_move_feature.isChecked()
         if moving:
             self.new_coord_feature = [[], []]
             self.select_feature.set_texts(range(self.p_height * self.p_width))
-        self.select_feature.setVisible(moving)
-        self.btn_change_feature.setVisible(moving)
+        self.moving_widgets.setVisible(moving)
+        self.act_change_feature.setEnabled(moving)
         self.updatePicture()
 
     def change_position_feature(self):
@@ -214,7 +214,7 @@ class Mixin:
                 # get original of the selected image
                 images[j].append(Image.fromarray(self.img_original[j][selection]))
                 # get images with marked features of the selected image
-                if self.paths[j] and self.btn_move_feature.isChecked():
+                if self.paths[j] and self.act_move_feature.isChecked():
                     images[j].append(Image.fromarray(self.show_moving_features(j, selection)))
                 else:
                     images[j].append(Image.fromarray(self.image_features(j, selection)))

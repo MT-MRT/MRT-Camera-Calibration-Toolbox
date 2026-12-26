@@ -371,12 +371,6 @@ msgstr 'TOTAL'
 msgid 'Calibrate'
 msgstr 'Calibrate'
 
-msgid 'Delete session'
-msgstr 'Delete session'
-
-msgid '\nAre you sure you want to delete the session?\n'
-msgstr '\nAre you sure you want to delete the session?\n'
-
 msgid 'Yes'
 msgstr 'Yes'
 
@@ -436,9 +430,6 @@ msgstr 'Activate zoom-out function for images.'
 
 msgid 'Start a calibration run.'
 msgstr 'Start a calibration run.'
-
-msgid 'Delete the active session.'
-msgstr 'Delete the active session.'
 
 msgid 'Set different calibration flags.'
 msgstr 'Set different calibration flags.'
@@ -598,3 +589,174 @@ msgstr 'Mean'
 
 msgid 'Camera 1 → camera 2'
 msgstr 'Camera 1 → camera 2'
+
+msgid 'Close session'
+msgstr 'Close session'
+
+msgid 'Settings'
+msgstr 'Settings'
+
+msgid 'Automatic'
+msgstr 'Automatic'
+
+msgid 'Changes are used after the next start.'
+msgstr 'Changes are used after the next start.'
+
+msgid 'About'
+msgstr 'About'
+
+msgid '\nDo you want to close the session? Results which were not exported are lost.\nThe image files are not changed.\n'
+msgstr '\nDo you want to close the session? Results which were not exported are lost.\nThe image files are not changed.\n'
+
+msgid 'Language'
+msgstr 'Language'
+
+msgid 'Size of the program'
+msgstr 'Size of the program'
+
+msgid 'Save'
+msgstr 'Save'
+
+msgid 'License: GNU General Public License, version 3'
+msgstr 'License: GNU General Public License, version 3'
+
+msgid 'New Session...'
+msgstr 'New Session...'
+
+msgid 'Add Images...'
+msgstr 'Add Images...'
+
+msgid 'Add Folder...'
+msgstr 'Add Folder...'
+
+msgid 'Mean Parameters...'
+msgstr 'Mean Parameters...'
+
+msgid 'Parameters of Every Subsample...'
+msgstr 'Parameters of Every Subsample...'
+
+msgid 'Features...'
+msgstr 'Features...'
+
+msgid 'Export the features of the target and the images.'
+msgstr 'Export the features of the target and the images.'
+
+msgid 'Close Session'
+msgstr 'Close Session'
+
+msgid 'Close the active session.'
+msgstr 'Close the active session.'
+
+msgid 'Settings...'
+msgstr 'Settings...'
+
+msgid 'Set the language and the size of the program.'
+msgstr 'Set the language and the size of the program.'
+
+msgid 'Quit'
+msgstr 'Quit'
+
+msgid 'Quit the program.'
+msgstr 'Quit the program.'
+
+msgid 'Move Feature'
+msgstr 'Move Feature'
+
+msgid 'Apply New Position...'
+msgstr 'Apply New Position...'
+
+msgid 'Remove Selected Images'
+msgstr 'Remove Selected Images'
+
+msgid 'Remove the images selected in the data browser from the session.'
+msgstr 'Remove the images selected in the data browser from the session.'
+
+msgid 'Zoom In by Click'
+msgstr 'Zoom In by Click'
+
+msgid 'Zoom Out by Click'
+msgstr 'Zoom Out by Click'
+
+msgid 'Reset Zoom'
+msgstr 'Reset Zoom'
+
+msgid 'Show the complete images.'
+msgstr 'Show the complete images.'
+
+msgid 'Locate Image by Click'
+msgstr 'Locate Image by Click'
+
+msgid 'Show Target...'
+msgstr 'Show Target...'
+
+msgid 'Run...'
+msgstr 'Run...'
+
+msgid 'Options...'
+msgstr 'Options...'
+
+msgid 'User Manual'
+msgstr 'User Manual'
+
+msgid 'Open the user manual.'
+msgstr 'Open the user manual.'
+
+msgid 'Show the versions of the program.'
+msgstr 'Show the versions of the program.'
+
+msgid 'Toolbar'
+msgstr 'Toolbar'
+
+msgid 'New'
+msgstr 'New'
+
+msgid 'Folder'
+msgstr 'Folder'
+
+msgid 'Export'
+msgstr 'Export'
+
+msgid 'Zoom In'
+msgstr 'Zoom In'
+
+msgid 'Zoom Out'
+msgstr 'Zoom Out'
+
+msgid 'Locate'
+msgstr 'Locate'
+
+msgid '&File'
+msgstr '&File'
+
+msgid '&Edit'
+msgstr '&Edit'
+
+msgid '&View'
+msgstr '&View'
+
+msgid '&Calibration'
+msgstr '&Calibration'
+
+msgid '&Help'
+msgstr '&Help'
+
+msgid 'No session'
+msgstr 'No session'
+
+msgid '%d 3D points'
+msgstr '%d 3D points'
+
+msgid 'Stereo'
+msgstr 'Stereo'
+
+msgid 'One camera'
+msgstr 'One camera'
+
+msgid '%d image pairs'
+msgstr '%d image pairs'
+
+msgid '%d images'
+msgstr '%d images'
+
+msgid 'The manual can not be opened:\n%s'
+msgstr 'The manual can not be opened:\n%s'

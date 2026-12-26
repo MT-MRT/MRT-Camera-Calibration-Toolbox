@@ -12,9 +12,10 @@ make run                                               # uses the virtual enviro
 uv run --with-requirements requirements.txt main.py    # without make
 ```
 
-Set in `main.py`:
-- `language`: `'en'` or `'de'`
-- `scaling`: size of the GUI, e.g. `1.5`, or `None` to adapt it to the screen
+Language and size of the GUI are set by the user with `File > Settings`. For development they can
+be fixed in `main.py`:
+- `language`: `'en'` or `'de'`, `None` for the saved one
+- `scaling`: size of the GUI, e.g. `1.5`, `None` for the saved one
 
 ## Tools
 
@@ -105,6 +106,7 @@ tests/              # Tests, see above
   distros/          # Library versions of Linux distributions
 toolboxClass/
   _GUI.py           # Main GUI initialization and layout
+  _Actions.py       # Mixin for menus, toolbar and status bar
   _Load.py          # Mixin for loading images and files
   _Calibration.py   # Mixin for calibration logic
   _Plot.py          # Mixin for visualization
@@ -128,6 +130,7 @@ toolboxClass/
     time_tools.py           # Timing utilities
     variables.py            # Values which inform widgets about changes
     widgets.py              # Widgets of the main window and the popups
+    settings.py             # Settings saved for the next start
     qt_plugins.py           # Use OpenCV and Qt in the same program
     scaling.py              # Scaling of the GUI for high resolutions
   locales/                  # Translations and compile_translations.py
@@ -138,7 +141,7 @@ toolboxClass/
 **Mixin-based design**: All functionality is implemented as Mixin classes that are combined via multiple inheritance in `MRTCalibrationToolbox`.
 
 ```python
-class MRTCalibrationToolbox(_GUI.Mixin, _Load.Mixin, _Popups.Mixin,
+class MRTCalibrationToolbox(_GUI.Mixin, _Actions.Mixin, _Load.Mixin, _Popups.Mixin,
                             _Update.Mixin, _Calibration.Mixin, _Plot.Mixin,
                             _Export.Mixin, _Delete.Mixin, _Language.Mixin):
 ```
@@ -178,6 +181,7 @@ from toolboxClass.miscTools.time_tools import chronometer
 - Functions/methods: `snake_case` (e.g., `run_single_calibration`)
 - Variables: `snake_case` (e.g., `imgpoints`, `objpoints`)
 - Constants: `UPPER_CASE` (e.g., `DEFAULT_WIDTH`)
+- Actions of the menus: `self.act_name`
 - GUI widgets: `self.btn_name`, `self.label_name`, `self.progbar`
 - Values linked to widgets: `self.var_name = Variable()`, `IntVariable()` or `FloatVariable()`
 
@@ -231,11 +235,13 @@ QLabel(self._("Settings calibration"))
 ```
 
 ### GUI Patterns
+- Create functions of the menus and the toolbar with `create_action()` in `_Actions.py`, each one
+  needs a hint. `update_actions()` enables them depending on the session, do not do it elsewhere
 - Create popups with `layout = self.create_popup(title)` and show them with `self.show_popup()`
 - Close popups with `self.popup.close()`, their widgets exist until the next popup is created
 - Create buttons with `push_button()`, otherwise the enter key clicks the first one of a popup
 - Connect signals to `variable.changed` to react to a new value
-- Use `self.add_hint(widget, self._("..."))` for hints, every toolbar widget needs one
+- Use `self.add_hint(widget, self._("..."))` for hints
 - Disable buttons during long operations: `btn.setEnabled(False)`
 - Call `self.update_popup()` during long operations, it returns `False` when the popup was closed
 

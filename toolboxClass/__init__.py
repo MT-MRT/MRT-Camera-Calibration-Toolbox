@@ -1,5 +1,6 @@
 from toolboxClass import (
     _GUI,
+    _Actions,
     _Calibration,
     _Delete,
     _Export,
@@ -11,12 +12,14 @@ from toolboxClass import (
 )
 from toolboxClass.miscTools.qt_plugins import remove_opencv_qt_paths
 from toolboxClass.miscTools.scaling import apply_scaling, automatic_scaling
+from toolboxClass.miscTools.settings import LANGUAGES, load_settings
 
 remove_opencv_qt_paths()
 
 
 class MRTCalibrationToolbox(
     _GUI.Mixin,
+    _Actions.Mixin,
     _Load.Mixin,
     _Popups.Mixin,
     _Update.Mixin,
@@ -31,15 +34,18 @@ class MRTCalibrationToolbox(
 
         Args:
             master: Empty QMainWindow.
-            args: Language, 'en' or 'de'.
-            scaling: Size of the GUI, None to adapt it to the screen.
+            args: Language, 'en' or 'de', the saved one by default.
+            scaling: Size of the GUI, None for the saved one. Without a saved
+                     size it is adapted to the screen.
         """
         self.master = master
         self.popup = None
-        if args and args[0] in ("en", "de"):
+        saved_language, saved_scaling = load_settings()
+        scaling = scaling or saved_scaling
+        if args and args[0] in LANGUAGES:
             self.language = args[0]
         else:
-            self.language = "en"
+            self.language = saved_language or "en"
         self.set_language()
         # For two screens, divide by corresponding factor 2
         w = master.screen().size().width()

@@ -82,34 +82,12 @@ class Mixin:
                 self.index.set(max_error_index)
                 self.listbox.select_only(max_error_index)
             else:
-                # disable zoom in button
-                self.btn_zoom_more.setEnabled(False)
-                self.btn_zoom_less.setEnabled(False)
-                self.btn_move_feature.setEnabled(False)
-                self.btn_locate.setEnabled(False)
-                # disable run calibration button
-                self.btn_play.setEnabled(False)
                 self.index.set(-1)
             # uses self.index which is updated in updatepicture
             self.loadBarError([0, 1])
 
     def del_all(self):
         """Function to delete all the session."""
-        # enable the add session button
-        self.btn_start.setEnabled(True)
-        # disable the other toolbar buttons
-        self.btn_add_file.setEnabled(False)
-        self.btn_add_folder.setEnabled(False)
-        self.btn_zoom_more.setEnabled(False)
-        self.btn_zoom_less.setEnabled(False)
-        self.btn_move_feature.setEnabled(False)
-        self.btn_locate.setEnabled(False)
-        self.btn_play.setEnabled(False)
-        self.btn_delete.setEnabled(False)
-        self.btn_settings.setEnabled(False)
-        self.btn_target.setEnabled(False)
-        self.btn_export.setEnabled(False)
-        self.btn_export2.setEnabled(False)
         self.popup.close()
         # reset variables
         self.reset_camera_parameters()
@@ -120,3 +98,4 @@ class Mixin:
         self.index.set(-1)
         # set GUI for one camera
         self.show_second_camera(False)
+        self.update_actions()

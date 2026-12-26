@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 from PIL import Image
 from PySide6.QtCore import QEvent, QPoint, Qt, QTimer
-from PySide6.QtGui import QHelpEvent, QImage
+from PySide6.QtGui import QDesktopServices, QHelpEvent, QImage
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import (
     QApplication,
@@ -29,6 +29,7 @@ import toolboxClass._Load
 from toolboxClass.export_functions import format_intrinsics
 from toolboxClass.miscTools.misc_tools import set_number
 from toolboxClass.miscTools.scaling import automatic_scaling
+from toolboxClass.miscTools.settings import load_settings, open_settings
 from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import PatternCanvas, VariableLabel
 
@@ -209,9 +210,9 @@ def popup_canvas(app):
 def test_show_target(make_app, language, name, n_ovals):
     app = make_app(language)
     d = ge.DATASETS[name]
-    assert not app.gui.btn_target.isEnabled()
+    assert not app.gui.act_target.isEnabled()
     app.start(name)
-    app.gui.btn_target.click()
+    app.gui.act_target.trigger()
     app.update()
     yes, no = ("Yes", "No") if language == "en" else ("Ja", "Nein")
     assert popup_texts(app)[1::2] == [
@@ -229,14 +230,14 @@ def test_show_target(make_app, language, name, n_ovals):
     assert box.right() <= canvas.width() + 2 and box.bottom() <= canvas.height() + 2
     app.close_popup()
     app.gui.del_all()
-    assert not app.gui.btn_target.isEnabled()
+    assert not app.gui.act_target.isEnabled()
     assert not app.errors
 
 
 def test_show_large_target(app):
     app.gui.pattern_width.set(10**6)
     app.gui.add_session()
-    app.gui.btn_target.click()
+    app.gui.act_target.trigger()
     app.update()
     assert popup_canvas(app).width() < 400
     assert not app.errors
@@ -250,7 +251,7 @@ def test_show_target_of_text_session(app, tmp_path):
     app.gui.modify_add_session_popup()
     app.gui.load_3D_points()
     app.gui.add_session()
-    app.gui.btn_target.click()
+    app.gui.act_target.trigger()
     app.update()
     assert popup_texts(app)[1::2] == ["4", "240", "320", "No"]
     canvas = popup_canvas(app)
@@ -400,7 +401,7 @@ def test_nothing_imported(app, tmp_path):
     app.start(MONO)
     app.add_files(tmp_path / "blank.png")
     assert app.gui.n_total.get() == 0
-    assert not app.gui.btn_play.isEnabled()
+    assert not app.gui.act_run.isEnabled()
     assert not app.errors
 
 
@@ -481,8 +482,8 @@ def test_export_all_disabled_for_loaded_parameters(app, examples, tmp_path, monk
     app.gui.assign_filename(0)
     button.click()
     assert app.gui.rms[0] > 0
-    assert app.gui.btn_export.isEnabled()
-    assert not app.gui.btn_export2.isEnabled()
+    assert app.gui.act_export.isEnabled()
+    assert not app.gui.act_export_all.isEnabled()
 
 
 # results when the calibration popup is opened again
@@ -508,7 +509,7 @@ def test_opening_calibration_keeps_results(app, examples, tmp_path, method):
     assert np.array_equal(app.gui.camera_matrix[0], matrix)
     assert app.gui.rms[0] == rms and len(app.gui.r_error[0]) == 5
     assert app.gui.fx[0].get() != "-"
-    assert app.gui.btn_export.isEnabled()
+    assert app.gui.act_export.isEnabled()
     app.choose_folders(tmp_path)
     app.gui.exportCalibrationParametersIteration()
     assert (tmp_path / "fx_cam_1.txt").exists()
@@ -547,8 +548,8 @@ def test_loading_parameters_replaces_results(app, examples, tmp_path, monkeypatc
     assert not np.any(app.gui.camera_matrix[1])
     assert not np.any(app.gui.dev_camera_matrix)
     assert not np.any(app.gui.T_stereo)
-    assert not app.gui.btn_export.isEnabled()
-    assert not app.gui.btn_export2.isEnabled()
+    assert not app.gui.act_export.isEnabled()
+    assert not app.gui.act_export_all.isEnabled()
     # a second file is added to the first one
     app.gui.assign_filename(1)
     assert [m[0][0] for m in app.gui.camera_matrix] == [500, 500]
@@ -563,7 +564,7 @@ def test_changing_the_method_deletes_results(app, examples):
     app.gui.how_to_calibrate.set("Load from file")
     app.gui.modify_play_popup()  # called by the option menu
     assert not np.any(app.gui.camera_matrix)
-    assert not app.gui.btn_export.isEnabled()
+    assert not app.gui.act_export.isEnabled()
 
 
 # invalid input and errors
@@ -578,7 +579,6 @@ def test_empty_calibration_parameter(app, examples, variable, label):
     button.click()
     assert "can not be empty" in app.gui.label_msg[label].text()
     assert button.isEnabled()
-    assert not app.gui.btn_play.isDown()
 
 
 @pytest.mark.parametrize("variable, label", [("image_width", 3), ("image_height", 4)])
@@ -603,8 +603,7 @@ def test_opencv_error_during_calibration(app, examples, monkeypatch):
         button.click()
     assert app.gui.label_msg[1].text() == "Calibration fails"
     assert button.isEnabled()
-    assert not app.gui.btn_play.isDown()
-    assert not app.gui.btn_export.isEnabled()
+    assert not app.gui.act_export.isEnabled()
     # the next try works
     button.click()
     assert app.gui.label_msg[1].text() == ""
@@ -635,9 +634,8 @@ def test_popup_closed_during_calibration(app, examples, monkeypatch, calibrated)
     # the calibration was stopped and the previous results are kept
     assert len(runs) == 3
     assert np.array_equal(app.gui.camera_matrix, before)
-    assert app.gui.btn_export.isEnabled() == calibrated
-    assert not app.gui.btn_play.isDown()
-    assert app.gui.btn_play.isEnabled()
+    assert app.gui.act_export.isEnabled() == calibrated
+    assert app.gui.act_run.isEnabled()
     assert not app.errors
     # the next try works
     monkeypatch.undo()
@@ -654,7 +652,7 @@ def test_move_feature(app, examples, zoom):
     app.start(name)
     app.add_files(*files(examples(name)[0], 0))
     app.gui.tabControl[0].setCurrentIndex(1)
-    app.gui.btn_move_feature.click()
+    app.gui.act_move_feature.trigger()
     app.update()
     panel = app.gui.list_panel[0][1]
     app.scroll(panel, 160, 120, zoom)
@@ -676,7 +674,7 @@ def test_start_from_another_folder(make_app, monkeypatch, tmp_path, language, ti
     monkeypatch.chdir(tmp_path)
     app = make_app(language)
     assert app.gui._("Cancel") == title
-    assert not app.gui.btn_start.icon().isNull()
+    assert not app.gui.act_new.icon().isNull()
 
 
 def test_original_tab_after_text_session(app):
@@ -685,9 +683,9 @@ def test_original_tab_after_text_session(app):
     app.gui.object_pattern = np.ones((4, 1, 3), np.float32)
     app.gui.add_session()
     assert not app.gui.tabControl[0].isTabEnabled(0)
-    app.gui.popupmsg_deleting()
-    app.gui.del_all()
-    app.gui.add_session_popup()
+    # a session without images is closed without asking
+    app.gui.act_new.trigger()
+    assert app.gui.label_msg and app.popup.isVisible()
     app.start(MONO)
     assert app.gui.tabControl[0].isTabEnabled(0)
     assert not app.errors
@@ -883,23 +881,36 @@ def test_hints_of_frames(app):
     assert not app.errors
 
 
+def all_actions(app, menu=None):
+    """Return the actions of all menus and their submenus, without separators."""
+    actions = []
+    for menu in app.gui.menus if menu is None else [menu]:
+        for action in menu.actions():
+            if action.menu():
+                actions += all_actions(app, action.menu())
+            elif not action.isSeparator():
+                actions.append(action)
+    return actions
+
+
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_all_toolbar_widgets_have_hints(make_app, examples, language):
     app = make_app(language)
     app.start(MONO)
     app.add_files(files(examples(MONO)[0], 0)[0])
     # also shows the widgets to select and change a feature
-    app.gui.btn_move_feature.click()
+    app.gui.act_move_feature.trigger()
     app.update()
-    layout = app.gui.toolbar_layout
-    widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
-    widgets = [w for w in widgets if w is not None]
-    assert app.gui.select_feature in widgets and len(widgets) == 15
+    gui = app.gui
+    buttons = [gui.toolbar.widgetForAction(a) for a in gui.toolbar.actions() if a.text()]
+    widgets = [b for b in buttons if b] + [gui.select_feature, gui.btn_change_feature]
     # also when they are disabled
-    assert not app.gui.btn_start.isEnabled()
-    assert all(w.isVisible() for w in widgets)
+    assert not gui.act_export.isEnabled()
     messages = {show_hint(w) for w in widgets}
-    assert "" not in messages and len(messages) == len(widgets)
+    assert "" not in messages and len(messages) == len(widgets) == 11
+    # the menus show the hints in the status bar
+    hints = [a.statusTip() for a in all_actions(app)]
+    assert "" not in hints and len(set(hints)) == len(hints)
     assert not app.errors
 
 
@@ -958,7 +969,7 @@ def test_locate_image_of_second_camera(app, examples):
     # only visible for the second camera / another image for the first camera
     only_second = next(p for p in points if p[2] is None)
     different = next(p for p in points if isinstance(p[2], int) and p[2] != p[3])
-    app.gui.btn_locate.click()
+    app.gui.act_locate.trigger()
     for x, y, _, expected in (only_second, different):
         app.click_panel(app.gui.list_panel[1][0], x, y)
         assert app.gui.index.get() == expected
@@ -1017,7 +1028,7 @@ def test_scaled_sizes(make_app):
         app.close_popup()
         gui = app.gui
         return (
-            [gui.btn_start.iconSize().width(), gui.list_panel[0][0].sizeHint().width()],
+            [gui.toolbar.iconSize().width(), gui.list_panel[0][0].sizeHint().width()],
             gui.listbox.fontMetrics().height(),
             [gui.bar[0][0].sizeHint().width(), gui.bar[0][0].sizeHint().height()],
         )
@@ -1037,7 +1048,7 @@ def test_click_in_scaled_image(make_app, examples):
     # the window can be limited by a small screen
     app.resize(app.root.sizeHint().width(), app.root.sizeHint().height())
     app.gui.tabControl[0].setCurrentIndex(1)
-    app.gui.btn_move_feature.click()
+    app.gui.act_move_feature.trigger()
     app.update()
     assert app.gui.img[0][1].width() > 600
     x, y = app.panel_position(400, 300)
@@ -1104,18 +1115,20 @@ def test_popup_closed_during_import(app, examples, monkeypatch):
     app.add_files(*files(examples(MONO)[0], *range(6)))
     # the same as cancelling the import, the loaded images can be used
     assert app.gui.n_total.get() == app.gui.listbox.count() == 3
-    assert app.gui.btn_play.isEnabled()
+    assert app.gui.act_run.isEnabled()
     assert not app.errors
 
 
 def test_only_one_tool_is_active(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], 0))
-    for button in app.gui.tools:
-        button.click()
-        assert [b for b in app.gui.tools if b.isChecked()] == [button]
-        assert app.gui.select_feature.isVisible() == (button is app.gui.btn_move_feature)
-    app.gui.tools[-1].click()
+    for tool in app.gui.tools:
+        tool.trigger()
+        app.update()
+        assert [b for b in app.gui.tools if b.isChecked()] == [tool]
+        assert app.gui.select_feature.isVisible() == (tool is app.gui.act_move_feature)
+        assert app.gui.act_change_feature.isEnabled() == (tool is app.gui.act_move_feature)
+    app.gui.tools[-1].trigger()
     assert not any(b.isChecked() for b in app.gui.tools)
     assert not app.errors
 
@@ -1124,11 +1137,11 @@ def test_zoom_buttons(app, examples):
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], 0))
     panel = app.gui.list_panel[0][0]
-    app.gui.btn_zoom_more.click()
+    app.gui.act_zoom_more.trigger()
     app.click_panel(panel, 100, 100)
     app.click_panel(panel, 100, 100)
     assert app.gui.zoomhandler == 2
-    app.gui.btn_zoom_less.click()
+    app.gui.act_zoom_less.trigger()
     app.click_panel(panel, 100, 100)
     assert app.gui.zoomhandler == 1
     # small steps of a touchpad
@@ -1170,23 +1183,177 @@ def test_shortcuts(app, examples):
     assert not app.errors
 
 
-def test_delete_session(app, examples):
+def click_button(app, text):
+    next(b for b in app.popup.findChildren(QPushButton) if b.text() == text).click()
+    app.update()
+
+
+def test_close_session(app, examples):
     app.start(STEREO)
     app.add_folders(*examples(STEREO))
     app.calibrate()
-    app.gui.btn_delete.click()
-    next(b for b in app.popup.findChildren(QPushButton) if b.text() == "Yes").click()
+    app.gui.act_move_feature.trigger()
+    app.gui.act_close.trigger()
+    click_button(app, "Cancel")
+    assert app.gui.listbox.count() == ge.N_IMAGES
+    app.gui.act_close.trigger()
+    click_button(app, "Yes")
     assert app.gui.listbox.count() == 0
     # no old images and results are shown
     assert all(panel.pixmap is None for panels in app.gui.list_panel for panel in panels)
     assert app.gui.fx[0].get() == "-"
-    assert app.gui.btn_start.isEnabled() and not app.gui.btn_play.isEnabled()
+    assert not app.gui.act_run.isEnabled()
+    assert not app.gui.act_move_feature.isChecked()
+    assert not app.gui.select_feature.isVisible()
+    assert app.gui.label_session.text() == "No session"
     # a new session can be started
-    app.gui.btn_start.click()
+    app.gui.act_new.trigger()
     app.start(MONO)
     app.add_files(*files(examples(MONO)[0], *range(3)))
     app.calibrate()
     assert app.gui.rms[0] > 0
+    assert not app.errors
+
+
+def test_new_session_replaces_active_one(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0, 1))
+    app.gui.act_new.trigger()
+    click_button(app, "Cancel")
+    assert app.gui.n_total.get() == 2
+    app.gui.act_new.trigger()
+    click_button(app, "Yes")
+    assert app.popup.isVisible() and app.gui.c_pattern.isVisible()
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    assert app.gui.n_total.get() == ge.N_IMAGES
+    assert not app.errors
+
+
+# menus, status bar and settings
+
+
+def test_enabled_actions(app, examples):
+    gui = app.gui
+    always = {gui.act_new, gui.act_settings, gui.act_quit, gui.act_manual, gui.act_about}
+
+    def enabled():
+        return {a for a in all_actions(app) if a.isEnabled()} - always
+
+    app.close_popup()
+    assert always <= set(all_actions(app)) and enabled() == set()
+    app.start(MONO)
+    session = {gui.act_add_file, gui.act_add_folder, gui.act_export_features}
+    session |= {gui.act_close, gui.act_target, gui.act_options}
+    assert enabled() >= session and not gui.act_run.isEnabled()
+    app.add_files(*files(examples(MONO)[0], *range(4)))
+    assert set(all_actions(app)) - enabled() - always == {
+        gui.act_change_feature,
+        gui.act_export,
+        gui.act_export_all,
+    }
+    app.calibrate()
+    assert gui.act_export.isEnabled() and gui.act_export_all.isEnabled()
+    gui.listbox.selectAll()
+    gui.act_remove.trigger()
+    assert not gui.act_run.isEnabled() and not gui.act_remove.isEnabled()
+    gui.del_all()
+    assert enabled() == set()
+    gui.act_new.trigger()
+    app.start(STEREO)
+    # the images of two cameras are only added by folders
+    assert not gui.act_add_file.isEnabled() and gui.act_add_folder.isEnabled()
+    assert not app.errors
+
+
+@pytest.mark.parametrize("language", ["en", "de"])
+def test_menus(make_app, language):
+    app = make_app(language)
+    titles = [m.title() for m in app.gui.menus]
+    assert titles[0] == ("&File" if language == "en" else "&Datei")
+    # each letter and each shortcut is only used once
+    assert len({t[t.index("&") + 1] for t in titles}) == len(titles) == 5
+    shortcuts = [s.toString() for a in all_actions(app) for s in a.shortcuts()]
+    assert len(set(shortcuts)) == len(shortcuts)
+    assert {"Ctrl+N", "Ctrl+Q", "F5", "Del"} <= set(shortcuts)
+    # all actions of the toolbar are also in the menus
+    toolbar = {a for a in app.gui.toolbar.actions() if a.text()}
+    assert toolbar <= set(all_actions(app))
+
+
+def test_status_bar(app, examples):
+    status = app.gui.label_session
+    assert status.text() == "No session"
+    app.start(STEREO)
+    app.add_folders(*examples(STEREO))
+    d = ge.DATASETS[STEREO]
+    text = "Stereo  \u00b7  Chessboard %dx%d, %g mm" % (d.width, d.height, d.distance)
+    text += "  \u00b7  %d image pairs" % ge.N_IMAGES
+    assert status.text() == text
+    app.calibrate()
+    text += "  \u00b7  RMS %.3f px" % app.gui.rms[2]
+    assert status.text() == text
+    app.gui.act_remove.trigger()
+    assert status.text().endswith("(Not Updated)")
+    assert "%d image pairs" % (ge.N_IMAGES - 1) in status.text()
+
+
+def test_reset_zoom(app, examples):
+    app.start(MONO)
+    app.add_files(*files(examples(MONO)[0], 0))
+    offset = app.gui.image_offset[0]
+    app.scroll(app.gui.list_panel[0][0], 50, 50, 3)
+    assert app.gui.image_offset[0] != offset
+    app.gui.act_zoom_reset.trigger()
+    assert app.gui.imscale == 1 and app.gui.image_offset[0] == offset
+    assert not app.errors
+
+
+def test_settings(make_app):
+    app = make_app(None, None)
+    assert app.gui.language == "en"
+    app.gui.act_settings.trigger()
+    assert app.gui.setting_scaling.get() == "Automatic"
+    app.gui.setting_language.set("Deutsch")
+    app.gui.setting_scaling.set("150 %")
+    click_button(app, "Cancel")
+    assert load_settings() == (None, None)
+    app.gui.act_settings.trigger()
+    app.gui.setting_language.set("Deutsch")
+    app.gui.setting_scaling.set("150 %")
+    click_button(app, "Save")
+    assert load_settings() == ("de", 1.5)
+    # used after the next start
+    app = make_app(None, None)
+    assert (app.gui.language, app.gui.scaling) == ("de", 1.5)
+    app.gui.act_settings.trigger()
+    app.gui.setting_scaling.set("Automatisch")
+    click_button(app, "Speichern")
+    assert load_settings() == ("de", None)
+    # arguments of the program are preferred
+    assert make_app("en", 1).gui.language == "en"
+    assert not app.errors
+
+
+def test_invalid_settings():
+    settings = open_settings()
+    settings.setValue("language", "xx")
+    settings.setValue("scaling", "large")
+    settings.sync()
+    assert load_settings() == (None, None)
+
+
+def test_help(app, monkeypatch):
+    opened = []
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: [opened.append(url)])
+    app.close_popup()
+    app.gui.act_manual.trigger()
+    assert os.path.isfile(opened[0].toLocalFile()) and not app.popup.isVisible()
+    monkeypatch.setattr(QDesktopServices, "openUrl", lambda url: False)
+    app.gui.act_manual.trigger()
+    assert any("can not be opened" in t for t in popup_texts(app))
+    app.gui.act_about.trigger()
+    assert any(cv2.__version__ in t for t in popup_texts(app))
     assert not app.errors
 
 
@@ -1209,7 +1376,7 @@ def test_export_parameters(app, examples, tmp_path):
         dialog.accept()
 
     QTimer.singleShot(100, save)
-    app.gui.btn_export.click()
+    app.gui.act_export.trigger()
     assert not app.errors
     assert [os.path.splitext(n)[0] for n in names] == [
         "intrinsics_first_camera",
@@ -1227,7 +1394,7 @@ def test_export_cancelled(app, examples):
     app.add_files(*files(examples(MONO)[0], *range(3)))
     app.calibrate()
     QTimer.singleShot(100, lambda: QApplication.activeModalWidget().reject())
-    app.gui.btn_export.click()
+    app.gui.act_export.trigger()
     assert not app.errors
 
 

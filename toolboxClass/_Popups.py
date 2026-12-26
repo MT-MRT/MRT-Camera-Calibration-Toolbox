@@ -1,6 +1,11 @@
 import logging
+import platform
 
+import cv2
+import matplotlib
 import numpy as np
+import PIL
+import PySide6
 from PySide6.QtCore import QEventLoop, Qt
 from PySide6.QtWidgets import (
     QApplication,
@@ -16,6 +21,8 @@ from PySide6.QtWidgets import (
 )
 
 from toolboxClass.miscTools.plot_patterns import plot_chessboard, plot_circle_grid, plot_points
+from toolboxClass.miscTools.settings import LANGUAGES, load_settings, save_settings
+from toolboxClass.miscTools.variables import Variable
 from toolboxClass.miscTools.widgets import (
     FLOAT,
     INTEGER,
@@ -39,6 +46,9 @@ PREVIEW_SIZE = 150
 DETAILS_SIZE = (500, 250)
 # font size of messages compared to other texts
 MESSAGE_FONT = 0.8
+# sizes of the GUI in the settings, besides the automatic one
+SCALINGS = (1.0, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0)
+WEBSITE = "https://github.com/MT-MRT/MRT-Camera-Calibration-Toolbox"
 
 
 class Mixin:
@@ -419,8 +429,7 @@ class Mixin:
 
     def modify_play_popup(self, *args):
         """Function to delete the results when another calibration method is selected."""
-        self.btn_export.setEnabled(False)  # disable export parameters button
-        self.btn_export2.setEnabled(False)  # disable export parameters button
+        self.enable_export(False, False)
         # reset all values
         self.reset_camera_parameters()
         self.reset_error()
@@ -590,23 +599,93 @@ class Mixin:
         self.reset_play_popup()
         self.show_popup()
 
-    def popup_importing_fails(self, message):
-        """Function to create error popup when selecting invalid images folders."""
-        layout = self.create_popup(self._("Importing error"))
+    def popup_error(self, title, message):
+        """Function to create popup with an error."""
+        layout = self.create_popup(title)
         label = IconLabel()
         label.show_error(message)
         layout.addWidget(label)
         layout.addWidget(push_button(self._("Okay"), self.popup.close))
         self.show_popup()
 
-    def popupmsg_deleting(self):
-        """Function to create popup for deleting confirmation."""
-        layout = self.create_popup(self._("Delete session"))
-        layout.addWidget(QLabel(self._("\nAre you sure you want to delete the session?\n")))
+    def popup_importing_fails(self, message):
+        """Function to create error popup when selecting invalid images folders."""
+        self.popup_error(self._("Importing error"), message)
+
+    def popupmsg_closing(self, command):
+        """Function to create popup for confirming to close the session.
+
+        Args:
+            command: Function called when it is confirmed.
+        """
+        layout = self.create_popup(self._("Close session"))
+        layout.addWidget(
+            QLabel(
+                self._(
+                    "\nDo you want to close the session? Results which were not exported "
+                    "are lost.\nThe image files are not changed.\n"
+                )
+            )
+        )
         row = QHBoxLayout()
         layout.addLayout(row)
-        row.addWidget(push_button(self._("Yes"), self.del_all))
+        row.addWidget(push_button(self._("Yes"), command))
         row.addWidget(push_button(self._("Cancel"), self.popup.close))
+        self.show_popup()
+
+    def settings_popup(self):
+        """Function to create popup for the settings of the program."""
+        layout = self.create_popup(self._("Settings"))
+        language, scaling = load_settings()
+        languages = {name: key for key, name in LANGUAGES.items()}
+        factors = {"%g %%" % (100 * f): f for f in sorted({*SCALINGS, scaling or 1.0})}
+        factors = {self._("Automatic"): None, **factors}
+        self.setting_language = Variable(LANGUAGES[language or self.language])
+        self.setting_scaling = Variable(next(t for t, f in factors.items() if f == scaling))
+
+        grid = QGridLayout()
+        layout.addLayout(grid)
+        grid.addWidget(QLabel(self._("Language")), 0, 0)
+        grid.addWidget(VariableComboBox(self.setting_language, languages), 0, 1)
+        grid.addWidget(QLabel(self._("Size of the program")), 1, 0)
+        grid.addWidget(VariableComboBox(self.setting_scaling, factors), 1, 1)
+        self.add_message(layout).setText(self._("Changes are used after the next start."))
+
+        def save():
+            save_settings(
+                languages[self.setting_language.get()], factors[self.setting_scaling.get()]
+            )
+            self.popup.close()
+
+        row = QHBoxLayout()
+        layout.addLayout(row)
+        row.addWidget(push_button(self._("Save"), save))
+        row.addWidget(push_button(self._("Cancel"), self.popup.close))
+        self.show_popup()
+
+    def about_popup(self):
+        """Function to create popup with information about the program."""
+        layout = self.create_popup(self._("About"))
+        name = small_label(1.2)
+        name.setText("<b>%s</b>" % self._("MRT Camera Calibration Toolbox"))
+        layout.addWidget(name)
+        link = QLabel('<a href="{0}">{0}</a>'.format(WEBSITE))
+        link.setOpenExternalLinks(True)
+        layout.addWidget(link)
+        layout.addWidget(QLabel(self._("License: GNU General Public License, version 3")))
+        versions = [
+            ("Python", platform.python_version()),
+            ("OpenCV", cv2.__version__),
+            ("NumPy", np.__version__),
+            ("Matplotlib", matplotlib.__version__),
+            ("Pillow", PIL.__version__),
+            ("PySide6", PySide6.__version__),
+        ]
+        label = QLabel("\n".join("%s %s" % v for v in versions))
+        # to copy them to a bug report
+        label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        layout.addWidget(label)
+        layout.addWidget(push_button(self._("Okay"), self.popup.close))
         self.show_popup()
 
     def popupmsg_changes(self):

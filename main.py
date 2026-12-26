@@ -4,9 +4,9 @@ from PySide6.QtWidgets import QApplication, QMainWindow
 
 from toolboxClass import MRTCalibrationToolbox
 
-# 'en' or 'de'
-language = "en"
-# size of the GUI, e.g. 1.5 or 2, None to adapt it to the screen
+# 'en' or 'de', None to use the settings of the program
+language = None
+# size of the GUI, e.g. 1.5 or 2, None to use the settings of the program
 scaling = None
 
 if __name__ == "__main__":

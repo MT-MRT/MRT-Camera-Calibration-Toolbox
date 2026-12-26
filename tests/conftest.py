@@ -11,7 +11,7 @@ sys.path[:0] = [ROOT, os.path.join(ROOT, "tests")]
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import generate_examples as ge  # noqa: E402
-from PySide6.QtCore import QEvent, QPoint, QPointF, Qt  # noqa: E402
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt  # noqa: E402
 from PySide6.QtGui import QWheelEvent  # noqa: E402
 from PySide6.QtTest import QTest  # noqa: E402
 from PySide6.QtWidgets import QApplication, QFileDialog, QMainWindow  # noqa: E402
@@ -173,6 +173,13 @@ def qt_application():
     # the dialogs of the desktop can not be controlled by the tests
     QApplication.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
     return QApplication([])
+
+
+@pytest.fixture(autouse=True)
+def settings_folder(tmp_path_factory):
+    """Neither use nor change the settings of the user."""
+    folder = str(tmp_path_factory.mktemp("settings"))
+    QSettings.setPath(QSettings.Format.IniFormat, QSettings.Scope.UserScope, folder)
 
 
 @pytest.fixture
